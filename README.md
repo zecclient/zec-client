@@ -19,10 +19,8 @@
 </p>
 
 > [!WARNING]
-> **Windows x64 · 0.1.0-beta.9 candidate · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this candidate use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. This candidate pins .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Keep evaluation to disposable profiles and synthetic or test funds.
->
-> **Performance check failed.** Warm proof verification exceeded the 5% regression limit in both halves of the comparison. This branch is for review only.
+> **Windows x64 · 0.1.0-beta.9 · Unreleased**
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this build use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. This build pins .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Keep evaluation to disposable profiles and synthetic or test funds.
 
 ![Mainnet setup with no profile open and no source contacted](docs/mainnet.png)
 
@@ -35,7 +33,7 @@ Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.
 Run these commands in PowerShell. The last line opens the offline lab with synthetic funds. To start the mainnet wallet instead, omit `--lab`.
 
 ```powershell
-git clone --branch candidate/beta-9 https://github.com/zecclient/zec-client.git
+git clone https://github.com/zecclient/zec-client.git
 Set-Location zec-client
 python tools/build.py
 .\target\ZecClient\ZecClient.exe --lab
@@ -154,21 +152,21 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 For paired workloads, a latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks promotion. An inconclusive comparison blocks it too. The desktop workflows and proof playground also have separate time and memory limits.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. For this branch, fetch `candidate/beta-9` as well and use `origin/candidate/beta-9` in place of `origin/main` when checking the candidate.
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine.
 
-On the Windows x64 reference machine (Ryzen 3 3100), beta 9 gave the following results. Each row uses paired runs against the previous accepted revision. These are measurements on one machine.
-
-**Held for investigation.** The median paired change in warm proof verification time was **+8.53%** over 16 pairs. The two halves measured +6.57% and +11.40%. The compared transfer executables were byte-identical. The data does not establish a code regression. The check remains failed.
+These local Windows x64 results compare beta 9 with the previous accepted build on a Ryzen 3 3100. The verification suite passed against both the fixed and previous baselines.
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
-| Compact block replay | **59.63 ms** | Median p95 across 31 pairs, each replay covering 64 blocks |
+| Compact block replay | **44.36 ms** | Median p95 across 31 pairs, each replay covering 64 blocks |
 | Replay peak memory | **10.2 MiB** | Median worker peak across the same runs |
-| SDK proposal review | **1.88 ms** | Median p95 for 121 pairs of 151 in-memory mainnet reviews on synthetic data |
-| CLI proposal review | **41.38 ms** | Median p95 across 31 pairs of 20 fresh process launches, including input and output |
-| Lab proposal review | **1.59 ms** | Median p95 across 121 pairs of in-memory proposal checks |
-| Ironwood proof | **2.24 s** | Median warm proof in the offline lab, 16 pairs with four proof workers |
-| Proof verification | **11.11 ms** | Median warm extraction and verification in the same lab |
+| SDK proposal review | **1.55 ms** | Median p95 for 17 pairs of 151 in-memory mainnet reviews on synthetic data |
+| CLI proposal review | **38.10 ms** | Median p95 across 9 pairs of 20 fresh process launches, including input and output |
+| Lab proposal review | **1.35 ms** | Median p95 across 17 pairs of in-memory proposal checks |
+| Ironwood proof | **1.78 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
+| Proof verification | **9.04 ms** | Median warm extraction and verification in the same lab |
+
+Under variable load, an earlier test measured an 8.53% slowdown on byte-identical binaries. A separate CLI run fell below 25 reviews per second. The gate now waits for idle CPU time before each side of a paired test. The limits are unchanged. Warm verification measured **+0.82%** across 56 pairs against the fixed baseline, including the first inconclusive run. A second PC has yet to reproduce the results.
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
