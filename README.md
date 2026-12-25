@@ -19,12 +19,12 @@
 </p>
 
 > [!WARNING]
-> **Windows x64 · Desktop beta 7 · Playground beta 8 candidate · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited. The Windows apps pin .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core).
+> **Windows x64 · 0.1.0-beta.9 candidate · Unreleased**
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this candidate use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. This candidate pins .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Keep evaluation to disposable profiles and synthetic or test funds.
 >
-> **Use disposable profiles with synthetic or test funds only.** The SDK on this branch can mistake padding for a selected input during proposal review. The [beta 9 candidate](https://github.com/zecclient/zec-client/tree/candidate/beta-9#readme) includes a fix, regression tests and updated screenshots. Its proof verification benchmark exceeded the 5% regression limit, so the change remains under review.
+> **Performance check failed.** Warm proof verification exceeded the 5% regression limit in both halves of the comparison. This branch is for review only.
 
-![Testnet setup with local and one-time public sync controls](docs/testnet.png)
+![Mainnet setup with no profile open and no source contacted](docs/mainnet.png)
 
 ZEC Client downloads compact blocks and checks them for payments on your machine. Bring your own local indexer or authorize the named public server for one action. If your local server goes down, the wallet pauses. It keeps the last committed checkpoint and waits for your decision. During a scan you can still copy the receive address and read saved activity.
 
@@ -32,10 +32,10 @@ ZEC Client downloads compact blocks and checks them for payments on your machine
 
 Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 9 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) **9.0.305**. The SDK version is pinned in [global.json](desktop/global.json).
 
-Run these commands in PowerShell. The last line opens the offline lab with synthetic funds.
+Run these commands in PowerShell. The last line opens the offline lab with synthetic funds. To start the mainnet wallet instead, omit `--lab`.
 
 ```powershell
-git clone https://github.com/zecclient/zec-client.git
+git clone --branch candidate/beta-9 https://github.com/zecclient/zec-client.git
 Set-Location zec-client
 python tools/build.py
 .\target\ZecClient\ZecClient.exe --lab
@@ -52,7 +52,7 @@ The build fetches both locked Rust dependency sets and assembles the desktop app
 
 ## Explore the terminal
 
-Run `ZecClient.exe --terminal` from the build directory. The terminal opens offline without loading a wallet. Each data provider is contacted only when you request an update.
+Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --terminal` from the repository root. The terminal opens offline without loading a wallet. Each data provider is contacted only when you request an update.
 
 | View | What you can do | Source |
 | --- | --- | --- |
@@ -62,9 +62,16 @@ Run `ZecClient.exe --terminal` from the build directory. The terminal opens offl
 | Privacy | Inspect the receiver types in an address | Local |
 | Payments | Generate a ZIP 321 payment request and QR code | Local |
 
-Check the network before sharing an invoice. This build labels testnet amounts in ZEC even though they use test coins (TAZ).
+The invoice screen labels both networks in ZEC. Check the network before sharing a request. Testnet amounts use test coins (TAZ).
 
-Quotes use example addresses and can expire while displayed. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+Quotes use example addresses. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+
+<details>
+<summary>View the offline terminal</summary>
+
+![Network panel before choosing a local node or allowing a public lookup](docs/terminal.png)
+
+</details>
 
 ## How a payment works
 
@@ -86,7 +93,7 @@ For a scriptable version, close the desktop lab and run `zec-lab.exe`. Enter `he
 
 ## Review a payment from Rust
 
-The [Rust SDK](testnet/sdk/README.md) checks the same V7 proposal as the wallet. Supply your own trusted payment intent and chain context. A successful review returns the payment, fee, change, transaction ID and expiry. A refusal identifies which check failed.
+The [Rust SDK](testnet/sdk/README.md) checks the same V7 proposal as the wallet. Supply your own trusted payment intent and chain context. The expected input identifiers must match the spends still awaiting signatures. Padding cannot count as a selected note. A successful review returns the payment, fee, change, transaction ID and expiry. A refusal identifies which check failed.
 
 Run `python tools/sdk.py` after the build to test the [example consumer](testnet/sdk/examples/review.rs) with temporary mainnet and testnet proposals. These checks work offline. They require no private wallet files or real funds.
 
@@ -104,9 +111,31 @@ From the repository root, use `.\target\ZecTools\zec.exe review --json` to read 
 
 ## Try the proof playground
 
-Install the [compiler dependencies](playground/README.md) and run `python tools/playground.py --check`. Start `target\ZecPlayground\ZecPlayground.exe` to edit a Lean theorem or Rattle contract. Run test cases and inspect assumptions in a temporary Windows AppContainer. The compiler files stay outside the wallet package. Closing the editor discards both drafts. Keep keys and wallet data out of drafts.
+Install the [compiler dependencies](playground/README.md) and run these commands from the repository root.
 
-The development checks cover a Lean theorem for value conservation, the fee cap and recipient, 15 fixed cases and Rattle arithmetic checks with Z3. They run separately from the wallet. They do not prove transaction decoding, signing or consensus.
+```powershell
+python tools/playground.py --check
+.\target\ZecPlayground\ZecPlayground.exe
+```
+
+Select **Rattle + Z3** and choose **Run tests**. In the first test row, change the third number from `2000` to `1999` to lower the fee cap. Leave the fee at `2000` and run the tests again. The claimed change is now wrong, and the solver reports a counterexample.
+
+<details>
+<summary>View the proof playground and theorem dependencies</summary>
+
+![Lean editor with separate build, test and proof results for the bundled payment example](docs/playground.png)
+
+</details>
+
+### What the proofs cover
+
+| Check | What it establishes |
+| --- | --- |
+| [Lean](proofs/Review.lean) | For two decoded outputs, approval preserves value, respects the caller’s fee cap and pays the requested receiver in either output order. |
+| [Rattle and Z3](proofs/change.rt) | The integer model returns positive change for covered payments within policy. It returns zero for refusal. The strict build checks 13 source obligations. |
+| [Rust comparisons](tools/proofs.py) | The release gate checks 10,500 decisions from the wallet’s [shared Rust policy](core/src/review.rs) against Lean, and 16 boundary cases against Rattle. It also requires rejection of an altered decision and a broken fee calculation. |
+
+The wallet runs Rust. These checks run in development. They cover the modeled rules and sampled agreement with Rust. They cannot establish the correctness of transaction decoding, note ownership, signing, consensus or the complete implementation. The editor runs custom drafts in temporary Windows AppContainers. Closing the editor discards both drafts. Keep wallet data and secrets out of drafts.
 
 ## Privacy model
 
@@ -123,19 +152,23 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 ## Performance
 
-Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
+For paired workloads, a latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks promotion. An inconclusive comparison blocks it too. The desktop workflows and proof playground also have separate time and memory limits.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 8 verification run with the beta 7 desktop on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The standalone playground has a separate set of [resource limits](tools/README.md).
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. For this branch, fetch `candidate/beta-9` as well and use `origin/candidate/beta-9` in place of `origin/main` when checking the candidate.
+
+On the Windows x64 reference machine (Ryzen 3 3100), beta 9 gave the following results. Each row uses paired runs against the previous accepted revision. These are measurements on one machine.
+
+**Held for investigation.** The median paired change in warm proof verification time was **+8.53%** over 16 pairs. The two halves measured +6.57% and +11.40%. The compared transfer executables were byte-identical. The data does not establish a code regression. The check remains failed.
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
-| Compact block replay | **52.80 ms** | Median p95 across 17 pairs, each replay covering 64 blocks |
+| Compact block replay | **59.63 ms** | Median p95 across 31 pairs, each replay covering 64 blocks |
 | Replay peak memory | **10.2 MiB** | Median worker peak across the same runs |
-| SDK proposal review | **1.60 ms** | Median p95 for 17 pairs of 151 in-memory mainnet reviews on synthetic data |
-| CLI proposal review | **40.65 ms** | Median p95 across 9 pairs of 20 fresh process launches, including input and output |
-| Lab proposal review | **1.52 ms** | Median p95 across 17 pairs of in-memory proposal checks |
-| Ironwood proof | **1.94 s** | Median warm proof in the offline lab, 16 pairs with four proof workers |
-| Proof verification | **9.38 ms** | Median warm extraction and verification in the same lab |
+| SDK proposal review | **1.88 ms** | Median p95 for 121 pairs of 151 in-memory mainnet reviews on synthetic data |
+| CLI proposal review | **41.38 ms** | Median p95 across 31 pairs of 20 fresh process launches, including input and output |
+| Lab proposal review | **1.59 ms** | Median p95 across 121 pairs of in-memory proposal checks |
+| Ironwood proof | **2.24 s** | Median warm proof in the offline lab, 16 pairs with four proof workers |
+| Proof verification | **11.11 ms** | Median warm extraction and verification in the same lab |
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 

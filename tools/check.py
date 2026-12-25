@@ -92,7 +92,7 @@ def audit(files):
                                  ".lean", ".rt", ".csv", ".cs", ".csproj", ".ico", ".svg", ".xaml"} and
                 p.name not in {".gitignore", ".gitattributes"} and
                 name not in {"desktop/Assets/Ghost.png", "desktop/Assets/Skyline.png",
-                             "docs/testnet.png"}):
+                             "docs/mainnet.png", "docs/terminal.png", "docs/playground.png"}):
             raise ValueError("unexpected tracked file: " + name)
 
 

@@ -6,14 +6,14 @@ The desktop preview runs independently of these development checks. Build once w
 
 ```powershell
 cargo test --locked --release --workspace
-cargo test --locked --release --manifest-path testnet/Cargo.toml
+cargo test --locked --release --workspace --manifest-path testnet/Cargo.toml
 ```
 
 The wallet has a separate Cargo workspace so its network, database and backup dependencies stay out of the offline lab. The compact block fixture contains public chain data. The payment tests exercise signed bytes, uncertain submission, duplicate prevention, rollback and expiry on both networks with synthetic notes. The receive test adds an encrypted synthetic note, removes it with a simulated reorg, then replays the payment twice and checks that it is credited once.
 
 ## Check the SDK
 
-Run `python tools/sdk.py` after the build. A new Cargo project checks 30 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs. The full gate includes this check and compares every result with the CLI. It measures startup through exit on repeated mainnet reviews in fresh processes.
+Run `python tools/sdk.py` after the build. A new Cargo project checks 34 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs, including a padding entry passed as a selected note. A separate ledger test combines two received notes and verifies that omitting either input fails review. The full gate includes this check and compares every result with the CLI. It measures startup through exit on repeated mainnet reviews in fresh processes.
 
 ## Check the proof playground
 
@@ -26,10 +26,11 @@ Install Python's `grpcio` package, the pinned Lean toolchain through elan, Rattl
 ```powershell
 python -m pip install grpcio
 python -m unittest discover -s tools
-python tools/check.py
 ```
 
-The gate requires a clean Git checkout. It checks formatting and linting, runs optimized Rust tests, compares 15 payment cases with the Lean model, checks seven Rattle obligations and verifies rejection of an incorrect fee calculation. The models cover payment policy and arithmetic. They do not prove the entire wallet or establish that the software is safe for real funds.
+Run `python tools/check.py` on the prepared benchmark branches below.
+
+The gate requires a clean Git checkout. It checks formatting and linting, runs optimized Rust tests, checks 15 fixed payment cases and 10,500 generated Rust decisions against Lean, checks 13 Rattle obligations and compares 16 arithmetic edge cases with Rust. A deliberately incorrect decision must fail in Lean, and a broken fee subtraction must yield a Rattle counterexample. The models cover payment policy and arithmetic. They do not prove the entire wallet or establish that the software is safe for real funds.
 
 The Windows tests use temporary profiles, a loopback replay server and hidden application windows. They exercise a local outage, recovery, interrupted scan, incompatible source and chain repair without contacting a public wallet server. The UI tests open saved activity and the receive address while sync is waiting on a delayed reply. A separate [payment replay](../tools/payment_replay.py) checks the packaged mainnet worker using disposable profiles and synthetic funds. The clean rebuild repeats the same payment workflow.
 
@@ -60,6 +61,6 @@ With a passing gate on `main`, choose an unused destination outside the reposito
 python tools/release.py ..\ZecClient-verified
 ```
 
-The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The release verifier also checks the local compiler digest and rebuilds the playground host from the source archive. The desktop archive excludes the CLI, editor and compiler files.
+The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The release verifier also checks the local compiler digest and rebuilds the playground host from the source archive. The desktop archive excludes the CLI, editor and compiler files. The release directory also has the current mainnet, terminal and playground screenshots from the isolated test windows.
 
 The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares all eight package files and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.

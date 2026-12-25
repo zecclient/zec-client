@@ -1,6 +1,6 @@
 # Terminal contracts
 
-The lab, testnet wallet and read-only terminal run in separate Windows processes. They share UI resources. Only the lab starts `zec-lab.exe`. The terminal starts `zec-inspect.exe` with an empty environment except SystemRoot and a single JSON request on stdin. The helper has no storage, wallet, signing or network calls. Process separation prevents accidental sharing through app state. Other software running as this Windows user may still access wallet files.
+The shielded wallet, offline lab and read-only terminal run in separate Windows processes. They share UI resources. Only the lab starts `zec-lab.exe`. The terminal starts `zec-inspect.exe` with an empty environment except SystemRoot and a single JSON request on stdin. The helper has no storage, wallet, signing or network calls. Process separation prevents accidental sharing through app state. Other software running as this Windows user may still access wallet files.
 
 ## Data sources
 

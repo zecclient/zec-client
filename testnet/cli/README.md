@@ -18,7 +18,7 @@ The first command checks an example with 2,000,000 zatoshis paid, a 2,000-zatosh
 
 ## Review a V7 payment
 
-Pipe one [SDK request](../sdk/README.md#check-a-proposal) into `zec review --json`. Use `main` for mainnet or `test` for testnet. Supply the expected values independently of the proposal. The command reads up to 512 KiB from stdin and waits for the pipe to close. Keep sensitive input in memory and out of shell history.
+Pipe one [SDK request](../sdk/README.md#check-a-proposal) into `zec review --json`. Use `main` for mainnet or `test` for testnet. Supply the expected values independently of the proposal. Include only the real selected notes. The SDK rejects padding in the expected input list. The command reads up to 512 KiB from stdin and waits for the pipe to close. Keep sensitive input in memory and out of shell history.
 
 ```python
 import json

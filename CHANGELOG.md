@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0-beta.8 (developer tools candidate)
+## 0.1.0-beta.9 (candidate)
+
+- Require the expected notes to match the unsigned Ironwood spends during proposal review. Reject padding in the input list and check the shielded pool balance against the fee.
+- Exercise two signed synthetic payments, their combined inputs and partial input lists on both networks.
+- Compare the Rust policy with Lean on 10,500 cases and with Rattle on 16 boundary cases. Check fee limits and positive change in the default Rattle model.
+- Capture the empty mainnet window, offline terminal and proof playground during verification.
+
+## 0.1.0-beta.8 (developer tools)
 
 - Add a separate Windows playground for custom Lean and Rattle models, tests and proof diagnostics.
 - Run each check in a temporary restricted profile. Invalidate results after edits, cancellation or a toolchain change.
