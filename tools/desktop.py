@@ -14,8 +14,8 @@ from perf import ROUNDS
 
 FILES = ("ZecClient.exe","ZecClient.dll","ZecClient.deps.json","ZecClient.runtimeconfig.json",
          "zec-lab.exe","zec-inspect.exe","zec-wallet.exe","FIRST-RUN.md")
-VERSION = "0.1.0-beta.7"
-WALLET_VERSION = "0.1.0-beta.7"
+VERSION = "0.1.0-beta.9"
+WALLET_VERSION = "0.1.0-beta.9"
 LAB_VERSION = "0.1.0-beta.3"
 
 

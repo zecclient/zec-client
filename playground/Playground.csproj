@@ -6,7 +6,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.0-beta.8</Version>
+    <Version>0.1.0-beta.9</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>ZecPlayground</AssemblyName>
     <DebugType>none</DebugType>

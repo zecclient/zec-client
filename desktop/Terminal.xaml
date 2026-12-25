@@ -53,7 +53,7 @@
    <StackPanel x:Name="Pages">
     <StackPanel>
      <TextBlock Text="Zcash network" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Read a mainnet node on this PC or authorize one public lookup. The wallet lab stays offline."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Read a local mainnet node or allow one public lookup. The terminal works without opening a wallet."/>
      <Grid Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}">
