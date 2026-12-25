@@ -1,0 +1,24 @@
+[package]
+name = "zec-regtest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+zec-core = { path = "../core" }
+orchard = {version = "=0.17.0", default-features = false, features = ["std", "circuit", "multicore"]}
+pczt = { version = "=0.11.0", features = ["io-finalizer", "zcp-builder", "signer", "prover", "tx-extractor"] }
+zcash_primitives = { version = "=0.32.1", default-features = false, features = ["std"] }
+zcash_protocol = { version = "=0.12.1", features = ["local-consensus"] }
+zcash_note_encryption = "=0.5.1"
+incrementalmerkletree = "=0.9.2"
+rand = { version = "=0.10.5", features = ["sys_rng"] }
+rand_chacha = "=0.10.0"
+sha2 = "=0.10.9"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
