@@ -158,17 +158,35 @@ public partial class Terminal
             Check(app.PublicReceiver.Text=="Yes","transparent exposure");
             Capture("privacy");
             Page(4);
+            // Same public Orchard receiver as the quote fixture, encoded for each test network.
+            const string testnet="utest1nvzd4wf8mxnext5mze9rzqc8feq2wpv27fdl396yy5lwaq6q6f3q6tnzw2h2ujtsgn9mnvgf6w9u7d4aq2dpxtnxespwlhyzavz9jujt";
+            const string regtest="uregtest132gk8js5wskr3yke3j3xcs3wnvpd2xkqyad7phcvgx3llpnrxf8cawrljq84cr9mtcwzv8u44pmf7pd08l68cevuedlek4qrpcs7754m";
+            void CheckCleared(string name) =>
+                Check(!app.CopyRequest.IsEnabled && app.Qr.Source==null && app.UriBox.Text=="" &&
+                    app.DueLabel.Text=="REQUEST AMOUNT" && app.InvoiceTitle.Text=="LOCAL REQUEST",name);
+            async Task CheckInvoice(string address,string network,string unit)
+            {
+                app.InvoiceTo.Text=address;
+                CheckCleared("address edit");
+                await app.BuildInvoice();
+                Check(app.UriBox.Text=="zcash:"+address+"?amount=0.02" &&
+                    app.Qr.Source!=null && app.CopyRequest.IsEnabled &&
+                    app.DueLabel.Text=="REQUEST AMOUNT   /   "+unit &&
+                    app.InvoiceTitle.Text==network+"   /   0.02 "+unit,network+" request");
+            }
             app.Due.Text="0.02";
             app.InvoiceTo.Text=app.AddressInput.Text;
             await app.BuildInvoice();
-            Check(app.Qr.Source==null && !app.CopyRequest.IsEnabled,"reject public");
-            app.InvoiceTo.Text=req.GetProperty("recipient").GetString()!;
-            await app.BuildInvoice();
-            Check(app.UriBox.Text=="zcash:"+app.InvoiceTo.Text+"?amount=0.02" &&
-                app.Qr.Source!=null && app.CopyRequest.IsEnabled,"request");
+            CheckCleared("reject public");
+            await CheckInvoice(req.GetProperty("recipient").GetString()!,"MAINNET","ZEC");
             Capture("payments");
+            app.InvoiceTo.Text=testnet+"a";
+            await app.BuildInvoice();
+            CheckCleared("reject invalid testnet address");
+            await CheckInvoice(regtest,"REGTEST","synthetic ZEC");
+            await CheckInvoice(testnet,"TESTNET","TAZ");
             app.Due.Text="0.03";
-            Check(!app.CopyRequest.IsEnabled && app.Qr.Source==null && app.UriBox.Text=="","invalidate request");
+            CheckCleared("amount edit");
             Check(replay.Seen.Count==calls,"local tools stay local");
             File.WriteAllText("desktop-pass.txt","verified");
         }

@@ -15,6 +15,10 @@ The shielded wallet, offline lab and read-only terminal run in separate Windows 
 
 There is no feed or retry worker. Requests are bounded and cancellable. The client bypasses proxies and follows no redirects. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
 
+## Payment requests
+
+After checking the unified address locally, the terminal shows ZEC for mainnet, TAZ for testnet or synthetic ZEC for regtest. The ZIP 321 link and QR code use the same decimal amount without a currency symbol. Check the network and amount before sharing. Editing the address or amount clears the request and its unit.
+
 ## Quote checks
 
 Request EXACT_INPUT with dry enabled, a 15-minute request deadline and 100 basis points of slippage. Only amounts are editable. The example shielded address comes from [Zcash test vectors](https://github.com/zcash/zcash-test-vectors/blob/master/test-vectors/json/unified_address.json). Other example addresses are public constants. Never fund any of them.
