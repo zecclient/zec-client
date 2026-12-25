@@ -9,6 +9,7 @@ import zipfile
 
 import check
 import desktop
+import commands
 
 
 def require_matching(expected, actual):
@@ -30,6 +31,9 @@ def release(destination):
     tested=cache/head/"package"
     expected=report["desktop"]["files"]
     require_matching(expected,{name:desktop.sha(tested/name) for name in desktop.FILES})
+    tested_cli = cache / head / "tools" / "zec.exe"
+    if report["commands"]["verdict"] != "pass" or desktop.sha(tested_cli) != report["commands"]["sha256"]:
+        raise ValueError("untested developer executable")
     check.configure()
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
@@ -55,6 +59,11 @@ def release(destination):
             desktop.pack(tested,root/"tested.zip")
             if desktop.sha(root/"tested.zip")!=desktop.sha(root/"rebuilt.zip"):
                 raise ValueError("archive digests differ")
+            cli = commands.build(source, root/"target", root/"developer")
+            if desktop.sha(cli) != desktop.sha(tested_cli):
+                raise ValueError("developer executables differ")
+            commands.smoke(cli)
+            commands.verify_archive(cli, root/"tested.zip", desktop.sha(root/"rebuilt.zip"))
         finally:
             os.chdir(check.ROOT)
         if check.clean()!=head:
@@ -70,7 +79,13 @@ def release(destination):
                                 testnet_lock_sha256=desktop.sha(Path("testnet/Cargo.lock")),
                                 files=rebuilt,scope="same Windows host, new source and target directories")
         (destination/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-        (destination/"SHA256SUMS.txt").write_text(desktop.sha(asset)+"  "+asset.name+"\n")
+        tools = destination / "ZecTools"
+        tools.mkdir()
+        shutil.copyfile(cli, tools/"zec.exe")
+        if desktop.sha(tools/"zec.exe") != report["commands"]["sha256"]:
+            raise ValueError("developer executable changed")
+        (destination/"SHA256SUMS.txt").write_text(
+            desktop.sha(asset)+"  "+asset.name+"\n"+desktop.sha(cli)+"  ZecTools/zec.exe\n")
         shutil.copyfile(cache/head/"desktop-test/ready.png",destination/"Preview.png")
         shutil.copyfile(cache/head/"desktop-test/testnet-new.png",destination/"Testnet.png")
         shutil.copyfile(cache/head/"desktop-test/mainnet-new.png",destination/"Mainnet.png")

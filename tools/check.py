@@ -16,6 +16,7 @@ import transfer
 import workflow
 import desktop
 import sdk
+import commands
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -188,7 +189,6 @@ def gate(report, cache, scratch):
     lab=build_cli(target)
     testnet_cargo(ROOT,target,"fmt","--all","--","--check")
     testnet_cargo(ROOT,target,"clippy","--quiet","--locked","--release","--workspace","--all-targets","--","-D","warnings")
-    report["sdk"] = sdk.verify(ROOT, target)
     build_testnet(ROOT,target)
     report["session"]=workflow.exercise(lab, scratch)
     os.environ["ZEC_SCAN_FIXTURE"]=str(scratch/"1")
@@ -201,6 +201,11 @@ def gate(report, cache, scratch):
     if prev == head and git("rev-list", "--count", head) != "1":
         prev = git("rev-parse", head + "^1")
     checked("git","merge-base","--is-ancestor",prev,head)
+    cli = commands.build(ROOT, target, cache / head / "tools")
+    commands.smoke(cli)
+    def measure_cli(case):
+        report["commands"] = commands.gate(ROOT, target, cache, head, prev, git, case, cli)
+    report["sdk"] = sdk.verify(ROOT, target, cli, measure_cli)
     report["desktop"] = desktop.verify(lab,cache,head,prev,git)
     report["payment_replay"] = check_payment(ROOT, target, cache / head / "package")
     budgets = json.loads(Path("tools/budgets.json").read_text())
