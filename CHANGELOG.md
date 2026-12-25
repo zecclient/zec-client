@@ -2,6 +2,13 @@
 
 ## 0.1.0-beta.9 (candidate)
 
+- Move both Windows apps to .NET 10 LTS and overlap lab startup with window initialization.
+- Display invoice amounts in the decoded network's unit. Clear stale payment details after edits.
+- Batch the two synthetic note checks per lab account.
+- Search the local cross-chain directory and distinguish native ZEC from four bridged representations.
+- Add on-demand perpetual and pool data, hourly prices and recent trades.
+- Look up an existing 1Click deposit with explicit one-time consent. Check the deposit memo and route before showing status.
+
 - Require the expected notes to match the unsigned Ironwood spends during proposal review. Reject padding in the input list and check the shielded pool balance against the fee.
 - Exercise two signed synthetic payments, their combined inputs and partial input lists on both networks.
 - Compare the Rust policy with Lean on 10,500 cases and with Rattle on 16 boundary cases. Check fee limits and positive change in the default Rattle model.

@@ -57,13 +57,13 @@ Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --ter
 | Network | Inspect a mainnet block, compare pool balances and check the shielded share of supply | Local Zebra RPC or one-time ZecBlock access |
 | Markets | Chart ZEC/USD and convert a ZEC amount using the latest snapshot | Coinbase Exchange |
 | Venues | Inspect bridged ZEC pools, hourly prices, recent trades and perpetual funding | GeckoTerminal and Hyperliquid |
-| Swap / Bridge | Preview a route and check the signature on its price estimate | NEAR Intents 1Click |
+| Swap / Bridge | Check signed estimates and look up an existing deposit with explicit consent | NEAR Intents 1Click |
 | Privacy | Inspect the receiver types in an address | Local |
 | Payments | Generate a ZIP 321 payment request and QR code | Local |
 
-The invoice screen labels both networks in ZEC. Check the network before sharing a request. Testnet amounts use test coins (TAZ).
+Invoices show ZEC on mainnet, TAZ on testnet and synthetic ZEC on regtest. Verify the network, amount and recipient before sharing a request.
 
-Search 218 external assets by name, network or ID, including four bridged versions of ZEC. Quotes use example addresses. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+Search 218 external assets by name, network or ID, including four bridged versions of ZEC. Quotes use example addresses. Tracking a deposit sends its address and optional memo to 1Click once. The provider report alone cannot confirm settlement. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
 
 <details>
 <summary>View the offline terminal</summary>
@@ -155,7 +155,7 @@ For paired workloads, a latency increase over **5%**, throughput loss over **5%*
 
 The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine.
 
-These local Windows x64 results compare beta 9 with the previous accepted build on a Ryzen 3 3100. The verification suite passed against both the fixed and previous baselines.
+The [initial beta 9 benchmark](https://github.com/zecclient/zec-client/tree/8a7494b539f3e2b22fb571f53203890c709077d8) on a Ryzen 3 3100 produced the following Windows x64 results. These figures predate the .NET 10 migration. The [terminal update](https://github.com/zecclient/zec-client/tree/9d6faa86ad32afec30c5b99b89ae34e260513ad5) separately passed the packaged workflow in **2.09 seconds** at **117.3 MiB** peak working set with offline fixtures. The desktop launch cycle measured **653 ms** across nine pairs against the previous build. Full release qualification is pending.
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
