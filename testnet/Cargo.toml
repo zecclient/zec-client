@@ -10,6 +10,11 @@ publish = false
 members = ["sdk", "cli"]
 resolver = "3"
 
+# zcash_client_sqlite 0.24 requires rusqlite 0.37. Drop the adapter when
+# upstream accepts a release bundling SQLite 3.54 or later.
+[patch.crates-io]
+libsqlite3-sys = { path = "sqlite-compat" }
+
 [[bin]]
 name="zec-wallet"
 path="src/main.rs"

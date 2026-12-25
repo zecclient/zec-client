@@ -49,6 +49,8 @@ Balances are integers in zatoshis. A missing scan height means the balance is un
 
 ## Verification
 
+The wallet requires SQLite 3.54.0 or later for [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). Run `cargo test --manifest-path testnet/Cargo.toml --locked --release --test sqlite_version` to check the engine that executes wallet queries. The local `sqlite-compat` crate forwards the bindings required by `rusqlite` 0.37 to a single patched SQLite build. Remove it when the Zcash database dependencies support that version directly. Keep the engine check.
+
 The gate never needs public network access. A local gRPC replay uses 64 public testnet blocks from heights 4,780,989 through 4,781,052 with before and after trees. The capture example is an opt-in developer command that contacts the public server and prints a new sample. Do not replace the benchmark fixture in place. The replay exercises an incompatible server, a stale tip, an interrupted fork and explicit repair. The separate test for a received payment injects a synthetic encrypted Ironwood note into scanner input. It checks credit, removal and repeated replay. No test coin transfer is broadcast by these checks.
 
 The mainnet replay uses synthetic network metadata over the same public block fixture. Separate tests build and verify shielded transactions for both network parameter sets, simulate mining, confirm both wallet deltas, rewind and expire the transactions. These checks cannot establish mainnet acceptance.
