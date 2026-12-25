@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "engine", "lab"]
+members = ["core", "engine", "lab", "terminal"]
 exclude = ["testnet"]
 resolver = "3"
 
