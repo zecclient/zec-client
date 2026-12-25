@@ -9,6 +9,20 @@ BUDGET = dict(p95_ns=150, ops_s=5000, peak_bytes=15000)
 
 
 class GateTests(unittest.TestCase):
+    def test_wallet_policy_uses_the_same_library(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        adapter = root / "testnet/policy/Cargo.toml"
+        wallet = adapter.read_text(encoding="utf8")
+        source = (root / "core/Cargo.toml").read_text(encoding="utf8")
+        self.assertEqual(wallet.split("[dependencies]")[1].strip(),
+                         source.split("[dependencies]")[1].strip())
+        self.assertIn('path = "../../core/src/lib.rs"',wallet)
+        self.assertIn('zec-core = { path = "policy" }',
+                      (root / "testnet/Cargo.toml").read_text(encoding="utf8"))
+        self.assertEqual((adapter.parent / "../../core/src/lib.rs").resolve(),
+                         (root / "core/src/lib.rs").resolve())
+
     def compare(self, change):
         return decision([(BASE, {**BASE, **change})] * 9, BUDGET)
 

@@ -1,0 +1,19 @@
+# Keep the package identity relative to the wallet workspace. Compile the
+# same source and dependency versions as the offline payment library.
+[package]
+name = "zec-core"
+version = "0.1.0-beta.3"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[lib]
+path = "../../core/src/lib.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+zip321 = "=0.11.0"
+zcash_address = "=0.15.1"
+zcash_protocol = "=0.12.1"
