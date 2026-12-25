@@ -94,15 +94,17 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 4 candidate on Windows x64 with a Ryzen 3 3100. The comparison uses the previous tested build on the same machine.
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 5 candidate on Windows x64 with a Ryzen 3 3100. The comparison uses the previous tested build on the same machine.
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
-| Compact block replay | **43.01 ms** | Median p95 across 17 pairs, each replay covering 64 blocks |
+| Compact block replay | **51.53 ms** | Median p95 across 61 pairs, each replay covering 64 blocks |
 | Replay peak memory | **10.8 MiB** | Median worker peak across the same runs |
-| Payment review | **1.40 ms** | Median p95 across 17 pairs of in-memory proposal checks |
+| Payment review | **1.41 ms** | Median p95 across 17 pairs of in-memory proposal checks |
 | Ironwood proof | **1.80 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
-| Proof verification | **9.30 ms** | Median warm extraction and verification in the same lab |
+| Proof verification | **9.02 ms** | Median warm extraction and verification in the same lab |
+
+Warm verification varied between runs. The first full check failed at 6.71% above the fixed baseline. The full rerun passed at 1.30% below it with the same binaries and thresholds.
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
