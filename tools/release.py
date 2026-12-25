@@ -50,6 +50,7 @@ def release(destination):
             desktop.terminal_test(package,root)
             desktop.testnet_test(package,root)
             desktop.mainnet_test(package,root)
+            report["rebuilt_payment_replay"] = check.check_payment(source, root/"target", package)
             desktop.pack(package,root/"rebuilt.zip")
             desktop.pack(tested,root/"tested.zip")
             if desktop.sha(root/"tested.zip")!=desktop.sha(root/"rebuilt.zip"):

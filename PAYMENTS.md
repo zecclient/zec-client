@@ -12,6 +12,8 @@ A per-address lock and persistent outbox protect local restores from duplicate s
 
 ## Wallet and recovery
 
+During sync and repair, Receive and Activity show the last saved data. You can copy the address while scanning. Check the updated height and balance when the scan finishes. Changing profiles, saving a backup and making payments are disabled during a scan.
+
 One profile has one ZIP 32 account and a stable Orchard-only unified address. A new wallet starts 64 blocks before the reported tip. Reusing the address can link payments. The number next to a receipt counts blocks on the saved branch, including the payment block.
 
 The profile directory contains an age-encrypted recovery file and a SQLite wallet. The backup contains a version marker, seed and initial network-specific tree state. The SQLite file holds viewing data in the clear. Anyone with access to the file may learn private financial information. Use a dedicated Windows account, restrict access to that directory and use disk encryption. Only the seed backup uses the passphrase. It does not lock the viewing interface. There is no plaintext seed export. Take a new backup if you change profiles.
@@ -50,3 +52,5 @@ Balances are integers in zatoshis. A missing scan height means the balance is un
 The gate never needs public network access. A local gRPC replay uses 64 public testnet blocks from heights 4,780,989 through 4,781,052 with before and after trees. The capture example is an opt-in developer command that contacts the public server and prints a new sample. Do not replace the benchmark fixture in place. The replay exercises an incompatible server, a stale tip, an interrupted fork and explicit repair. The separate test for a received payment injects a synthetic encrypted Ironwood note into scanner input. It checks credit, removal and repeated replay. No test coin transfer is broadcast by these checks.
 
 The mainnet replay uses synthetic network metadata over the same public block fixture. Separate tests build and verify shielded transactions for both network parameter sets, simulate mining, confirm both wallet deltas, rewind and expire the transactions. These checks cannot establish mainnet acceptance.
+
+The Windows gate and the clean rebuild run the packaged mainnet worker against a temporary loopback server. Two disposable accounts receive a synthetic deposit and make one payment. The test changes the approved fee, drops the first submission reply, restores the payer, corrupts a saved transaction and checks that an explicit retry transmits identical bytes. It then checks the payment, fee, change and recipient credit in the resulting activity. The block generator stays outside the package. The desktop tests separately delay the server response by 400 ms and require the UI to process callbacks at intervals of 250 ms or less.

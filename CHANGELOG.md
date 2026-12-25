@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0-beta.4 (candidate)
+## 0.1.0-beta.5 (candidate)
+
+- Keep the saved address and activity available during sync and repair. Block payments, backups and source changes until the scan ends.
+- Measure desktop responsiveness while a loopback server delays its reply. Fail the check on a pause above 250 ms.
+- Run the packaged wallet through signing, a lost submission reply, restore, retry and synthetic confirmation on each tested build and clean rebuild.
+- Retain the beta 4 wallet worker and beta 3 lab and terminal.
+
+## 0.1.0-beta.4
 
 - Separate mainnet and testnet accounts, sources, backups and payment approvals.
 - Review, sign and prove an Ironwood payment locally before selecting a broadcast server.

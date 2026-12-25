@@ -1,4 +1,8 @@
-The desktop package and network wallet share a release version. The offline Rust workspace has its own version in the root Cargo manifest. Keep that version stable until its contents change. Packaging checks both executable versions and the release verifier compares every binary with its tested digest.
+The desktop, wallet worker and offline workspace have independent versions. Packaging checks the wallet and lab executables against their pinned versions. The release verifier compares every binary with its tested digest.
+
+The desktop tests delay each loopback server's status reply by 400 ms. During a rescan they open Activity and Receive and check that payments, backups, profile changes and source selection stay disabled. A dispatcher pause above 250 ms fails the workflow.
+
+The separate [mainnet payment replay](payment_replay.py) runs the packaged worker with fresh temporary profiles. Its 60 second limit includes account setup, proof generation, recovery, submission faults and the final balance checks. The gate repeats the replay on a clean rebuild. Only the loopback server receives the synthetic transaction.
 
 The wallet uses a workspace-local manifest in `testnet/policy` for the shared `core/src/lib.rs`. Cargo includes the checkout path in the crate identifier of an external path dependency. Keeping the manifest inside the wallet workspace makes that identifier independent of the checkout location. The source stays shared, and the gate checks that both manifests pin the same dependencies.
 

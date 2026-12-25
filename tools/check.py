@@ -124,6 +124,15 @@ def build_testnet(folder, target):
                     target/"release/zec-wallet.exe")
 
 
+def check_payment(folder, target, package):
+    import payment_replay
+    testnet_cargo(folder, target, "build", "--quiet", "--locked", "--release", "--example", "synthetic")
+    generator = Path(str(target) + "-testnet") / "release/examples/synthetic.exe"
+    result = payment_replay.exercise(package, generator)
+    print("Synthetic mainnet payment", result, flush=True)
+    return result
+
+
 def build(folder, target):
     checked("cargo", "build", "--quiet", "--locked", "--release", "--workspace",
             "--examples", cwd=folder)
@@ -189,6 +198,7 @@ def gate(report, cache, scratch):
         prev = git("rev-parse", head + "^1")
     checked("git","merge-base","--is-ancestor",prev,head)
     report["desktop"] = desktop.verify(lab,cache,head,prev,git)
+    report["payment_replay"] = check_payment(ROOT, target, cache / head / "package")
     budgets = json.loads(Path("tools/budgets.json").read_text())
     old = json.loads(git("show", prev + ":tools/budgets.json"))
     if not budgets or any(budgets.get(k) != v for k,v in old.items()):

@@ -23,7 +23,7 @@ python tools/check.py
 
 The gate requires a clean Git checkout. It checks formatting and linting, runs optimized Rust tests, compares 15 payment cases with the Lean model, checks seven Rattle obligations and verifies rejection of an incorrect fee calculation. The models cover payment policy and arithmetic. They do not prove the entire wallet or establish that the software is safe for real funds.
 
-The Windows tests use temporary profiles, a loopback replay server and hidden application windows. They exercise a local outage, recovery, interrupted scan, incompatible source and chain repair without contacting a public wallet server.
+The Windows tests use temporary profiles, a loopback replay server and hidden application windows. They exercise a local outage, recovery, interrupted scan, incompatible source and chain repair without contacting a public wallet server. The UI tests open saved activity and the receive address while sync is waiting on a delayed reply. A separate [payment replay](../tools/payment_replay.py) checks the packaged mainnet worker using disposable profiles and synthetic funds. The clean rebuild repeats the same payment workflow.
 
 ## Interpret the results
 
