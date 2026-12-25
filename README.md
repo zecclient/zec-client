@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">ZEC Client</h1>
 <p align="center">
-  A performance-first Zcash client with market charts, mainnet analytics and a shielded payment lab.
+  A performance-first Zcash client for shielded payments, market data and chain analytics.
 </p>
 <p align="center">
   <a href="#build-and-run">Build</a> ·
@@ -15,11 +15,11 @@
   <a href="LICENSE.md">MIT</a>
 </p>
 
-> [!IMPORTANT]
-> **Developer preview · 0.1.0-beta.3 · Windows x64**
-> The wallet receives Zcash testnet coins. The lab signs and proves synthetic payments offline. This release cannot spend real ZEC. Never import a production seed or send funds to an example address.
+> [!WARNING]
+> **Windows x64 · 0.1.0-beta.4 candidate · Unreleased**
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited.
 
-![ZEC Client testnet setup with local and one-time public sync controls](docs/testnet.png)
+![Testnet setup with local and one-time public sync controls](docs/testnet.png)
 
 ZEC Client downloads compact blocks and checks them for payments on your machine. Bring your own local indexer or authorize the named public server for one action. If your local server goes down, the wallet pauses. It keeps the last committed checkpoint and waits for your decision.
 
@@ -33,15 +33,16 @@ Run these commands in PowerShell.
 git clone https://github.com/zecclient/zec-client.git
 Set-Location zec-client
 python tools/build.py
-.\target\ZecClient\ZecClient.exe
+.\target\ZecClient\ZecClient.exe --lab
 ```
 
 The build fetches both locked Rust dependency sets and assembles the desktop app and all three Rust executables in `target\ZecClient`. Keep this directory together. To run the unsigned build on another Windows x64 machine, install the .NET 9 Desktop Runtime there. No node, API key or theorem prover is required to run the lab.
 
 | Start from the build directory | What opens | Network activity |
 | --- | --- | --- |
-| `ZecClient.exe` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
-| `ZecClient.exe --testnet` | [Shielded wallet](TESTNET.md) with encrypted backup and recovery | One selected source per create, sync or repair |
+| `ZecClient.exe` or `ZecClient.exe --mainnet` | [Shielded wallet](PAYMENTS.md) on Zcash mainnet | Local or single-use public sync and broadcast |
+| `ZecClient.exe --lab` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
+| `ZecClient.exe --testnet` | [Testnet wallet](PAYMENTS.md) with separate accounts and test coins | Local or single-use public sync and broadcast |
 | `ZecClient.exe --terminal` | [Read-only terminal](TERMINAL.md) with address inspection, QR requests, public chain data and signed swap previews | Local tools work offline. Provider requests are manual. |
 
 ## Explore the terminal
@@ -57,6 +58,15 @@ Run `ZecClient.exe --terminal` from the build directory. The terminal opens offl
 | Payments | Generate a ZIP 321 payment request and QR code | Local |
 
 Quotes use example addresses. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+
+## How a payment works
+
+1. **Scan locally.** The wallet checks compact blocks and derives balances from the saved chain. A restored account needs a scan before spending.
+2. **Review offline.** Check the network, full address, amount, fee, total, change, transaction ID and expiry.
+3. **Sign locally.** The worker unlocks the encrypted backup, verifies account ownership, signs, proves and checks the extracted transaction.
+4. **Broadcast once.** Choose the server separately. Pending payments survive restart. Sync to reconcile the mined debit, fee and change.
+
+The current payment builder supports one or two confirmed Ironwood inputs, an Orchard-only unified recipient, positive change and a fee up to 2,000 zatoshis. Read the [limitations](PAYMENTS.md#supported-payments) before testing.
 
 ## Verify a payment offline
 
@@ -74,23 +84,27 @@ For a scriptable version, close the desktop lab and run `zec-lab.exe`. Enter `he
 | Keys | An encrypted age backup holds the seed and initial checkpoint. Restore offline and verify the address before relying on a backup. |
 | Local storage | Viewing keys, addresses and payment history remain readable to software with access to the wallet database. The backup passphrase does not lock this database. |
 | Sync | The server sees the requesting IP and block range. The client checks network, upgrade, hash links and shielded tree frontiers, then commits each scan atomically. |
+| Broadcast | The server receives the signed transaction and can link it to the connection. A retry resends the same bytes. |
 | Trust | A light client relies on its selected server for the chain it sees. Use an indexer backed by your own validating node for independent consensus verification. |
 | Terminal | A separate process handles public data and sample swap quotes. It cannot access the wallet through the application interface or execute trades. |
 
-See [chain checks and recovery limits](TESTNET.md) and [provider disclosures](TERMINAL.md) before using a public service.
+See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](TERMINAL.md) before using a public service.
 
 ## Performance
 
 Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
 
-| Beta 3 workload | Result | Measurement |
-| --- | ---: | --- |
-| Compact block replay | **47.0 ms** | Median p95 for 64 blocks, including rewind, validation, scan, commit and balance lookup |
-| Replay memory | **10.8 MiB** | Median peak worker memory across 61 paired runs |
-| Payment review | **1.52 ms** | Median p95 for an in-memory proposal, 151 warm reviews per run |
-| Ironwood proof | **1.85 s** | Median warm proof time in the synthetic lab, four workers |
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 4 candidate on Windows x64 with a Ryzen 3 3100. The comparisons use the previous release as the reference.
 
-Measured on Windows x64 with a Ryzen 3 3100. These are local workloads. Network latency, block production and initial backup encryption are outside these timings. See the [benchmark methodology](tools/README.md), [absolute budgets](tools/budgets.json) and [verification guide](docs/verification.md).
+| Local workload | Result | Measurement |
+| --- | ---: | --- |
+| Compact block replay | **46.42 ms** | Median p95 across 61 pairs, each replay covering 64 blocks |
+| Replay peak memory | **10.8 MiB** | Median worker peak across the same runs |
+| Payment review | **1.40 ms** | Median p95 across 9 pairs of in-memory proposal checks |
+| Ironwood proof | **1.78 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
+| Proof verification | **9.07 ms** | Median warm extraction and verification in the same lab |
+
+These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
 ## Source map
 
@@ -99,7 +113,7 @@ Measured on Windows x64 with a Ryzen 3 3100. These are local workloads. Network 
 | [core](core/src/review.rs) | Parse payment requests and check integer amounts, fees and change |
 | [engine](engine/src/authorize.rs) | Review, authorize, prove and extract a synthetic shielded transaction |
 | [lab](lab/src) | Drive the offline CLI, sessions and simulated outages |
-| [testnet](testnet/src) | Validate compact blocks, scan notes, recover accounts and reconcile forks |
+| [testnet](testnet/src) | Scan, recover, sign, submit and reconcile on both networks |
 | [desktop](desktop) | Windows interface and process boundaries |
 | [terminal](terminal/src) | Decode receivers, build ZIP 321 requests and verify signed quotes |
 | [proofs](proofs) | Lean payment model and Rattle arithmetic obligations |

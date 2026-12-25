@@ -9,7 +9,7 @@ cargo test --locked --release --workspace
 cargo test --locked --release --manifest-path testnet/Cargo.toml
 ```
 
-The wallet has a separate Cargo workspace so its network, database and backup dependencies stay out of the offline lab. The compact block fixture contains public chain data. The receive test adds an encrypted synthetic note, removes it with a simulated reorg, then replays the payment twice and checks that it is credited once.
+The wallet has a separate Cargo workspace so its network, database and backup dependencies stay out of the offline lab. The compact block fixture contains public chain data. The payment tests exercise signed bytes, uncertain submission, duplicate prevention, rollback and expiry on both networks with synthetic notes. The receive test adds an encrypted synthetic note, removes it with a simulated reorg, then replays the payment twice and checks that it is credited once.
 
 ## Run the release gate
 
