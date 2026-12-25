@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.4 (candidate)
+
+- Separate mainnet and testnet accounts, sources, backups and payment approvals.
+- Review, sign and prove an Ironwood payment locally before selecting a broadcast server.
+- Persist signed bytes, recover after an interrupted submission and reconcile recent mined activity.
+- Exercise both networks with synthetic notes, interrupted sends, reorgs and expiry.
+- Keep the unchanged lab, core and terminal Rust crates at beta 3. The desktop and wallet worker use beta 4.
+
 ## 0.1.0-beta.3
 
 - Create and recover shielded testnet profiles with encrypted seed backups.

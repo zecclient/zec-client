@@ -27,4 +27,4 @@ The optional [partner JWT](https://docs.near-intents.org/integration/distributio
 
 `python tools/check.py` uses an offline HTTP replay, the real Rust helper, a signed public fixture and hidden WPF surfaces. It checks cancellation, outage consent, conflicting or behind sources, local invoice policy, key isolation and quote rejection. The fixture contains a historical dry quote using an official test address. No live market, real account or API key is needed to reproduce the gate.
 
-The network tab supports a mainnet node only for public RPC reads. It cannot discover notes, prove wallet balances or move funds. The [testnet wallet](TESTNET.md) handles compact-block scans, rollback and recovery separately. A partner key does not enable spending.
+The network tab supports a mainnet node only for public RPC reads. It cannot discover notes, prove wallet balances or move funds. The [wallet](PAYMENTS.md) handles compact-block scans, rollback and recovery separately. A partner key does not enable spending.

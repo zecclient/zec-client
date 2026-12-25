@@ -49,6 +49,7 @@ def release(destination):
             desktop.run(package,root,"smoke")
             desktop.terminal_test(package,root)
             desktop.testnet_test(package,root)
+            desktop.mainnet_test(package,root)
             desktop.pack(package,root/"rebuilt.zip")
             desktop.pack(tested,root/"tested.zip")
             if desktop.sha(root/"tested.zip")!=desktop.sha(root/"rebuilt.zip"):
@@ -71,6 +72,7 @@ def release(destination):
         (destination/"SHA256SUMS.txt").write_text(desktop.sha(asset)+"  "+asset.name+"\n")
         shutil.copyfile(cache/head/"desktop-test/ready.png",destination/"Preview.png")
         shutil.copyfile(cache/head/"desktop-test/testnet-new.png",destination/"Testnet.png")
+        shutil.copyfile(cache/head/"desktop-test/mainnet-new.png",destination/"Mainnet.png")
         print(desktop.sha(asset),asset.name)
 
 

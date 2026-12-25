@@ -18,20 +18,24 @@ def varint(n):
 
 
 class Replay:
-    def __init__(self):
+    def __init__(self, mainnet=False):
         fixture = json.loads(Path("fixtures/testnet.json").read_text())
         self.before = bytes.fromhex(fixture["before"])
         self.after = bytes.fromhex(fixture["after"])
         self.blocks = [bytes.fromhex(b) for b in fixture["blocks"]]
         self.mode = "ok"
         self.calls = 0
+        self.mainnet = mainnet
+        if mainnet:
+            self.before = self.before.replace(b"\x0a\x04test", b"\x0a\x04main", 1)
+            self.after = self.after.replace(b"\x0a\x04test", b"\x0a\x04main", 1)
 
     def info(self, request, context):
         self.calls += 1
         tip = TIP - 1 if self.mode == "behind" else TIP
-        network = b"main" if self.mode == "wrong" else b"test"
+        network = b"main" if self.mainnet != (self.mode == "wrong") else b"test"
         # LightdInfo fields 4 through 7. No addresses or identity data are needed.
-        return b"\x22\x04" + network + b"\x28" + varint(280000) + b"\x32\x0842e13092\x38" + varint(tip)
+        return b"\x22\x04" + network + b"\x28" + varint(419200 if self.mainnet else 280000) + b"\x32\x0842e13092\x38" + varint(tip)
 
     def tree(self, request, context):
         if request == b"\x08" + varint(TIP - 64):
@@ -60,8 +64,8 @@ class Replay:
 
 
 @contextmanager
-def serve():
-    source = Replay()
+def serve(mainnet=False):
+    source = Replay(mainnet)
     with ThreadPoolExecutor(max_workers=2) as pool:
         server = grpc.server(pool)
         handler = grpc.method_handlers_generic_handler("cash.z.wallet.sdk.rpc.CompactTxStreamer", {

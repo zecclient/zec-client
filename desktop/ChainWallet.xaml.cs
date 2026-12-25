@@ -11,17 +11,33 @@ using Microsoft.Win32;
 
 namespace ZecClient;
 
-public partial class Testnet : Window
+public partial class ChainWallet : Window
 {
-    const string PublicHost = "testnet.lwd.zfnd.org:443";
+    readonly bool main;
+    string Network => main ? "mainnet" : "testnet";
+    string Chain => main ? "main" : "test";
+    string Unit => main ? "ZEC" : "TAZ";
+    string PublicHost => main ? "lwd.zfnd.org:443" : "testnet.lwd.zfnd.org:443";
     const string Fork = "source disagrees with saved chain";
     CancellationTokenSource? running;
     bool opened, repair;
     string ActionName => !opened ? "Create" : repair ? "Repair" : "Sync";
 
-    public Testnet()
+    public ChainWallet(bool mainnet)
     {
+        main = mainnet;
         InitializeComponent();
+        Title = "ZEC Client   /   " + Network;
+        Badge.Text = main ? "MAINNET   /   REAL ZEC" : "TESTNET   /   TEST COINS";
+        MinedLabel.Text = main ? "MINED   /   MAINNET" : "MINED   /   TEST COINS";
+        ReceiverTitle.Text = "Receive " + Unit;
+        ReceiverHint.Text = "Shielded Orchard receiver on Zcash " + Network + ".";
+        DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
+        AmountLabel.Text = "AMOUNT   /   " + Unit;
+        ServerName.Text = PublicHost;
+        Warning.Text = main ? "Unaudited developer build. Mainnet transactions spend real ZEC. Use an isolated wallet." : "Testnet only. No real ZEC.";
+        Notice.Text = "Offline. Open an existing profile or choose a source to create one.";
+        MaxHeight = SystemParameters.WorkArea.Height;
         Closed += (_, _) => running?.Cancel();
         Profile.TextChanged += (_, _) => Reset();
     }
@@ -39,6 +55,7 @@ public partial class Testnet : Window
         Origin.Text = "Wallet birthday unavailable";
         Last.Text = "No source contacted";
         Address.Clear();
+        ClearPayment();
         Notice.Text = "Open an existing profile or enter a new name to create or restore.";
         Buttons();
     }
@@ -52,7 +69,7 @@ public partial class Testnet : Window
     void Buttons()
     {
         Setup.Visibility = opened ? Visibility.Collapsed : Visibility.Visible;
-        Receive.Visibility = opened ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePayment();
         Local.Content = ActionName + " locally";
         Remote.Content = ActionName + " via public server once";
         Picker.IsEnabled = Account.IsEnabled = Sources.IsEnabled = running == null;
@@ -75,14 +92,14 @@ public partial class Testnet : Window
         try
         {
             Clipboard.SetText(Address.Text);
-            Notice.Text = "Copied testnet address. Clipboard history may retain it.";
+            Notice.Text = $"Copied {Network} address. Clipboard history may retain it.";
         }
         catch (Exception) { Notice.Text = "Clipboard unavailable. Select and copy the address manually."; }
     }
 
     async void Restore(object sender, RoutedEventArgs args)
     {
-        var dialog = new OpenFileDialog { Filter = "Encrypted testnet backup|*.age", CheckFileExists = true };
+        var dialog = new OpenFileDialog { Filter = $"Encrypted {Network} backup|*.age", CheckFileExists = true };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
@@ -97,7 +114,7 @@ public partial class Testnet : Window
 
     async void Save(object sender, RoutedEventArgs args)
     {
-        var dialog = new SaveFileDialog { Filter = "Encrypted testnet backup|*.age", FileName = "testnet-" + Profile.Text + ".age" };
+        var dialog = new SaveFileDialog { Filter = $"Encrypted {Network} backup|*.age", FileName = Network + "-" + Profile.Text + ".age" };
         if (dialog.ShowDialog(this) != true) return;
         var data = await Send("export");
         if (data == null) return;
@@ -112,36 +129,56 @@ public partial class Testnet : Window
         catch (Exception) { Notice.Text = "Cannot save here. Choose a new filename in a writable folder."; }
     }
 
-    static async Task<JsonElement> Run(byte[] input, CancellationToken token)
+    async Task<JsonElement> Run(byte[] input, bool session, CancellationToken token)
     {
         var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "zec-wallet.exe"))
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
             RedirectStandardOutput = true, WorkingDirectory = AppContext.BaseDirectory
         };
+        if (main) start.ArgumentList.Add("--mainnet");
+        if (session) start.ArgumentList.Add("--session");
         using var process = Process.Start(start) ?? throw new IOException();
         using var cancel = token.Register(() =>
         {
             try { process.Kill(); } catch (InvalidOperationException) { }
         });
+        async Task<JsonElement> Exchange(byte[] data)
+        {
+            try
+            {
+                await process.StandardInput.BaseStream.WriteAsync(data, token);
+                await process.StandardInput.BaseStream.WriteAsync(new byte[] { 10 }, token);
+                await process.StandardInput.BaseStream.FlushAsync(token);
+            }
+            finally { CryptographicOperations.ZeroMemory(data); }
+            var line = await process.StandardOutput.ReadLineAsync(token);
+            if (line == null || line.Length > 80000) throw new InvalidDataException();
+            return JsonSerializer.Deserialize<JsonElement>(line);
+        }
         try
         {
-            await process.StandardInput.BaseStream.WriteAsync(input, token);
+            var reply = await Exchange(input);
+            if (session && reply.GetProperty("ok").GetBoolean())
+                reply = await Exchange(await Approve(reply.GetProperty("review"), token));
             process.StandardInput.Close();
+            await process.WaitForExitAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (process.ExitCode != 0) throw new InvalidDataException();
+            return reply;
         }
-        finally { CryptographicOperations.ZeroMemory(input); }
-        var output = await process.StandardOutput.ReadToEndAsync(token);
-        await process.WaitForExitAsync(token);
-        token.ThrowIfCancellationRequested();
-        if (process.ExitCode != 0 || output.Length > 80000) throw new InvalidDataException();
-        return JsonSerializer.Deserialize<JsonElement>(output);
+        finally
+        {
+            if (!process.HasExited) process.Kill();
+        }
     }
 
-    async Task<string?> Send(string op, bool allow = false, string? backup = null)
+    async Task<string?> Send(string op, bool allow = false, string? backup = null, ulong? amount = null)
     {
         if (running != null) return null;
         ushort port = 9067;
-        if (!allow && op is "create" or "sync" or "repair" &&
+        bool network = op is "create" or "sync" or "repair" or "broadcast" or "retry";
+        if (!allow && network &&
             (!ushort.TryParse(Port.Text, out port) || port < 1024))
         {
             Notice.Text = "Use a local port between 1024 and 65535.";
@@ -152,37 +189,45 @@ public partial class Testnet : Window
             Notice.Text = "The two passphrases must match.";
             return null;
         }
-        using var timer = new CancellationTokenSource(TimeSpan.FromSeconds(55));
+        using var timer = new CancellationTokenSource(TimeSpan.FromSeconds(op == "review" ? 360 : 55));
         running = timer;
         Buttons();
-        bool network = op is "create" or "sync" or "repair";
         Notice.Text = network ? $"Contacting {(allow ? PublicHost : "127.0.0.1:" + port)} for one action…" : "Working offline…";
         try
         {
             var request = JsonSerializer.SerializeToUtf8Bytes(new {
                 op, profile = Profile.Text, port, backup, allowOnce = allow ? PublicHost : null,
-                password = op is "create" or "restore" ? Pass.Password : null
+                password = op is "create" or "restore" ? Pass.Password : null,
+                recipient = op == "review" ? Destination.Text : null, amount,
+                txid = op is "broadcast" or "retry" ? pendingId : null
             });
             Pass.Clear();
             Repeat.Clear();
-            var reply = await Run(request, timer.Token);
+            JsonElement reply;
+            try { reply = await Run(request, op == "review", timer.Token); }
+            finally { CryptographicOperations.ZeroMemory(request); }
             if (!reply.GetProperty("ok").GetBoolean())
             {
                 var error = reply.GetProperty("error").GetString();
-                repair = error == Fork;
+                if (network) repair = error == Fork;
+                if (op is "broadcast" or "retry") refresh = true;
                 Status.Text = "OFFLINE";
                 Notice.Text = repair
                     ? "Chain mismatch. Repair rescans from a recent shared checkpoint. Open reloads the saved view."
                     : error == "local source unavailable"
                     ? "Local server unavailable. Wait and retry, or approve the named public server once. No switch occurred."
-                    : "Stopped. " + error + ".";
+                    : "Stopped. " + error + "." + (refresh ? " Open the saved view and sync before another attempt." : "");
                 return null;
             }
+            if (reply.GetProperty("network").GetString() != Chain ||
+                reply.GetProperty("profile").GetString() != Profile.Text.ToLowerInvariant())
+                throw new InvalidDataException();
             var w = reply.GetProperty("wallet");
             if (op == "export") return reply.GetProperty("backup").GetString();
             opened = true;
             repair = false;
-            static string Amount(JsonElement value) => (value.GetUInt64() / 100000000m).ToString("F8", CultureInfo.InvariantCulture) + " TAZ";
+            refresh = false;
+            LoadPayment(reply);
             Address.Text = w.GetProperty("address").GetString()!;
             var birth = w.GetProperty("birthday").GetUInt32();
             var scanned = w.GetProperty("scanned").Deserialize<uint?>();
@@ -204,16 +249,19 @@ public partial class Testnet : Window
             Notice.Text = op switch
             {
                 "restore" => "Address restored offline. Sync from the wallet birthday to rebuild balances.",
-                "create" => "Testnet profile created. Save a backup and verify recovery before using this address.",
+                "create" => "Save your encrypted backup. Verify recovery before using this address.",
+                "review" => "Signed and saved locally. Check the details before choosing a server to broadcast.",
+                "broadcast" or "retry" => "Transaction submitted. Sync to check for confirmation.",
                 "status" => "Saved view only. Choose a source to refresh.",
                 _ => $"{reply.GetProperty("blocks").GetUInt32()} blocks scanned via {reply.GetProperty("source").GetString()}. " +
                     (scanned == tip ? "Session closed." : "Sync again to continue.")
             };
         }
-        catch (OperationCanceledException) { Status.Text = "OFFLINE"; Notice.Text = "Stopped. Open the profile again to check the last saved block."; }
-        catch (Exception) { Status.Text = "OFFLINE"; Notice.Text = "Testnet worker stopped. Reopen the profile to check saved state."; }
+        catch (OperationCanceledException) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Stopped. Open the profile again to check the last saved state."; }
+        catch (Exception) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Wallet worker stopped. Reopen the profile to check saved state."; }
         finally
         {
+            HideReview();
             running = null;
             Buttons();
         }

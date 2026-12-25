@@ -108,6 +108,7 @@ def verify(lab, cache, head, prev, git):
     ticks,stall=map(int,values.split())
     terminal=terminal_test(package,frames)
     testnet=testnet_test(package,frames)
+    mainnet=mainnet_test(package,frames)
     first=git("log","--reverse","--first-parent","--diff-filter=A","--format=%H",
               head,"--","desktop/ZecClient.csproj").splitlines()[0]
     refs={"fixed":first,"previous":first if head==first else prev}
@@ -120,7 +121,7 @@ def verify(lab, cache, head, prev, git):
                 raise ValueError("missing or changed desktop baseline")
         trials[ref]=measure(ref_dir,package,frames)
         print("Desktop",ref[:9],trials[ref],flush=True)
-    return dict(files=hashes,references=refs,trials=trials,ui_ticks=ticks,terminal=terminal,testnet=testnet,
+    return dict(files=hashes,references=refs,trials=trials,ui_ticks=ticks,terminal=terminal,testnet=testnet,mainnet=mainnet,
                 peak_during_smoke=peak,max_ui_stall_ms=stall,verdict="pass")
 
 
@@ -140,6 +141,18 @@ def testnet_test(package,folder):
     if value!="verified" or elapsed>15000 or peak>170*1024*1024:
         raise ValueError("testnet workflow failed or exceeded budget")
     return dict(peak_bytes=peak,workflow_ms=round(elapsed,2),verdict="pass")
+
+
+def mainnet_test(package, folder):
+    import replay
+    launch, startup_peak, marker = run(package, folder, "mainnet-probe")
+    if marker != "verified" or launch > 2500 or startup_peak > 170*1024*1024:
+        raise ValueError("mainnet startup exceeded budget")
+    with replay.serve(mainnet=True) as server:
+        elapsed, peak, marker = run(package, folder, "mainnet-test", server.port)
+    if marker != "verified" or elapsed > 15000 or peak > 170*1024*1024:
+        raise ValueError("mainnet replay exceeded budget")
+    return dict(launch_ms=round(launch,2), peak_bytes=peak, workflow_ms=round(elapsed,2), verdict="pass")
 
 
 def pack(package,archive):

@@ -9,9 +9,9 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        if (e.Args is ["--testnet"])
+        if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
         {
-            new Testnet().Show();
+            new ChainWallet(e.Args is not ["--testnet"]).Show();
             return;
         }
         if (e.Args is ["--terminal"])
@@ -19,14 +19,14 @@ public partial class App : Application
             new Terminal().Show();
             return;
         }
-        if (e.Args.Length == 0)
+        if (e.Args is ["--lab"])
         {
             var wallet = new Wallet();
             wallet.Show();
             await wallet.Connect();
             return;
         }
-        if (e.Args.Length != 1 || (e.Args[0] != "--smoke" && e.Args[0] != "--probe" && e.Args[0] != "--terminal-test" && e.Args[0] != "--testnet-test") ||
+        if (e.Args is not (["--smoke"] or ["--probe"] or ["--terminal-test"] or ["--testnet-test"] or ["--mainnet-test"] or ["--mainnet-probe"]) ||
             Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1")
         {
             Shutdown(2);
@@ -39,10 +39,11 @@ public partial class App : Application
         int result = 0;
         try
         {
-            if (e.Args[0] == "--testnet-test")
+            if (e.Args[0] is "--testnet-test" or "--mainnet-test" or "--mainnet-probe")
             {
                 Environment.SetEnvironmentVariable("ZEC_TESTNET_HOME", dir.FullName);
-                await Testnet.Test();
+                Environment.SetEnvironmentVariable("ZEC_MAINNET_HOME", dir.FullName);
+                await ChainWallet.Test(e.Args[0] != "--testnet-test", e.Args[0] == "--mainnet-probe");
             }
             else if (e.Args[0] == "--terminal-test")
             {

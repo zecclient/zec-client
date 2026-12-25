@@ -1,0 +1,100 @@
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ZecClient;
+
+public partial class ChainWallet
+{
+    internal static async Task Test(bool mainnet, bool probe)
+    {
+        var view = new ChainWallet(mainnet);
+        void Check(bool yes, string step)
+        {
+            if (!yes) throw new InvalidDataException(step + " / " + view.Notice.Text);
+        }
+        try
+        {
+            Check(view.Network == (mainnet ? "mainnet" : "testnet"), "network badge");
+            if (probe)
+            {
+                view.Measure(new System.Windows.Size(1096,752));
+                view.UpdateLayout();
+                await view.Send("status");
+                Check(!view.opened && view.Notice.Text.Contains("profile unavailable"), "empty startup");
+                File.WriteAllText("desktop-pass.txt", "verified");
+                return;
+            }
+            Wallet.Capture(view, view.Network + "-new");
+            view.Port.Text = Environment.GetEnvironmentVariable("ZEC_REPLAY_PORT") ?? throw new IOException();
+            string pass = Convert.ToHexString(RandomNumberGenerator.GetBytes(18));
+            view.Pass.Password = pass;
+            await view.Send("create");
+            Check(!view.opened, "repeat required");
+            view.Repeat.Password = pass;
+            await view.Send("create");
+            Check(view.opened && view.Status.Text == "AT TIP" && view.Progress.Value == 1, "create");
+            Check(view.Pass.Password.Length == 0 && view.Repeat.Password.Length == 0, "clear passwords");
+            string address = view.Address.Text;
+            Check(address.StartsWith(mainnet ? "u1" : "utest1", StringComparison.Ordinal), "network");
+            Wallet.Capture(view, view.Network + "-ready");
+            foreach (var bad in new[] { "0", "-1", "1e-2", ".1", "1.", " 1", "1,2", "0.000000001", "21000001" })
+                Check(!ParseAmount(bad, out _), "invalid decimal");
+            Check(ParseAmount("0.00000001", out var one) && one == 1, "one zatoshi");
+            view.page = view.ShowSend;
+            view.Buttons();
+            view.Destination.Text = address;
+            view.ValueInput.Text = "0.02";
+            await view.Send("review", amount: 2000000);
+            Check(view.Notice.Text.Contains("different account") && view.consent == null, "self-send");
+            Wallet.Capture(view, view.Network + "-compose");
+            var sample = JsonSerializer.SerializeToElement(new {
+                network = view.Chain, amount = 2000000, fee = 2000, change = 998000, txid = new string('a',64),
+                recipient = address, target = 4100000, expiry = 4100120
+            });
+            using var stop = new CancellationTokenSource();
+            var approval = view.Approve(sample, stop.Token);
+            Check(view.PayTo.Text == address && view.Breakdown.Text.Contains("0.02002000 " + view.Unit), "review totals");
+            Wallet.Capture(view, view.Network + "-review");
+            stop.Cancel();
+            try { await approval; throw new InvalidDataException("approved after cancel"); }
+            catch (OperationCanceledException) { }
+            view.HideReview();
+            Check(view.Unlock.Password.Length == 0 && view.consent == null, "cancelled");
+            var approve = view.Approve(sample, CancellationToken.None);
+            view.Unlock.Password = pass;
+            view.SignPayment(view.Sign, new System.Windows.RoutedEventArgs());
+            var data = await approve;
+            try
+            {
+                var response = JsonSerializer.Deserialize<JsonElement>(data);
+                Check(response.GetProperty("review").GetRawText() == sample.GetRawText() &&
+                    response.GetProperty("op").GetString() == "approve", "approval changed");
+            }
+            finally { CryptographicOperations.ZeroMemory(data); view.HideReview(); }
+            view.LoadPayment(JsonSerializer.SerializeToElement(new {
+                payment = new { state = "uncertain", review = sample }, history = Array.Empty<int>()
+            }));
+            view.Buttons();
+            Check(view.retry && view.pendingId != null && view.BroadcastButtons.Visibility == System.Windows.Visibility.Visible, "explicit retry");
+            Wallet.Capture(view, view.Network + "-pending");
+            string? file = await view.Send("export");
+            Check(!string.IsNullOrEmpty(file), "export");
+            view.Profile.Text = "restored";
+            Check(!view.opened && view.Address.Text.Length == 0 && view.pendingId == null, "clear previous profile");
+            view.Pass.Password = pass;
+            await view.Send("restore", false, file);
+            Check(view.opened && view.Address.Text == address && view.Progress.Value == 0, "restore");
+            await view.Send("sync");
+            Check(view.Status.Text == "AT TIP" && view.Progress.Value == 1, "sync");
+            view.Profile.Text = "first";
+            await view.Send("status");
+            Check(view.opened && view.Status.Text == "OFFLINE" && view.Address.Text == address, "reopen");
+            File.WriteAllText("desktop-pass.txt", "verified");
+        }
+        finally { view.Close(); }
+    }
+}
