@@ -56,6 +56,7 @@ Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --ter
 | --- | --- | --- |
 | Network | Inspect a mainnet block, compare pool balances and check the shielded share of supply | Local Zebra RPC or one-time ZecBlock access |
 | Markets | Chart ZEC/USD and convert a ZEC amount using the latest snapshot | Coinbase Exchange |
+| Venues | Inspect bridged ZEC pools, hourly prices, recent trades and perpetual funding | GeckoTerminal and Hyperliquid |
 | Swap / Bridge | Preview a route and check the signature on its price estimate | NEAR Intents 1Click |
 | Privacy | Inspect the receiver types in an address | Local |
 | Payments | Generate a ZIP 321 payment request and QR code | Local |

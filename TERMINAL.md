@@ -10,6 +10,9 @@ The shielded wallet, offline lab and read-only terminal run in separate Windows 
 | Allow once | [ZecBlock](https://zecblock.com/docs.md) over HTTPS | Mainnet data and the previous checkpoint height when advancing |
 | Look up a block | Last named data source | Height, used for getblock or a public block request |
 | Market interval | Coinbase Exchange | ZEC-USD stats and selected candle interval |
+| ZEC perpetual | [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals) | Public perpetual market contexts, no account ID |
+| Solana pools | [GeckoTerminal](https://www.geckoterminal.com/dex-api) | Bridged ZEC mint and requested results page |
+| Pool detail | GeckoTerminal | Selected pool address for hourly candles and trades |
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
 | Address or invoice | Local process only | No remote data |
 
@@ -18,6 +21,12 @@ There is no feed or retry worker. Requests are bounded and cancellable. The clie
 ## Payment requests
 
 After checking the unified address locally, the terminal shows ZEC for mainnet, TAZ for testnet or synthetic ZEC for regtest. The ZIP 321 link and QR code use the same decimal amount without a currency symbol. Check the network and amount before sharing. Editing the address or amount clears the request and its unit.
+
+## Venues
+
+Load the perpetual and pool list independently. The mark, oracle, hourly funding rate and open interest come from one market context. These are perpetual contract readings, separate from the spot conversion under Markets.
+
+Each Solana page contains up to 20 pools. The terminal checks that one token matches the exact bridged mint, shows both mint addresses and sorts by volume within the page. A matching mint does not establish the value or safety of the other asset. Select a pool and load the detail to request up to 24 hourly closing prices in USD and the latest five matching trades in the past day. Buy and sell refer to the first token shown. Switching pools clears the previous chart. This panel does not place orders.
 
 ## Quote checks
 

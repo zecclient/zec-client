@@ -14,7 +14,7 @@ namespace ZecClient;
 
 // The signer never calls this client. Only the terminal has network controls.
 // Every action specifies an exact destination. No redirects, proxies or cookies.
-sealed class PublicData : IDisposable
+sealed partial class PublicData : IDisposable
 {
     readonly HttpClient client;
     const string Remote = "https://api.zecblock.com/v1/";

@@ -53,7 +53,7 @@ public partial class Terminal : Window
             Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToHome();
         Partner.Clear();
-        Status.Text = selected >= 3 ? "Local only. No network request." : "Manual refresh. Nothing runs in the background.";
+        Status.Text = selected is 3 or 4 ? "Local only. No network request." : "Manual refresh. Nothing runs in the background.";
     }
 
     void CancelClick(object sender, RoutedEventArgs e) => pending?.Cancel();

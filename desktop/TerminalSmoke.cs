@@ -46,7 +46,18 @@ public partial class Terminal
             }
             string hash=new(Fork?'c':'a',64);
             object obj;
-            if(local || u.AbsolutePath=="/v1/network/blockchain-info")
+            if(u.AbsoluteUri==PublicData.Perps)
+            {
+                if(request.Method!=HttpMethod.Post || body!="{\"type\":\"metaAndAssetCtxs\"}") Bad=true;
+                obj=new object[]{new{universe=new[]{new{name="BTC"},new{name="ZEC"}}},
+                    new object[]{new{},new{funding="-0.00003",markPx="74.1",oraclePx="74.2",openInterest="12234.5"}}};
+            }
+            else if(u.AbsoluteUri.StartsWith(PublicData.Pools,StringComparison.Ordinal))
+            {
+                if(request.Method!=HttpMethod.Get) Bad=true;
+                obj=VenueFixture(u.AbsoluteUri);
+            }
+            else if(local || u.AbsolutePath=="/v1/network/blockchain-info")
             {
                 var chain=new {
                     chain=WrongChain?"test":"main", blocks=Height, bestblockhash=hash,
@@ -73,6 +84,29 @@ public partial class Terminal
         }
     }
 
+    static object VenueFixture(string url)
+    {
+        var x=new string('A',44);
+        var y=new string('B',44);
+        var z=PublicData.SolZec;
+        var now=DateTimeOffset.UtcNow;
+        object Token(string id,string symbol)=>new{id="solana_"+id,type="token",attributes=new{address=id,symbol}};
+        object Ref(string id)=>new{data=new{id="solana_"+id}};
+        object Pair(string a,string b,char id,string volume)=>new{
+            id="solana_"+new string(id,44),attributes=new{address=new string(id,44),reserve_in_usd="125000",volume_usd=new{h24=volume}},
+            relationships=new{base_token=Ref(a),quote_token=Ref(b),dex=new{data=new{id="example"}}}};
+        object Trade(string a,string b)=>new{attributes=new{from_token_address=a,to_token_address=b,
+            block_timestamp=now,volume_in_usd="102.99"}};
+        if(url==PublicData.Pairs+"1") return new{
+            included=new[]{Token(x,"SAMPLE"),Token(y,"USD"),Token(z,"ZEC")},
+            data=new[]{Pair(x,y,'E',"100000"),Pair(z,y,'F',"30000"),Pair(x,z,'G',"50000")}};
+        if(!url.StartsWith(PublicData.Pools+"pools/"+new string('G',44)+"/",StringComparison.Ordinal))
+            throw new InvalidDataException();
+        if(url.EndsWith("/trades",StringComparison.Ordinal)) return new{data=new[]{Trade(z,x),Trade(x,y)}};
+        var bars=new[]{1,2,3}.Select(i=>new long[]{now.AddHours(-i).ToUnixTimeSeconds(),0,0,0,i==2?19:22,0});
+        return new{data=new{attributes=new{ohlcv_list=bars}}};
+    }
+
     internal static async Task Test()
     {
         var replay=new Replay();
@@ -81,7 +115,8 @@ public partial class Terminal
         {
             if(!ok || replay.Bad) throw new InvalidOperationException(name+" / "+app.Status.Text);
         }
-        void Page(int index)=>((RadioButton)app.Navigation.Children[index]).IsChecked=true;
+        void Page(int index)=>app.Navigation.Children.OfType<RadioButton>()
+            .Single(button=>(string)button.Tag==index.ToString(Inv)).IsChecked=true;
         void Capture(string name)=>Wallet.Capture(app,"terminal-"+name);
         try
         {
@@ -236,6 +271,18 @@ public partial class Terminal
             app.Due.Text="0.03";
             CheckCleared("amount edit");
             Check(replay.Seen.Count==calls,"local tools stay local");
+            Page(5);
+            Check(replay.Seen.Count==calls,"no venue call on navigation");
+            await app.RefreshPerp();
+            Check(app.PerpMark.Text=="74.10" && app.PerpRate.Text=="-0.003000%","perp mapped by symbol");
+            await app.RefreshPools(1);
+            Check(app.PoolList.Items.Count==2 && app.PoolKeys.Text.Contains(PublicData.SolZec),"pool membership");
+            await app.RefreshTape();
+            Check(app.PoolLine.Points.Count==3 && app.PoolTrades.Text.Contains("BUY") &&
+                !app.PoolTrades.Text.Contains("SELL"),"chart and matching trades");
+            Capture("venues");
+            app.PoolList.SelectedIndex=1;
+            Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="","clear stale trades");
             File.WriteAllText("desktop-pass.txt","verified");
         }
         finally {app.Close();}
