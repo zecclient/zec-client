@@ -87,6 +87,59 @@ fn transfer(net: Network) {
     }
     assert_eq!(payer.snapshot().unwrap().total, review.change);
     assert_eq!(payee.snapshot().unwrap().total, review.amount);
+    // On a separate copy of the payer's history, spend the first payment's
+    // change to send a second note to the same recipient.
+    let copy = tempfile::tempdir().unwrap();
+    let mut second = Ledger::initialize(copy.path(), &seed, &before).unwrap();
+    second
+        .apply(&batch, end.clone(), end.height as u32, "local", None)
+        .unwrap();
+    let mut confirmed = paid.clone();
+    let mut blocks = mined;
+    for label in 117..133 {
+        blocks
+            .0
+            .push(child(blocks.0.last().unwrap(), &mut confirmed, label));
+    }
+    second
+        .apply(
+            &blocks,
+            confirmed.clone(),
+            confirmed.height as u32,
+            "local",
+            None,
+        )
+        .unwrap();
+    let more = second.plan(&recipient, 1_000_000).unwrap();
+    let more_review = more.review().unwrap();
+    let more_bytes = more.sign(&second, &more_review, &seed).unwrap();
+    let more_tx = Transaction::read(more_bytes.as_slice(), BranchId::Nu8).unwrap();
+    let (mut next, mut final_tip) = blocks::mine(&blocks, &confirmed, &more_tx);
+    next.0[0].hash.fill(133);
+    final_tip.hash = hex::encode([133; 32]);
+    // Keep the original pair at the first confirmation for the rollback test.
+    let received = tempfile::tempdir().unwrap();
+    let mut receiver = Ledger::initialize(received.path(), &other, &before).unwrap();
+    receiver
+        .apply(&batch, end.clone(), end.height as u32, "local", None)
+        .unwrap();
+    blocks.0.extend(next.0);
+    for label in 134..150 {
+        blocks
+            .0
+            .push(child(blocks.0.last().unwrap(), &mut final_tip, label));
+    }
+    receiver
+        .apply(
+            &blocks,
+            final_tip.clone(),
+            final_tip.height as u32,
+            "local",
+            None,
+        )
+        .unwrap();
+    assert_eq!(receiver.snapshot().unwrap().spendable, 3_000_000);
+    receiver.plan(&addr, 2_500_000).unwrap().check_two_inputs();
     assert_eq!(out.latest(&payer).unwrap().unwrap().state, "mined");
     assert!(out.reserve(&payer, net, tip, id, true).is_err());
     out.available(&payer).unwrap();

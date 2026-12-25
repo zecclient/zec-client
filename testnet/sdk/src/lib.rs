@@ -121,15 +121,23 @@ impl Expected<'_> {
             value: 0,
         }; 2];
         for (dst, action) in outputs.iter_mut().zip(pool.actions()) {
-            if action.spend().dummy_sk().is_some() {
+            let spend = action.spend();
+            if spend.dummy_sk().is_some() {
                 return Err(Refusal::InvalidProposal);
+            }
+            // IO finalization signs padding. Exactly the wallet's chosen notes
+            // must still require signatures at the unsigned review boundary.
+            let selected = self.nullifiers.contains(spend.nullifier());
+            if selected == spend.spend_auth_sig().is_some() {
+                return Err(Refusal::WrongInput);
             }
             let o = action.output();
             dst.receiver = o.recipient().ok_or(Refusal::InvalidProposal)?;
             dst.value = o.value().ok_or(Refusal::InvalidProposal)?;
         }
         let fee = meta.fee().ok_or(Refusal::InvalidProposal)?.into_u64();
-        if self.fee != fee || fee > MAX_FEE {
+        // A single shielded pool funds both outputs and the entire fee.
+        if self.fee != fee || fee > MAX_FEE || *pool.value_sum() != (fee, false) {
             return Err(Refusal::Fee);
         }
         let payee = receiver(self.network, self.recipient).map_err(|_| Refusal::Receiver)?;
