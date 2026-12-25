@@ -86,7 +86,11 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
         } else {
             let bytes = hex::decode(request.backup.as_deref().ok_or("backup required")?)
                 .map_err(|_| "invalid backup")?;
-            let (seed, tree) = recovery::open(&bytes, pass)?;
+            let (seed, tree) = recovery::open(
+                &bytes,
+                pass,
+                zcash_protocol::consensus::Network::TestNetwork,
+            )?;
             (seed, tree, bytes, None)
         };
         let stage = tempfile::Builder::new()

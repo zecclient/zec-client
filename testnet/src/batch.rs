@@ -4,23 +4,26 @@ use zcash_client_backend::{
     data_api::chain::{BlockSource, ChainState, error::Error},
     proto::{compact_formats::CompactBlock, service::TreeState},
 };
-use zcash_protocol::consensus::{BlockHeight, NetworkUpgrade, Parameters, TEST_NETWORK};
+use zcash_protocol::consensus::{BlockHeight, Network, NetworkUpgrade, Parameters};
 
 const INVALID: &str = "invalid compact block";
 const TREE: &str = "inconsistent shielded trees";
 
 pub fn state(tree: &TreeState) -> Result<ChainState> {
-    if tree.network != "test"
+    state_on(tree, Network::TestNetwork)
+}
+pub fn state_on(tree: &TreeState, network: Network) -> Result<ChainState> {
+    if tree.network != crate::source::chain(network)
         || tree.height >= u64::from(u32::MAX)
         || tree.height
             < u64::from(u32::from(
-                TEST_NETWORK.activation_height(NetworkUpgrade::Nu8).unwrap(),
+                network.activation_height(NetworkUpgrade::Nu8).unwrap(),
             ))
         || tree.sapling_tree.is_empty()
         || tree.orchard_tree.is_empty()
         || tree.ironwood_tree.is_empty()
     {
-        return Err("invalid testnet checkpoint");
+        return Err("invalid network checkpoint");
     }
     tree.to_chain_state().map_err(|_| "invalid shielded tree")
 }

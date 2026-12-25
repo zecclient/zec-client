@@ -8,15 +8,30 @@ use zcash_client_backend::proto::{
         compact_tx_streamer_client::CompactTxStreamerClient,
     },
 };
-use zcash_protocol::consensus::{BlockHeight, BranchId, NetworkUpgrade, Parameters, TEST_NETWORK};
+use zcash_protocol::consensus::{BlockHeight, BranchId, Network, NetworkUpgrade, Parameters};
 
 pub const PUBLIC: &str = "testnet.lwd.zfnd.org:443";
+pub const MAIN: &str = "lwd.zfnd.org:443";
+pub fn chain(network: Network) -> &'static str {
+    match network {
+        Network::MainNetwork => "main",
+        Network::TestNetwork => "test",
+    }
+}
+pub fn network_for(tree: &TreeState) -> Result<Network> {
+    match tree.network.as_str() {
+        "main" => Ok(Network::MainNetwork),
+        "test" => Ok(Network::TestNetwork),
+        _ => Err("unsupported network"),
+    }
+}
 pub const MAX_BATCH: u32 = 256;
 const MAX_BYTES: usize = 16 << 20;
 pub type Result<T> = std::result::Result<T, &'static str>;
 
 pub struct Source {
     client: CompactTxStreamerClient<Channel>,
+    pub network: Network,
     pub tip: u32,
     pub name: String,
 }
@@ -29,15 +44,16 @@ fn id(height: u32) -> BlockId {
 }
 
 pub fn check_tip(info: &LightdInfo) -> Result<u32> {
+    check_network(info, Network::TestNetwork)
+}
+pub fn check_network(info: &LightdInfo, network: Network) -> Result<u32> {
     let tip = u32::try_from(info.block_height).map_err(|_| "invalid tip")?;
     let height = BlockHeight::from_u32(tip);
-    let branch = BranchId::for_height(&TEST_NETWORK, height);
-    if info.chain_name != "test"
+    let branch = BranchId::for_height(&network, height);
+    if info.chain_name != chain(network)
         || info.sapling_activation_height
             != u64::from(u32::from(
-                TEST_NETWORK
-                    .activation_height(NetworkUpgrade::Sapling)
-                    .unwrap(),
+                network.activation_height(NetworkUpgrade::Sapling).unwrap(),
             ))
         || branch != BranchId::Nu8
         || !info
@@ -52,6 +68,13 @@ pub fn check_tip(info: &LightdInfo) -> Result<u32> {
 
 impl Source {
     pub async fn connect(port: u16, allow_once: Option<&str>) -> Result<Self> {
+        Self::connect_on(Network::TestNetwork, port, allow_once).await
+    }
+    pub async fn connect_on(network: Network, port: u16, allow_once: Option<&str>) -> Result<Self> {
+        let public = match network {
+            Network::MainNetwork => MAIN,
+            Network::TestNetwork => PUBLIC,
+        };
         let (name, endpoint) = match allow_once {
             None if port >= 1024 => {
                 let name = format!("127.0.0.1:{port}");
@@ -59,16 +82,17 @@ impl Source {
                     .map_err(|_| "invalid local port")?;
                 (name, endpoint)
             }
-            Some(PUBLIC) => (
-                PUBLIC.into(),
-                Endpoint::from_static("https://testnet.lwd.zfnd.org:443")
+            Some(host) if host == public => (
+                public.into(),
+                Endpoint::from_shared(format!("https://{public}"))
+                    .map_err(|_| "invalid endpoint")?
                     .tls_config(ClientTlsConfig::new().with_webpki_roots())
                     .map_err(|_| "TLS setup failed")?,
             ),
             _ => return Err("invalid source permission"),
         };
         let failure = if allow_once.is_some() {
-            "public testnet unavailable"
+            "public source unavailable"
         } else {
             "local source unavailable"
         };
@@ -84,8 +108,13 @@ impl Source {
             .await
             .map_err(|_| failure)?
             .into_inner();
-        let tip = check_tip(&info)?;
-        Ok(Self { client, tip, name })
+        let tip = check_network(&info, network)?;
+        Ok(Self {
+            client,
+            tip,
+            name,
+            network,
+        })
     }
     pub async fn tree(&mut self, height: u32) -> Result<TreeState> {
         let tree = self
@@ -94,7 +123,10 @@ impl Source {
             .await
             .map_err(|_| "cannot fetch checkpoint")?
             .into_inner();
-        if tree.height != u64::from(height) || tree.encoded_len() > 16384 {
+        if tree.network != chain(self.network)
+            || tree.height != u64::from(height)
+            || tree.encoded_len() > 16384
+        {
             return Err("unexpected checkpoint");
         }
         Ok(tree)

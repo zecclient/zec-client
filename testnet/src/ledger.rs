@@ -1,6 +1,6 @@
 use crate::{
-    batch::{Batch, state},
-    source::{MAX_BATCH, Result, Source},
+    batch::{Batch, state_on},
+    source::{MAX_BATCH, Result, Source, network_for},
 };
 use prost::Message;
 use rand::rngs::ThreadRng;
@@ -17,10 +17,10 @@ use zcash_client_backend::{
 };
 use zcash_client_sqlite::{WalletDb, util::SystemClock, wallet::init::init_wallet_db};
 use zcash_keys::keys::UnifiedAddressRequest;
-use zcash_protocol::consensus::{TEST_NETWORK, TestNetwork};
+use zcash_protocol::consensus::Network;
 
-type Db = WalletDb<Connection, TestNetwork, SystemClock, ThreadRng>;
-const DB: &str = "cannot read testnet database";
+pub(crate) type Db = WalletDb<Connection, Network, SystemClock, ThreadRng>;
+const DB: &str = "cannot read wallet database";
 const CHECKPOINT: &str = "checkpoint mismatch";
 const FORK: &str = "source disagrees with saved chain";
 const FILE: &str = "view.sqlite3";
@@ -39,7 +39,8 @@ pub struct Snapshot {
 }
 
 pub struct Ledger {
-    db: Db,
+    pub(crate) db: Db,
+    pub(crate) network: Network,
     checkpoint: TreeState,
     last_source: String,
 }
@@ -57,16 +58,17 @@ fn checkpoint(conn: &Connection) -> Result<(TreeState, String)> {
 
 impl Ledger {
     pub fn initialize(folder: &Path, seed: &SecretVec<u8>, origin: &TreeState) -> Result<Self> {
-        let birthday = AccountBirthday::from_parts(state(origin)?, None);
+        let network = network_for(origin)?;
+        let birthday = AccountBirthday::from_parts(state_on(origin, network)?, None);
         let path = folder.join(FILE);
         if path.exists() {
             return Err("profile already exists");
         }
         let mut db =
-            WalletDb::for_path(&path, TEST_NETWORK, SystemClock, rand::rng()).map_err(|_| DB)?;
+            WalletDb::for_path(&path, network, SystemClock, rand::rng()).map_err(|_| DB)?;
         init_wallet_db(&mut db, None).map_err(|_| "cannot initialize wallet")?;
         let (id, _) = db
-            .create_account("Testnet", seed, &birthday, None)
+            .create_account(crate::source::chain(network), seed, &birthday, None)
             .map_err(|_| "cannot create account")?;
         if !db.validate_seed(id, seed).map_err(|_| DB)? {
             return Err("account verification failed");
@@ -80,20 +82,28 @@ impl Ledger {
         .map_err(|_| DB)?;
         Ok(Self {
             db,
+            network,
             checkpoint: origin.clone(),
             last_source: String::new(),
         })
     }
 
     pub fn open(folder: &Path) -> Result<Self> {
+        Self::open_on(folder, Network::TestNetwork)
+    }
+    pub fn open_on(folder: &Path, network: Network) -> Result<Self> {
         let path = folder.join(FILE);
         let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
             .map_err(|_| "profile unavailable")?;
         let (checkpoint, last_source) = checkpoint(&conn)?;
+        if network_for(&checkpoint)? != network {
+            return Err("wrong wallet network");
+        }
         rusqlite::vtab::array::load_module(&conn).map_err(|_| DB)?;
-        let db = WalletDb::from_connection(conn, TEST_NETWORK, SystemClock, rand::rng());
+        let db = WalletDb::from_connection(conn, network, SystemClock, rand::rng());
         let ledger = Self {
             db,
+            network,
             checkpoint,
             last_source,
         };
@@ -101,8 +111,8 @@ impl Ledger {
         Ok(ledger)
     }
 
-    fn checked_height(&self) -> Result<u32> {
-        let prior = state(&self.checkpoint)?;
+    pub(crate) fn checked_height(&self) -> Result<u32> {
+        let prior = state_on(&self.checkpoint, self.network)?;
         let height = prior.block_height();
         match self.db.block_fully_scanned().map_err(|_| DB)? {
             Some(meta)
@@ -166,7 +176,7 @@ impl Ledger {
             return Err("inconsistent mined balance");
         }
         Ok(Snapshot {
-            address: address.encode(&TEST_NETWORK),
+            address: address.encode(&self.network),
             birthday,
             scanned,
             tip,
@@ -189,14 +199,14 @@ impl Ledger {
         if tip < current || end.height > u64::from(tip) || end.height < u64::from(current) {
             return Err("source is behind");
         }
-        let prior = state(rewind.unwrap_or(&self.checkpoint))?;
+        let prior = state_on(rewind.unwrap_or(&self.checkpoint), self.network)?;
         let height = prior.block_height();
         if rewind.is_some()
             && (u32::from(height) >= current || current - u32::from(height) > MAX_BATCH)
         {
             return Err(FORK);
         }
-        batch.verify(&prior, &state(&end)?)?;
+        batch.verify(&prior, &state_on(&end, self.network)?)?;
         self.db
             .transactionally_with_extension(
                 |db, ext| -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -206,7 +216,7 @@ impl Ledger {
                     }
                     db.update_chain_tip(tip.into())?;
                     let count = batch.0.len();
-                    scan_cached_blocks(&TEST_NETWORK, batch, db, height + 1, &prior, count)?;
+                    scan_cached_blocks(&self.network, batch, db, height + 1, &prior, count)?;
                     let meta = db.block_fully_scanned()?.ok_or(CHECKPOINT)?;
                     if u64::from(u32::from(meta.block_height())) != end.height
                         || meta.block_hash().0 != batch.0[count - 1].hash[..]
@@ -231,6 +241,9 @@ impl Ledger {
     }
 
     pub async fn sync(&mut self, folder: &Path, source: &mut Source, repair: bool) -> Result<u32> {
+        if source.network != self.network {
+            return Err("wrong wallet network");
+        }
         let height = self.checked_height()?;
         let tip = source.tip;
         if tip < height
@@ -287,8 +300,9 @@ impl Ledger {
 }
 
 fn same_chain(a: &TreeState, b: &TreeState) -> Result<bool> {
-    let a = state(a)?;
-    let b = state(b)?;
+    let net = network_for(a)?;
+    let a = state_on(a, net)?;
+    let b = state_on(b, net)?;
     Ok(a.block_height() == b.block_height()
         && a.block_hash() == b.block_hash()
         && a.final_sapling_tree() == b.final_sapling_tree()
