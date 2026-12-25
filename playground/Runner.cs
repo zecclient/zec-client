@@ -18,7 +18,8 @@ internal record Input(bool Lean, string Source, string Symbol, string Cases)
 
     internal static Input Example(bool lean) => lean
         ? new(true, Resource("Review.lean").Replace("#print axioms conserved\n\n", ""), "conserved", "")
-        : new(false, Resource("change.rt"), "change", "3000000 2000000 2000 = 998000\n1 0 1 = 0\n9 4 0 = 5");
+        : new(false, Resource("change.rt"), "reviewed",
+            "3000000 2000000 2000 2000 = 998000\n3000000 2000000 1999 2000 = 0\n2002001 2000000 2000 2000 = 1");
 
     private string Identifier()
     {

@@ -9,10 +9,23 @@ fn change(funds: u64, payment: u64, fee: u64) -> u64
     funds - payment - fee
 }
 
-// The compiler also checks this entrypoint wrapper.
+// A zero return means refusal. Positive change is mandatory for this client.
+fn reviewed(funds: u64, payment: u64, cap: u64, fee: u64) -> u64
+    ensures conserved { result == 0 || result + payment + fee == funds }
+    ensures bounded { result <= funds }
+    ensures limits { result == 0 || (fee > 0 && fee <= cap && payment > 0 && funds <= 2100000000000000) }
+    ensures complete { funds > 2100000000000000 || payment == 0 || fee == 0 || fee > cap || payment >= funds || fee >= funds - payment || result > 0 }
+{
+    if funds > 2100000000000000 || payment == 0 || fee == 0 || fee > cap || payment >= funds {
+        0
+    } else {
+        let remaining = funds - payment;
+        if fee >= remaining { 0 } else { change(funds, payment, fee) }
+    }
+}
 #[entrypoint]
 fn entrypoint(input: u64) -> u64
-    ensures model { result == input }
+    ensures bounded { result <= input }
 {
-    change(input, 0, 0)
+    reviewed(input, 2000000, 2000, 2000)
 }

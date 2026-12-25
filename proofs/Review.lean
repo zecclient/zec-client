@@ -15,15 +15,16 @@ theorem conserved (f a c k p x q y : Nat) (h : approve f a c k p x q y = true) :
 
 #print axioms conserved
 
-def main : IO Unit := do
-  let input ← IO.FS.readFile "fixtures/payments.txt"
+def main (args : List String) : IO Unit := do
+  let cross := args == ["--compare"]
+  let input ← if cross then (← IO.getStdin).readToEnd else IO.FS.readFile "fixtures/payments.txt"
   let mut count := 0
   for line in input.splitOn "\n" do
     if line.trimAscii.isEmpty then continue
     let some [f,a,c,k,p,x,q,y,e] := (line.trimAscii.toString.splitOn " ").mapM String.toNat?
       | throw (IO.userError "bad payment row")
     unless (approve f a c k p x q y).toNat == e do
-      throw (IO.userError "payment mismatch")
+      throw (IO.userError s!"payment mismatch on row {count + 1}")
     count := count + 1
-  unless count == 15 do throw (IO.userError "missing cases")
+  unless count == (if cross then 10500 else 15) do throw (IO.userError "missing cases")
   IO.println s!"{count} payment cases matched"

@@ -77,7 +77,7 @@ internal static class Checks
         for (int i = 0; i < 3; i++)
         {
             Run(lean, Check.Test, true, "15 payment cases matched", "lean_" + i);
-            Run(rattle, Check.Build, true, "7 source obligations checked", "rattle_" + i);
+            Run(rattle, Check.Build, true, "13 source obligations checked", "rattle_" + i);
         }
         Boundary(tools);
         ChangeNotifications();
@@ -86,9 +86,9 @@ internal static class Checks
         Run(lean with { Source = "theorem invalid : 0 = 1 := by rfl" }, Check.Build, false, "error");
         Run(lean with { Source = "theorem admitted : False := by sorry", Symbol = "admitted" }, Check.Proof, false, "sorry");
         Run(lean with { Source = "def main : IO Unit := throw (IO.userError \"bad case\")" }, Check.Test, false, "bad case");
-        Run(rattle, Check.Proof, true, "7 source obligations checked");
+        Run(rattle, Check.Proof, true, "13 source obligations checked");
         Run(rattle, Check.Test, true, "playground_case_3");
-        Run(rattle with { Cases = "20 10 1 = 8" }, Check.Test, false, "counterexample");
+        Run(rattle with { Cases = "20 10 1 1 = 8" }, Check.Test, false, "counterexample");
         Run(rattle with { Source = rattle.Source.Replace("funds - payment - fee", "funds - payment") },
             Check.Proof, false, "counterexample");
         Run(rattle with { Source = "invalid" }, Check.Build, false, "model.rt");
@@ -122,7 +122,7 @@ internal static class Checks
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         timings["cancel_ms"] = clock.ElapsedMilliseconds;
-        Run(rattle, Check.Proof, true, "7 source obligations checked");
+        Run(rattle, Check.Proof, true, "13 source obligations checked");
         return timings;
     }
 }

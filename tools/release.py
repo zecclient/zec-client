@@ -100,6 +100,8 @@ def release(destination):
         shutil.copyfile(cache/head/"desktop-test/ready.png",destination/"Preview.png")
         shutil.copyfile(cache/head/"desktop-test/testnet-new.png",destination/"Testnet.png")
         shutil.copyfile(cache/head/"desktop-test/mainnet-new.png",destination/"Mainnet.png")
+        shutil.copyfile(cache/head/"desktop-test/terminal-offline.png",destination/"Terminal.png")
+        shutil.copyfile(cache/head/"playground.png",destination/"Playground.png")
         print(desktop.sha(asset),asset.name)
 
 

@@ -172,9 +172,13 @@ public partial class Editor : Window
         Switch(Rattle, new RoutedEventArgs());
         await Execute(Check.Test);
         Checks.Require(Tested.Text.StartsWith("Completed") && Log.Text.Contains("playground_case_3"), "Rattle editor");
-        Cases.Text += "\n1 0 0 = 0";
+        Cases.Text += "\n1 0 0 0 = 0";
         Checks.Require(Tested.Text == "Stale" && Log.Text == "", "Changed examples");
         Switch(Lean, new RoutedEventArgs());
+        await Execute(Check.Build);
+        await Execute(Check.Test);
+        Checks.Require(Built.Text.StartsWith("Completed") && Tested.Text.StartsWith("Completed") &&
+            Log.Text.Contains("15 payment cases matched"), "Lean build and test");
         await Execute(Check.Proof);
         Checks.Require(Proved.Text.StartsWith("Reported") && Log.Text.Contains("'conserved' depends"), "Lean editor");
         if (Environment.GetEnvironmentVariable("ZEC_PLAYGROUND_PREVIEW") == "1")
@@ -194,7 +198,7 @@ public partial class Editor : Window
         await pending;
         Checks.Require(Built.Text == "Stale" && Log.Text == "", "Superseded result");
         Switch(Rattle, new RoutedEventArgs());
-        Checks.Require(Cases.Text.EndsWith("1 0 0 = 0"), "Draft recovery");
+        Checks.Require(Cases.Text.EndsWith("1 0 0 0 = 0"), "Draft recovery");
         Width = MinWidth;
         Height = MinHeight;
         UpdateLayout();

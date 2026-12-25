@@ -93,7 +93,7 @@ def limits(metrics):
             raise ValueError(f"playground budget exceeded for {name}: {metrics[name]} / {cap}")
 
 
-def verify(folder):
+def verify(folder, preview=None):
     with tempfile.TemporaryDirectory() as d:
         scratch = Path(d)
         env = dict(os.environ, TMP=d, TEMP=d)
@@ -109,6 +109,8 @@ def verify(folder):
         result = run(bad)
         if result.returncode != 1 or b"Toolchain changed" not in result.stderr:
             raise ValueError("unexpected compiler tree did not fail closed")
+        if preview is not None:
+            env["ZEC_PLAYGROUND_PREVIEW"] = "1"
         result = run(folder)
         if result.returncode or not result.stdout.startswith(b"ready"):
             raise ValueError("playground checks failed: " + result.stderr.decode(errors="replace")[:700])
@@ -116,12 +118,14 @@ def verify(folder):
         limits(metrics)
         if list(scratch.glob("ZecProof-*")):
             raise ValueError("source directory left after run")
+        if preview is not None:
+            shutil.copyfile(scratch / "preview.png", preview)
         return dict(verdict="pass", metrics=metrics)
 
 
 def gate(folder):
     report = build(folder)
-    report.update(verify(folder))
+    report.update(verify(folder, folder.parent / "playground.png"))
     return report
 
 
