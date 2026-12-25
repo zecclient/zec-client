@@ -1,0 +1,82 @@
+<Application x:Class="ZecClient.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="Gold" Color="#FDD34D"/>
+  <SolidColorBrush x:Key="Ink" Color="#101113"/>
+  <SolidColorBrush x:Key="Text" Color="#F3F2EC"/>
+  <SolidColorBrush x:Key="Muted" Color="#ABAEB5"/>
+  <SolidColorBrush x:Key="Card" Color="#191B1F"/>
+  <SolidColorBrush x:Key="Rule" Color="#33363C"/>
+  <Style TargetType="TextBlock">
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="Foreground" Value="{StaticResource Text}"/>
+   <Setter Property="FontSize" Value="15"/>
+  </Style>
+  <Style x:Key="Mono" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="FontFamily" Value="Consolas"/>
+  </Style>
+  <Style x:Key="Label" BasedOn="{StaticResource Mono}" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="FontWeight" Value="Bold"/>
+  </Style>
+  <Style x:Key="Title" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="23"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="Detail" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Panel" TargetType="Border">
+   <Setter Property="BorderBrush" Value="{StaticResource Rule}"/>
+   <Setter Property="Background" Value="{StaticResource Card}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="Padding" Value="25,21"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="{StaticResource Text}"/>
+   <Setter Property="Background" Value="#292C32"/>
+   <Setter Property="BorderBrush" Value="#41444B"/>
+   <Setter Property="MinHeight" Value="38"/>
+   <Setter Property="Padding" Value="16,7"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="6"
+         BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+       <TextBlock Text="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}"
+          HorizontalAlignment="Center" VerticalAlignment="Center"
+          Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
+          FontWeight="{TemplateBinding FontWeight}"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.84"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.63"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="White"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.45"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="Background" Value="{StaticResource Gold}"/>
+   <Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="MinHeight" Value="46"/>
+   <Setter Property="FontSize" Value="16"/>
+  </Style>
+  <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="MinHeight" Value="29"/>
+   <Setter Property="Padding" Value="10,4"/>
+   <Setter Property="FontSize" Value="13"/>
+  </Style>
+ </Application.Resources>
+</Application>

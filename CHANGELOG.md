@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.1.0-beta.3
+
+- Create and recover shielded testnet profiles with encrypted seed backups.
+- Scan compact blocks from a local indexer or allow one public sync at a time.
+- Verify all three shielded trees and replay a recent fork from a shared checkpoint.
+- Test the Windows workflow against a loopback replay server and benchmark recovery from 64 blocks.
+
+## 0.1.0-beta.2
+
+- Open an optional terminal without starting a wallet or a background feed.
+- Read pool balances, checkpoints, public block details and ZEC/USD market snapshots.
+- Verify signed NEAR dry quotes with fixed public example addresses.
+- Inspect receivers and create shielded ZIP 321 links and QR codes locally.
+- Reject unverified quotes, incompatible tips and public payment requests. Mainnet wallet operations remain disabled.
+
+## 0.1.0-beta.1
+
+First private Windows beta for testing a shielded payment end to end.
+
+- Review a single regtest payment with an explicit fee cap and positive wallet change.
+- Sign, generate the Ironwood proof, check the transaction and save it before simulated inclusion.
+- Recover pending activity, decrypt both notes, replay a block rollback and test explicit source consent.
+- Use the same sessions through the desktop client and JSON CLI.
+
+The release targets the offline lab. It has no public network, real-funds wallet, hosted services, swap integration or untrusted code execution.
