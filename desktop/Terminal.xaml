@@ -186,6 +186,33 @@
       </Border>
      </Grid>
      <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="The quote includes provider pricing. The 1Click dry signature excludes individual withdrawal and refund fees. No signing or settlement is available."/>
+     <Expander x:Name="Tracking" Foreground="{StaticResource Gold}" Margin="0,18,0,0" FontSize="15"
+               Header="Track an existing 1Click deposit" Collapsed="ClearTracking">
+      <Grid Margin="0,12,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Border Style="{StaticResource Panel}"><StackPanel>
+        <TextBlock Style="{StaticResource Label}" Text="DEPOSIT ADDRESS    /    FROM YOUR 1CLICK RECEIPT"/>
+        <TextBox x:Name="Deposit" IsUndoEnabled="False" Margin="0,8,0,12" TextChanged="TrackEdited" AutomationProperties.Name="Existing deposit address" HorizontalScrollBarVisibility="Auto"/>
+        <TextBlock Style="{StaticResource Label}" Text="DEPOSIT MEMO    /    ONLY IF PROVIDED"/>
+        <TextBox x:Name="DepositMemo" IsUndoEnabled="False" Margin="0,8,0,12" TextChanged="TrackEdited" AutomationProperties.Name="Deposit memo"/>
+        <CheckBox x:Name="AllowStatus" VerticalContentAlignment="Center">
+         <TextBlock Style="{StaticResource Detail}" Text="Share my IP, deposit address and memo with NEAR 1Click once."/>
+        </CheckBox>
+        <DockPanel Margin="0,14,0,0">
+         <Button DockPanel.Dock="Right" Content="Clear" Click="ClearTracking" Margin="8,0,0,0"/>
+         <Button Content="Check status" Click="TrackClick" Style="{StaticResource Primary}" IsEnabled="{Binding IsChecked,ElementName=AllowStatus}"/>
+        </DockPanel>
+       </StackPanel></Border>
+       <Border Grid.Column="2" Style="{StaticResource Panel}"><StackPanel>
+        <TextBlock Style="{StaticResource Label}" Text="PROVIDER REPORT   /   NEAR 1CLICK"/>
+        <TextBlock x:Name="TrackState" Foreground="{StaticResource Gold}" Style="{StaticResource Mono}" FontSize="22" Margin="0,10" Text="NO LOOKUP"/>
+        <TextBlock x:Name="TrackPair" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TrackDescription" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="A status lookup does not confirm on-chain settlement."/>
+        <TextBlock x:Name="TrackTime" Style="{StaticResource Detail}" Margin="0,12,0,0"/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,12,0,0" Text="Never enter a key or recovery phrase. Closing this section clears the fields. No history or automatic refresh."/>
+       </StackPanel></Border>
+      </Grid>
+     </Expander>
     </StackPanel>
     <StackPanel Visibility="Collapsed">
      <TextBlock Text="Privacy inspector" Style="{StaticResource Title}"/>

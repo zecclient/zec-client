@@ -14,6 +14,7 @@ The shielded wallet, offline lab and read-only terminal run in separate Windows 
 | Solana pools | [GeckoTerminal](https://www.geckoterminal.com/dex-api) | Bridged ZEC mint and requested results page |
 | Pool detail | GeckoTerminal | Selected pool address for hourly candles and trades |
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
+| Existing route status | [NEAR 1Click](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api) | Deposit address and optional deposit memo in the HTTPS request URL, after one-time consent |
 | Address or invoice | Local process only | No remote data |
 
 There is no feed or retry worker. Requests are bounded and cancellable. The client bypasses proxies and follows no redirects. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
@@ -43,6 +44,12 @@ Request EXACT_INPUT with dry enabled, a 15-minute request deadline and 100 basis
 The pinned signing key and exact field selection follow [the official 1Click SDK](https://github.com/defuse-protocol/one-click-sdk-typescript) version 0.1.26 and [the signature specification](https://docs.near-intents.org/integration/distribution-channels/1click-api/verify-quote-signature). The Rust helper verifies the signed projection with ed25519-dalek. The desktop checks the projection against its own request, checks freshness and amount bounds, and uses integer asset units. Unexpected keys, deposit fields, tampering, invalid signatures, mismatched requests or old responses cannot produce a displayed price. Provider signing key changes require a reviewed update. The dry signature does not cover fee breakdowns or timing estimates. Do not infer them from the signed price.
 
 The optional [partner JWT](https://docs.near-intents.org/integration/distribution-channels/1click-api/authentication) selects partner pricing. The normal request needs no credentials. A credential is sent in an X-API-Key header only to the fixed 1Click endpoint. It is not a wallet key. Do not embed shared partner secrets in a distributed app. Clearing a managed UI field is not a guarantee of memory erasure.
+
+## Check a deposit
+
+Open **Swap / Bridge**, expand **Track an existing 1Click deposit** and use the deposit address and memo from an existing provider receipt. The endpoint sees your IP and can associate your lookup with that route. The request can appear in the provider's logs. Never enter a wallet key or recovery phrase. The partner credential field is for quotes only.
+
+Each request needs fresh consent. The panel checks the returned address, memo, Zcash route, known asset IDs and state. It labels the result as a provider report. The status endpoint is separate from the signed estimate, and a success or refund still needs confirmation in the receiving wallet. A failed or incomplete deposit is never a reason to pay again automatically. Changing the input removes the previous status. Collapsing the section or leaving the tab clears the fields.
 
 ## Release checks
 

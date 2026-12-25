@@ -23,6 +23,8 @@ public partial class Terminal
         internal long Height=3711765;
         internal bool Bad;
         internal int WithKey;
+        internal string State="PROCESSING", Memo="123";
+        internal const string DepositId="11111111111111111111111111111111";
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             var u=request.RequestUri!;
@@ -46,7 +48,14 @@ public partial class Terminal
             }
             string hash=new(Fork?'c':'a',64);
             object obj;
-            if(u.AbsoluteUri==PublicData.Perps)
+            if(u.AbsoluteUri==PublicData.StatusUrl+DepositId+"&depositMemo=123")
+            {
+                if(request.Method!=HttpMethod.Get || request.Headers.Contains("X-API-Key")) Bad=true;
+                obj=new{status=State,updatedAt=DateTimeOffset.UtcNow,
+                    quoteResponse=new{quote=new{depositAddress=DepositId,depositMemo=Memo},
+                    quoteRequest=new{dry=false,originAsset=Asset.Native.Id,destinationAsset=Asset.Others[0].Id}}};
+            }
+            else if(u.AbsoluteUri==PublicData.Perps)
             {
                 if(request.Method!=HttpMethod.Post || body!="{\"type\":\"metaAndAssetCtxs\"}") Bad=true;
                 obj=new object[]{new{universe=new[]{new{name="BTC"},new{name="ZEC"}}},
@@ -283,6 +292,35 @@ public partial class Terminal
             Capture("venues");
             app.PoolList.SelectedIndex=1;
             Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="","clear stale trades");
+            Page(2);
+            app.Tracking.IsExpanded=true;
+            app.Deposit.Text=Replay.DepositId;
+            app.DepositMemo.Text="123";
+            int prior=replay.Seen.Count;
+            await app.ReadStatus();
+            Check(replay.Seen.Count==prior,"no tracking without consent");
+            foreach(var state in new[]{"PENDING_DEPOSIT","KNOWN_DEPOSIT_TX","INCOMPLETE_DEPOSIT","PROCESSING","SUCCESS","FAILED","REFUNDED"})
+            {
+                replay.State=state;
+                app.AllowStatus.IsChecked=true;
+                await app.ReadStatus();
+                Check(app.AllowStatus.IsChecked==false && app.TrackState.Text==state.Replace('_',' '),"one-time lookup");
+            }
+            replay.Memo="999";
+            app.AllowStatus.IsChecked=true;
+            await app.ReadStatus();
+            Check(app.TrackState.Text=="NO LOOKUP" && app.TrackTime.Text=="","memo mismatch clears previous result");
+            replay.Memo="123";
+            replay.State="UNKNOWN";
+            app.AllowStatus.IsChecked=true;
+            await app.ReadStatus();
+            Check(app.TrackState.Text=="NO LOOKUP","unknown status");
+            app.Deposit.Text+="&param=value";
+            app.AllowStatus.IsChecked=true;
+            await app.ReadStatus();
+            Check(replay.Seen.Count==prior+9,"reject invalid deposit locally");
+            Page(4);
+            Check(app.Deposit.Text=="" && app.DepositMemo.Text=="" && !app.Tracking.IsExpanded,"forget deposit on navigation");
             File.WriteAllText("desktop-pass.txt","verified");
         }
         finally {app.Close();}

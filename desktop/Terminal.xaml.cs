@@ -49,6 +49,7 @@ public partial class Terminal : Window
         if (Pages == null) return;
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
+        if(selected!=2 && Tracking!=null) Tracking.IsExpanded=false;
         for (int i=0; i<Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToHome();
