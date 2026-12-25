@@ -114,7 +114,7 @@ public partial class Testnet : Window
 
     static async Task<JsonElement> Run(byte[] input, CancellationToken token)
     {
-        var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "zec-testnet.exe"))
+        var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "zec-wallet.exe"))
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
             RedirectStandardOutput = true, WorkingDirectory = AppContext.BaseDirectory

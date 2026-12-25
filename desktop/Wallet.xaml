@@ -19,7 +19,7 @@
       <Border.Background><ImageBrush ImageSource="Assets/Ghost.png" RenderOptions.BitmapScalingMode="HighQuality"/></Border.Background>
      </Border>
      <TextBlock Text="ZEC Client" FontWeight="Bold" FontSize="24" Margin="12,0"/>
-     <TextBlock Text="BETA 3" Foreground="{StaticResource Gold}" Style="{StaticResource Label}"/>
+     <TextBlock Text="BETA 4" Foreground="{StaticResource Gold}" Style="{StaticResource Label}"/>
     </StackPanel>
     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Orientation="Horizontal">
      <Button Content="Testnet  ↗" Margin="0,0,8,0" Click="LaunchTestnet" ToolTip="Open a testnet wallet in another process"/>

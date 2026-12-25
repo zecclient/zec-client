@@ -85,7 +85,7 @@ def test_worker(package, source):
 
         def call(op, profile="first", fail=None, **data):
             req = dict(op=op, profile=profile, port=source.port, **data)
-            p = sp.run([package/"zec-testnet.exe"], env=env, input=json.dumps(req).encode(),
+            p = sp.run([package/"zec-wallet.exe"], env=env, input=json.dumps(req).encode(),
                        capture_output=True, timeout=30, check=True)
             if secret.encode() in p.stdout + p.stderr:
                 raise ValueError("passphrase leaked")

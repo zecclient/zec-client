@@ -1617,6 +1617,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ea1f30cedd69f0a2954655f7188c6a834246d2bcf1e315e2ac40c4b24dc9519"
 dependencies = [
  "cfg-if",
+ "rayon",
 ]
 
 [[package]]
@@ -1776,6 +1777,7 @@ dependencies = [
  "pasta_curves",
  "rand 0.10.5",
  "rand_core 0.10.1",
+ "rayon",
  "reddsa",
  "serde",
  "sinsemilla",
@@ -1830,6 +1832,7 @@ dependencies = [
  "ff",
  "group",
  "lazy_static",
+ "maybe-rayon",
  "rand 0.10.5",
  "static_assertions",
  "subtle",
@@ -1855,6 +1858,7 @@ dependencies = [
  "blake2b_simd",
  "bls12_381",
  "corez",
+ "document-features",
  "ff",
  "getset",
  "jubjub",
@@ -3741,12 +3745,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "zec-testnet"
+name = "zec-core"
 version = "0.1.0-beta.3"
+dependencies = [
+ "zcash_address",
+ "zcash_protocol",
+ "zip321",
+]
+
+[[package]]
+name = "zec-testnet"
+version = "0.1.0-beta.4"
 dependencies = [
  "age",
  "hex",
  "orchard",
+ "pczt",
  "prost",
  "rand 0.10.5",
  "rusqlite",
@@ -3754,6 +3768,7 @@ dependencies = [
  "secrecy 0.8.0",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "tokio",
  "tonic",
@@ -3763,7 +3778,9 @@ dependencies = [
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
+ "zec-core",
  "zeroize",
+ "zip32",
 ]
 
 [[package]]

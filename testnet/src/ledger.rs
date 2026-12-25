@@ -45,6 +45,14 @@ pub struct Ledger {
     last_source: String,
 }
 
+#[derive(Serialize)]
+pub struct Activity {
+    txid: String,
+    height: u32,
+    delta: i64,
+    confirmations: u32,
+}
+
 fn checkpoint(conn: &Connection) -> Result<(TreeState, String)> {
     let (raw, source): (Vec<u8>, String) = conn
         .query_row(
@@ -185,6 +193,32 @@ impl Ledger {
             spendable,
             last_source: self.last_source.clone(),
         })
+    }
+
+    pub(crate) fn recent(&self, folder: &Path) -> Result<Vec<Activity>> {
+        let tip = self.checked_height()?;
+        let conn = Connection::open_with_flags(folder.join(FILE), OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| DB)?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT txid, mined_height, account_balance_delta
+                 FROM v_transactions WHERE mined_height <= ?1
+                 ORDER BY mined_height DESC, txid LIMIT 25",
+            )
+            .map_err(|_| DB)?;
+        stmt.query_map([tip], |r| {
+            let txid = zcash_primitives::transaction::TxId::from_bytes(r.get(0)?).to_string();
+            let height: u32 = r.get(1)?;
+            Ok(Activity {
+                txid,
+                height,
+                delta: r.get(2)?,
+                confirmations: tip - height + 1,
+            })
+        })
+        .map_err(|_| DB)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(|_| DB)
     }
 
     pub fn apply(

@@ -3,6 +3,7 @@ use crate::{
     recovery,
     source::{Result, Source},
 };
+use crate::{outbox::Outbox, payment::Review};
 use secrecy::SecretVec;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -11,6 +12,7 @@ use std::{
     io::Write,
     path::Path,
 };
+use zcash_protocol::consensus::Network;
 use zeroize::Zeroize;
 
 #[derive(Deserialize)]
@@ -22,6 +24,9 @@ struct Request {
     allow_once: Option<String>,
     password: Option<String>,
     backup: Option<String>,
+    recipient: Option<String>,
+    amount: Option<u64>,
+    txid: Option<String>,
 }
 
 impl Drop for Request {
@@ -39,6 +44,15 @@ fn valid(name: &str) -> bool {
 }
 
 pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
+    execute_on(root, input, Network::TestNetwork, None).await
+}
+pub type Approval = fn(&Review) -> Result<(Review, String)>;
+pub async fn execute_on(
+    root: &Path,
+    input: &[u8],
+    network: Network,
+    approval: Option<Approval>,
+) -> Result<Value> {
     let mut request: Request = serde_json::from_slice(input).map_err(|_| "invalid request")?;
     if !valid(&request.profile) {
         return Err("use 1 to 32 letters, digits, dashes or underscores");
@@ -49,12 +63,24 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
     let dir = root.join(format!("profile-{name}"));
     let op = request.op.as_str();
     let new = matches!(op, "create" | "restore");
+    let send = matches!(op, "broadcast" | "retry");
     if !matches!(
         op,
-        "sync" | "repair" | "status" | "export" | "create" | "restore"
+        "sync"
+            | "repair"
+            | "status"
+            | "export"
+            | "create"
+            | "restore"
+            | "review"
+            | "broadcast"
+            | "retry"
     ) || (!new && request.password.is_some())
         || (op != "restore" && request.backup.is_some())
-        || (!matches!(op, "create" | "sync" | "repair") && allow.is_some())
+        || (!matches!(op, "create" | "sync" | "repair" | "broadcast" | "retry") && allow.is_some())
+        || (op == "review") != request.amount.is_some()
+        || (op == "review") != request.recipient.is_some()
+        || send != request.txid.is_some()
     {
         return Err("invalid operation");
     }
@@ -67,17 +93,17 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
         .open(root.join(format!("profile-{name}.lock")))
         .map_err(|_| IO)?;
     lock.try_lock().map_err(|_| "profile busy")?;
-    let mut result = json!({"ok":true,"profile":name,"network":"test","source":null,"blocks":0});
+    let mut result = json!({"ok":true,"profile":name,"network":crate::source::chain(network),"source":null,"blocks":0,"payment":null});
     if new {
         if dir.exists() {
             return Err("profile already exists");
         }
         let pass = recovery::password(request.password.take().ok_or("passphrase required")?)?;
         let (seed, tree, bytes, source) = if op == "create" {
-            let mut source = Source::connect(port, allow).await?;
+            let mut source = Source::connect_on(network, port, allow).await?;
             let from = source.tip - 64;
             let tree = source.tree(from).await?;
-            crate::batch::state(&tree)?;
+            crate::batch::state_on(&tree, network)?;
             let mut bytes = vec![0u8; 32];
             rand::fill(bytes.as_mut_slice());
             let seed = SecretVec::new(bytes);
@@ -86,11 +112,7 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
         } else {
             let bytes = hex::decode(request.backup.as_deref().ok_or("backup required")?)
                 .map_err(|_| "invalid backup")?;
-            let (seed, tree) = recovery::open(
-                &bytes,
-                pass,
-                zcash_protocol::consensus::Network::TestNetwork,
-            )?;
+            let (seed, tree) = recovery::open(&bytes, pass, network)?;
             (seed, tree, bytes, None)
         };
         let stage = tempfile::Builder::new()
@@ -109,14 +131,54 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
             result["source"] = source.name.into();
         }
         result["wallet"] = json!(ledger.snapshot()?);
+        result["history"] = json!(ledger.recent(stage.path())?);
         drop(ledger);
         fs::rename(stage.path(), &dir).map_err(|_| IO)?;
     } else {
-        let mut ledger = Ledger::open(&dir)?;
-        if op == "sync" || op == "repair" {
-            let mut source = Source::connect(port, allow).await?;
+        let mut ledger = Ledger::open_on(&dir, network)?;
+        let initial = ledger.snapshot()?;
+        let mut outbox = Outbox::open(root, network, &initial.address)?;
+        if op == "sync" || op == "repair" || send {
+            if send {
+                let last = outbox.latest(&ledger)?.ok_or("no signed payment")?;
+                if request.txid.as_deref() != Some(last.review.txid.as_str()) {
+                    return Err("wrong payment ID");
+                }
+            }
+            let mut source = Source::connect_on(network, port, allow).await?;
             result["blocks"] = ledger.sync(&dir, &mut source, op == "repair").await?.into();
+            if send {
+                outbox
+                    .broadcast(
+                        &ledger,
+                        &mut source,
+                        request.txid.as_deref().ok_or("payment ID required")?,
+                        op == "retry",
+                    )
+                    .await?;
+            }
             result["source"] = source.name.into();
+        } else if op == "review" {
+            outbox.available(&ledger)?;
+            let plan = ledger.plan(
+                request.recipient.as_deref().ok_or("address required")?,
+                request.amount.ok_or("amount required")?,
+            )?;
+            let review = plan.review()?;
+            let Some(confirm) = approval else {
+                return Ok(json!({"ok":true,"review":review}));
+            };
+            let (approved, password) = confirm(&review)?;
+            let password = recovery::password(password)?;
+            if approved != review {
+                return Err("approval changed");
+            }
+            let encrypted = fs::read(dir.join(BACKUP)).map_err(|_| IO)?;
+            let (seed, _) = recovery::open(&encrypted, password, network)?;
+            outbox.available(&ledger)?;
+            let bytes = plan.sign(&ledger, &approved, &seed)?;
+            drop(seed);
+            outbox.save(&approved, &bytes)?;
         } else if op == "export" {
             let path = dir.join(BACKUP);
             if path.metadata().map_err(|_| IO)?.len() > recovery::LIMIT as u64 {
@@ -128,7 +190,21 @@ pub async fn execute(root: &Path, input: &[u8]) -> Result<Value> {
             }
             result["backup"] = hex::encode(bytes).into();
         }
-        result["wallet"] = json!(ledger.snapshot()?);
+        let mut snapshot = if matches!(op, "status" | "export" | "review") {
+            initial
+        } else {
+            ledger.snapshot()?
+        };
+        let pending = outbox.latest(&ledger)?;
+        if pending
+            .as_ref()
+            .is_some_and(|p| !matches!(p.state, "mined" | "expired"))
+        {
+            snapshot.spendable = 0
+        }
+        result["wallet"] = json!(snapshot);
+        result["history"] = json!(ledger.recent(&dir)?);
+        result["payment"] = json!(pending);
     }
     Ok(result)
 }

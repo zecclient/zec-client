@@ -131,6 +131,21 @@ impl Source {
         }
         Ok(tree)
     }
+    pub(crate) async fn submit(&mut self, bytes: Vec<u8>) -> Result<()> {
+        let accepted = self
+            .client
+            .send_transaction(zcash_client_backend::proto::service::RawTransaction {
+                data: bytes,
+                height: 0,
+            })
+            .await
+            .map_err(|_| "submission uncertain, sync before retry")?
+            .into_inner();
+        if accepted.error_code != 0 {
+            return Err("node did not accept transaction, sync before retry");
+        }
+        Ok(())
+    }
     pub async fn range(&mut self, start: u32, end: u32) -> Result<Vec<CompactBlock>> {
         if end < start || end - start >= MAX_BATCH || end > self.tip {
             return Err("invalid range");

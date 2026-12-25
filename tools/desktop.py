@@ -13,8 +13,9 @@ import zipfile
 from perf import ROUNDS
 
 FILES = ("ZecClient.exe","ZecClient.dll","ZecClient.deps.json","ZecClient.runtimeconfig.json",
-         "zec-lab.exe","zec-inspect.exe","zec-testnet.exe","FIRST-RUN.md")
-VERSION = "0.1.0-beta.3"
+         "zec-lab.exe","zec-inspect.exe","zec-wallet.exe","FIRST-RUN.md")
+VERSION = "0.1.0-beta.4"
+LAB_VERSION = "0.1.0-beta.3"
 
 
 def sha(file):
@@ -29,14 +30,14 @@ def build(lab, package):
            cwd="desktop",env=env,check=True,timeout=180)
     shutil.copyfile(lab,package/"zec-lab.exe")
     shutil.copyfile(lab.with_name("zec-inspect.exe"),package/"zec-inspect.exe")
-    shutil.copyfile(lab.with_name("zec-testnet.exe"),package/"zec-testnet.exe")
-    if sp.check_output([package/"zec-testnet.exe","--version"],text=True).strip()!="zec-testnet "+VERSION:
-        raise ValueError("wrong testnet version")
+    shutil.copyfile(lab.with_name("zec-wallet.exe"),package/"zec-wallet.exe")
+    if sp.check_output([package/"zec-wallet.exe","--version"],text=True).strip()!="zec-wallet "+VERSION:
+        raise ValueError("wrong wallet version")
     shutil.copyfile("FIRST-RUN.md",package/"FIRST-RUN.md")
     if set(p.name for p in package.iterdir()) != set(FILES):
         raise ValueError("unexpected package contents")
-    if sp.check_output([package/"zec-lab.exe","--version"],text=True).strip()!="zec-lab "+VERSION:
-        raise ValueError("wrong beta version")
+    if sp.check_output([package/"zec-lab.exe","--version"],text=True).strip()!="zec-lab "+LAB_VERSION:
+        raise ValueError("wrong lab version")
     for name in FILES:
         blob=(package/name).read_bytes().lower()
         for enc in ("utf-8","utf-16-le"):

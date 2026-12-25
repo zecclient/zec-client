@@ -120,8 +120,8 @@ def testnet_cargo(folder, target, *args):
 
 def build_testnet(folder, target):
     testnet_cargo(folder,target,"build","--locked","--release","--bins","--quiet")
-    shutil.copyfile(Path(str(target)+"-testnet")/"release/zec-testnet.exe",
-                    target/"release/zec-testnet.exe")
+    shutil.copyfile(Path(str(target)+"-testnet")/"release/zec-wallet.exe",
+                    target/"release/zec-wallet.exe")
 
 
 def build(folder, target):
