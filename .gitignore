@@ -1,5 +1,6 @@
 /target/
 /target-testnet/
+/target-sdk/
 /testnet/target/
 *.age
 *.sqlite3*

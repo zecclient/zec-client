@@ -1,4 +1,5 @@
 {
+  "sdk_review": {"crate":"testnet","fixture":"testnet.json","samples":151,"p95_ns":3000000,"ops_s":350,"peak_bytes":33554432},
   "sync": {"crate":"testnet","fixture":"testnet.json","samples":31,"p95_ns":80000000,"ops_s":16,"peak_bytes":25165824},
   "inspect": {"crate":"terminal","fixture":"dry.json","p95_ns":450000,"ops_s":3000,"peak_bytes":8388608},
   "requests": {"fixture": "requests.txt", "p95_ns": 8000, "ops_s": 170000, "peak_bytes": 6291456},

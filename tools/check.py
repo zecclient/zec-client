@@ -15,6 +15,7 @@ from proofs import check_proofs
 import transfer
 import workflow
 import desktop
+import sdk
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -161,6 +162,9 @@ def binaries(rev, head, cache, target):
         if (path/"testnet").exists():
             testnet_cargo(path,target,"build","--quiet","--release","--locked","--example","sync")
             shutil.copyfile(Path(str(target)+"-testnet")/"release/examples/sync.exe",compiled/"sync.exe")
+        if (path/"testnet/examples/sdk_review.rs").exists():
+            testnet_cargo(path,target,"build","--quiet","--release","--locked","--example","sdk_review")
+            shutil.copyfile(Path(str(target)+"-testnet")/"release/examples/sdk_review.exe",compiled/"sdk_review.exe")
         checksums = {}
         for name in json.loads((path / "tools/budgets.json").read_text()):
             file = name + ".exe"
@@ -183,8 +187,8 @@ def gate(report, cache, scratch):
     target = Path(os.environ.get("CARGO_TARGET_DIR", target / "target")).resolve()
     lab=build_cli(target)
     testnet_cargo(ROOT,target,"fmt","--all","--","--check")
-    testnet_cargo(ROOT,target,"clippy","--quiet","--locked","--release","--all-targets","--","-D","warnings")
-    testnet_cargo(ROOT,target,"test","--quiet","--locked","--release")
+    testnet_cargo(ROOT,target,"clippy","--quiet","--locked","--release","--workspace","--all-targets","--","-D","warnings")
+    report["sdk"] = sdk.verify(ROOT, target)
     build_testnet(ROOT,target)
     report["session"]=workflow.exercise(lab, scratch)
     os.environ["ZEC_SCAN_FIXTURE"]=str(scratch/"1")
@@ -210,8 +214,10 @@ def gate(report, cache, scratch):
         base = git("log","--first-parent","--reverse","--diff-filter=A","--format=%H",
                    head,"--",path).splitlines()[0]
         fixture = "fixtures/" + bounds["fixture"]
-        support = "testnet/tests/common" if name == "sync" else "core/benches/support"
-        if git("diff","--name-only",base,head,"--",fixture,support,path):
+        support = ["testnet/tests/common"] if name in ("sync", "sdk_review") else ["core/benches/support"]
+        if name == "sdk_review":
+            support.append("testnet/tests/support/blocks.rs")
+        if git("diff","--name-only",base,head,"--",fixture,*support,path):
             raise ValueError("workload changed, create a new version")
         refs = {"fixed":base, "previous":prev if name in old else base}
         workloads[name] = dict(fixture_sha256=digest(Path(fixture)), bounds=bounds,
