@@ -70,6 +70,33 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(sp.CalledProcessError):
             checked(sys.executable, "-c", "raise SystemExit(1)")
 
+    def test_cli_rate_floor_blocks_promotion(self):
+        from command_perf import BUDGET as cli
+        sample = dict(p95_ns=44_499_700, ops_s=24.82, peak_bytes=8_171_520)
+        result = decision([(sample, sample)] * 17, cli)
+        self.assertEqual(result["verdict"], "fail")
+        with self.assertRaises(ValueError):
+            require_pass(result)
+
+    def test_paired_trials_wait_before_both_sides(self):
+        from perf import compare
+        from unittest.mock import patch
+        events = []
+
+        def run(exe, samples):
+            events.append(exe)
+            return BASE
+
+        with patch("perf.wait_for_idle", side_effect=lambda: events.append("idle")):
+            result = compare("A", "B", BUDGET, run)
+        require_pass(result)
+        self.assertEqual(events, ["idle", "A", "idle", "B", "idle", "B", "idle", "A"] * 4
+                         + ["idle", "A", "idle", "B"])
+        with patch("perf.wait_for_idle", side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                compare("A", "B", BUDGET, run)
+        self.assertEqual(len(events), 36)
+
     def test_expensive_workload(self):
         from transfer import assess
         bounds = {"cold_sign_us":500, "peak_bytes":3000, "warm_ops_s":0.1}
@@ -80,15 +107,15 @@ class GateTests(unittest.TestCase):
         self.assertEqual(assess(ok+bad,bounds)["verdict"],"inconclusive")
         self.assertEqual(assess(bad+bad,bounds)["verdict"],"fail")
 
-    def test_busy_host_cannot_start_a_transfer_trial(self):
-        from transfer import wait_for_idle
+    def test_busy_host_cannot_start_a_trial(self):
+        from perf import wait_for_idle
         from unittest.mock import patch
-        with patch("transfer.time.sleep"):
-            with patch("transfer.cpu_times", side_effect=[(0, 0), (95, 100), (125, 200),
+        with patch("perf.time.sleep"):
+            with patch("perf.cpu_times", side_effect=[(0, 0), (95, 100), (125, 200),
                                                         (215, 300), (310, 400)]) as sample:
                 self.assertEqual(wait_for_idle(), [10.0, 5.0])
                 self.assertEqual(sample.call_count, 5)
-            with patch("transfer.cpu_times", side_effect=[(0, i) for i in range(121)]):
+            with patch("perf.cpu_times", side_effect=[(0, i) for i in range(121)]):
                 with self.assertRaises(TimeoutError):
                     wait_for_idle()
 

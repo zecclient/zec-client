@@ -208,6 +208,9 @@ def gate(report, cache, scratch):
     commands.smoke(cli)
     def measure_cli(case):
         report["commands"] = commands.gate(ROOT, target, cache, head, prev, git, case, cli)
+        # Keep the results for both references even when promotion is blocked.
+        for ref in report["commands"]["references"].values():
+            require_pass(report["commands"]["trials"].get(ref))
     report["sdk"] = sdk.verify(ROOT, target, cli, measure_cli)
     report["desktop"] = desktop.verify(lab,cache,head,prev,git)
     report["payment_replay"] = check_payment(ROOT, target, cache / head / "package")

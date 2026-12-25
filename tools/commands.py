@@ -113,6 +113,6 @@ def gate(root, target, cache, head, prev, git, case, exe):
             trials[ref] = measure(exe, reference, case)
     for result in trials.values():
         print("Command review", result, flush=True)
-        if result["verdict"] != "pass":
-            raise ValueError("command performance failed or inconclusive")
-    return dict(sha256=digest(exe), references=refs, trials=trials, limits=BUDGET, verdict="pass")
+    passed = all(result["verdict"] == "pass" for result in trials.values())
+    return dict(sha256=digest(exe), references=refs, trials=trials, limits=BUDGET,
+                verdict="pass" if passed else "fail")

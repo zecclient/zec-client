@@ -1,41 +1,7 @@
 """Expensive transfer trials use paired batches rather than individual sign tests."""
 from statistics import median
-import ctypes as ct
 import math
-import time
-from perf import capture
-
-
-def cpu_times():
-    idle, kernel, user = ct.c_ulonglong(), ct.c_ulonglong(), ct.c_ulonglong()
-    if not ct.windll.kernel32.GetSystemTimes(ct.byref(idle), ct.byref(kernel), ct.byref(user)):
-        raise ct.WinError()
-    return idle.value, kernel.value + user.value
-
-
-def busy(start, end):
-    idle = end[0] - start[0]
-    total = end[1] - start[1]
-    if not 0 <= idle <= total or total == 0:
-        raise ValueError("invalid system CPU counters")
-    return 100 * (total - idle) / total
-
-
-def wait_for_idle():
-    quiet = []
-    start = cpu_times()
-    for _ in range(120):
-        time.sleep(0.5)
-        end = cpu_times()
-        load = busy(start, end)
-        start = end
-        if load > 12.5:
-            quiet.clear()
-            continue
-        quiet.append(round(load, 2))
-        if len(quiet) == 2:
-            return quiet
-    raise TimeoutError("host busy for 60 s before transfer measurement")
+from perf import busy, capture, cpu_times, wait_for_idle
 
 
 def measure(exe, pair, side):
