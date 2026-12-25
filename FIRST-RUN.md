@@ -1,6 +1,6 @@
 # ZEC Client for Windows
 
-## Developer build 0.1.0-beta.6
+## Developer build 0.1.0-beta.7
 
 **The default window uses Zcash mainnet.** This unsigned build is experimental and unaudited. Mainnet transactions move real ZEC and can be irreversible. Use the offline lab or testnet for evaluation. Never use a production wallet or send funds to a sample address.
 

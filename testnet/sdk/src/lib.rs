@@ -1,13 +1,15 @@
 //! Offline review of a Zcash V7 payment. Supply trusted intent and chain context
 //! independently of the proposal. Signing, proof verification and consensus
 //! validation remain the responsibility of the wallet and node.
+#[cfg(feature = "json")]
+pub mod json;
+
 pub use pczt::Pczt;
 use serde::{Deserialize, Serialize};
 use zcash_keys::address::UnifiedAddress;
 pub use zcash_protocol::consensus::Network;
 use zcash_protocol::consensus::{BranchId, NetworkConstants, Parameters, default_tx_expiry_delta};
-use zec_core::review::Output;
-pub use zec_core::review::{Intent, Refusal, Request};
+pub use zec_core::review::{Intent, Output, Refusal, Request};
 
 /// Maximum fee in zatoshis, even if the caller supplies a higher limit.
 pub const MAX_FEE: u64 = 2000;

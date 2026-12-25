@@ -3745,8 +3745,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "zec-cli"
+version = "0.1.0-beta.7"
+dependencies = [
+ "hex",
+ "serde_json",
+ "sha2 0.10.9",
+ "zec-client-sdk",
+]
+
+[[package]]
 name = "zec-client-sdk"
-version = "0.1.0-beta.6"
+version = "0.1.0-beta.7"
 dependencies = [
  "hex",
  "orchard",
@@ -3769,7 +3779,7 @@ dependencies = [
 
 [[package]]
 name = "zec-testnet"
-version = "0.1.0-beta.6"
+version = "0.1.0-beta.7"
 dependencies = [
  "age",
  "hex",

@@ -1,6 +1,6 @@
 [package]
 name = "zec-client-sdk"
-version = "0.1.0-beta.6"
+version = "0.1.0-beta.7"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -9,14 +9,19 @@ publish = false
 [lints.rust]
 unsafe_code = "forbid"
 
+[features]
+json = ["dep:hex", "dep:serde_json"]
+
+[[example]]
+name = "review"
+required-features = ["json"]
+
 [dependencies]
+hex = {version = "=0.4.3", optional = true}
+serde_json = {version = "=1.0.157", optional = true}
 orchard = {version = "=0.17.0", default-features = false}
 pczt = {version = "=0.11.0", features = ["io-finalizer"]}
 serde = {version = "1", features = ["derive"]}
 zcash_keys = {version = "=0.18.1", features = ["orchard"]}
 zcash_protocol = "=0.12.1"
 zec-core = {path = "../policy"}
-
-[dev-dependencies]
-hex = "=0.4.3"
-serde_json = "=1.0.157"

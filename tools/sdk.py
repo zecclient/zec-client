@@ -22,10 +22,8 @@ publish = false
 [workspace]
 
 [dependencies]
-zec-client-sdk = {{path = {json.dumps(src.as_posix())}}}
-serde = {{version = "1", features = ["derive"]}}
+zec-client-sdk = {{path = {json.dumps(src.as_posix())}, features = ["json"]}}
 serde_json = "=1.0.157"
-hex = "=0.4.3"
 
 [[bin]]
 name = "review-example"
@@ -49,7 +47,7 @@ path = "main.rs"
     return dest / "release/review-example.exe"
 
 
-def check_consumer(exe, cases):
+def check_consumer(exe, cases, cli=None):
     count = 0
     for network in ("main", "test"):
         case = json.loads((cases / (network + ".json")).read_bytes())
@@ -64,6 +62,12 @@ def check_consumer(exe, cases):
             if (response.returncode != code or response.stderr.strip() != error or
                     (code != 0 and response.stdout)):
                 raise ValueError("unexpected SDK example result on case " + str(count + 1))
+            if cli is not None:
+                answer = sp.run([cli, "review", "--json"], input=input_bytes, capture_output=True, timeout=10)
+                wanted = (dict(ok=False, error=error.decode()) if code else
+                          dict(ok=True, network=network, **json.loads(response.stdout)))
+                if answer.returncode != code or answer.stderr or json.loads(answer.stdout) != wanted:
+                    raise ValueError("command differs from SDK on case " + str(count + 1))
             count += 1
             return response.stdout
 
@@ -91,7 +95,7 @@ def check_consumer(exe, cases):
     return dict(verdict="pass", cases=count, networks=["main", "test"])
 
 
-def verify(root, target):
+def verify(root, target, cli=None, benchmark=None):
     with tempfile.TemporaryDirectory() as folder:
         scratch = Path(folder).resolve()
         cases = scratch / "cases"
@@ -100,8 +104,10 @@ def verify(root, target):
         sp.run(["cargo", "test", "--quiet", "--locked", "--release", "--workspace"],
                env=env, cwd=root / "testnet", check=True)
         exe = external_example(root, target, scratch)
-        result = check_consumer(exe, cases)
+        result = check_consumer(exe, cases, cli)
         print("External SDK consumer", result, flush=True)
+        if benchmark is not None:
+            benchmark(json.loads((cases / "main.json").read_bytes()))
         return result
 
 

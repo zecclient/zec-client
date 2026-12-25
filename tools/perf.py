@@ -19,14 +19,15 @@ def valid(row):
     return row
 
 
-def capture(exe):
+def capture(exe, args=(), request=None):
     # The wallet must run independently of every proof-development tool.
     env = dict(os.environ, PATH=str(Path(os.environ["SystemRoot"])/"System32"),
                RAYON_NUM_THREADS="4")
-    with sp.Popen([exe], env=env, creationflags=sp.ABOVE_NORMAL_PRIORITY_CLASS,
+    with sp.Popen([exe, *args], env=env, creationflags=sp.ABOVE_NORMAL_PRIORITY_CLASS,
+                  stdin=sp.PIPE if request is not None else None,
                   stdout=sp.PIPE, text=True) as child:
         try:
-            data, _ = child.communicate(timeout=90)
+            data, _ = child.communicate(request, timeout=90)
         except sp.TimeoutExpired:
             child.kill()
             raise
@@ -71,11 +72,11 @@ def decision(pairs, bounds):
     return dict(pairs=n, metrics=changes, verdict=verdict)
 
 
-def compare(reference, candidate, budget):
+def compare(reference, candidate, budget, runner=trial):
     pairs = []
     for i in range(max(ROUNDS)):
         # Alternate AB, BA to avoid awarding the candidate a warm CPU every time.
-        pair = [trial(p, budget.get('samples', 5001)) for p in ((candidate, reference) if i % 2 else (reference, candidate))]
+        pair = [runner(p, budget.get('samples', 5001)) for p in ((candidate, reference) if i % 2 else (reference, candidate))]
         pairs.append(pair[::-1] if i % 2 else pair)
         if len(pairs) in ROUNDS:
             result = decision(pairs, budget)
