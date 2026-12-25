@@ -3,10 +3,11 @@
 </p>
 <h1 align="center">ZEC Client</h1>
 <p align="center">
-  A Zcash desktop wallet with local shielded scanning and a reproducible payment lab.
+  A performance-first Zcash client with market charts, mainnet analytics and a shielded payment lab.
 </p>
 <p align="center">
   <a href="#build-and-run">Build</a> ·
+  <a href="#explore-the-terminal">Terminal</a> ·
   <a href="#verify-a-payment-offline">Payment lab</a> ·
   <a href="#privacy-model">Privacy</a> ·
   <a href="#performance">Performance</a> ·
@@ -42,6 +43,20 @@ The build fetches both locked Rust dependency sets and assembles the desktop app
 | `ZecClient.exe` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
 | `ZecClient.exe --testnet` | [Shielded wallet](TESTNET.md) with encrypted backup and recovery | One selected source per create, sync or repair |
 | `ZecClient.exe --terminal` | [Read-only terminal](TERMINAL.md) with address inspection, QR requests, public chain data and signed swap previews | Local tools work offline. Provider requests are manual. |
+
+## Explore the terminal
+
+Run `ZecClient.exe --terminal` from the build directory. The terminal opens offline without loading a wallet. Each data provider is contacted only when you request an update.
+
+| View | What you can do | Source |
+| --- | --- | --- |
+| Network | Inspect a mainnet block, compare pool balances and check the shielded share of supply | Local Zebra RPC or one-time ZecBlock access |
+| Markets | Chart ZEC/USD and convert a ZEC amount using the latest snapshot | Coinbase Exchange |
+| Swap / Bridge | Preview a route and check the signature on its price estimate | NEAR Intents 1Click |
+| Privacy | Inspect the receiver types in an address | Local |
+| Payments | Generate a ZIP 321 payment request and QR code | Local |
+
+Quotes use example addresses. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
 
 ## Verify a payment offline
 

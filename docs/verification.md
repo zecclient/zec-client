@@ -27,7 +27,20 @@ The Windows tests use temporary profiles, a loopback replay server and hidden ap
 
 ## Interpret the results
 
-The gate places reports and benchmark executables under `.git/zec-gate`. Keep them local. Public history starts at the beta 3 source snapshot. The first run establishes this checkout's baselines. Later branches compare against both the initial workload and the last accepted revision. A fresh clone of a later revision needs a passing desktop baseline cache from the corresponding earlier checkout on the same machine.
+The gate places reports and benchmark executables under `.git/zec-gate`. Keep them local. Changes are compared with both the original workload and the previous accepted revision. Desktop comparisons require a passing reference package on the same machine.
+
+For a fresh benchmark checkout, start at the first complete desktop build. Run these commands from an empty directory after installing the development dependencies. This separate checkout keeps benchmark caches independent of your working branch.
+
+```powershell
+git init
+git remote add origin https://github.com/zecclient/zec-client.git
+git fetch origin main
+git switch -c main e2145dfe89b9cb00051e346e40f1b273c1e1f971
+python tools/build.py
+python tools/check.py
+```
+
+After a passing result, use `git switch -c candidate origin/main` and repeat the build and check commands. Keep local `main` at the accepted reference until the candidate passes. Update it with a fast-forward after verification. This extra checkout is only needed for performance comparisons. The [standard build](../README.md#build-and-run) works from a regular clone.
 
 A passing report includes the source revision, fixture digests, machine and toolchain, trial counts, and per-workload verdicts. Do not compare timings from different machines as a regression test. A failed or inconclusive result stops promotion.
 
