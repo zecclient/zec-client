@@ -14,5 +14,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets/*.png" LogicalName="%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="RouteAssets.json" LogicalName="RouteAssets.json"/>
   </ItemGroup>
 </Project>

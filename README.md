@@ -62,7 +62,7 @@ Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --ter
 
 The invoice screen labels both networks in ZEC. Check the network before sharing a request. Testnet amounts use test coins (TAZ).
 
-Quotes use example addresses. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+Search 218 external assets by name, network or ID, including four bridged versions of ZEC. Quotes use example addresses. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
 
 <details>
 <summary>View the offline terminal</summary>

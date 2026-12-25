@@ -133,6 +133,54 @@ public partial class Terminal
             Check(app.Output.Text=="0.07871313 ZEC" && app.Minimum.Text=="0.07792599 ZEC"
                 && app.Partner.Password.Length==0 && replay.WithKey==1,"verified price");
             Capture("routes");
+            var directory=Asset.Others;
+            int atStart=replay.Seen.Count;
+            Check(directory.Length==218 && directory.Select(a=>a.Name).Distinct().Count()==218 &&
+                directory.Select(a=>a.Id).Distinct().Count()==218 && directory.Count(a=>a.IsBridge)==4,
+                "unique asset directory");
+            for(int index=0;index<directory.Length;index++)
+            {
+                var other=directory[index];
+                Check(other.Id!=Asset.Native.Id && other.Decimals is >=1 and <=24,"foreign ID and scale");
+                var atom="0."+new string('0',other.Decimals-1)+"1";
+                Check(other.Display(other.Units(atom))==atom+" "+other.Symbol,"smallest unit");
+                if(!other.CanPreview)
+                {
+                    try { Route.Create(index,false,"1",when); throw new InvalidOperationException("unavailable route"); }
+                    catch(InvalidDataException) { }
+                    continue;
+                }
+                foreach(var inbound in new[]{true,false})
+                {
+                    var route=Route.Create(index,inbound,"1",when);
+                    var body=JsonSerializer.SerializeToElement(route.Body());
+                    Check(route.From==(inbound?other:Asset.Native) && route.To==(inbound?Asset.Native:other) &&
+                        body.GetProperty("dry").GetBoolean() && route.Amount=="1"+new string('0',route.From.Decimals) &&
+                        body.GetProperty("refundTo").GetString()==route.From.Example &&
+                        body.GetProperty("recipient").GetString()==route.To.Example,"route binding");
+                }
+            }
+            var click=new System.Windows.RoutedEventArgs();
+            app.ChooseAsset(app,click);
+            app.AssetSearch.Text="unknown*network";
+            Check(app.AssetList.Items.Count==0 && !app.PreviewQuote.IsEnabled,"empty lookup");
+            app.AssetSearch.Text="bridged ZEC";
+            Check(app.AssetList.Items.Count==4,"bridge list");
+            Capture("directory");
+            app.AssetSearch.Text="ZEC Aptos";
+            app.PickAsset(app,click);
+            Check(app.RouteMode.Text=="BRIDGE" && app.AssetId.Text.StartsWith("1cs_v1:aptos:") &&
+                app.Output.Text=="· · ·" && app.PreviewQuote.IsEnabled,"bridge choice clears stale quote");
+            app.ChooseAsset(app,click);
+            app.AssetSearch.Text=directory.First(a=>!a.CanPreview).Id;
+            app.PickAsset(app,click);
+            Check(!app.PreviewQuote.IsEnabled && app.PreviewQuote.Content.ToString()=="Directory only","unavailable network");
+            app.ChooseAsset(app,click);
+            app.AssetSearch.Text=directory[0].Id;
+            app.PickAsset(app,click);
+            Check(app.asset==0 && replay.Seen.Count==atStart && app.PreviewQuote.IsEnabled,"offline selection");
+            await app.GetQuote(when);
+            Check(app.Output.Text=="0.07871313 ZEC","preview restored");
             app.Quantity.Text="1.1";
             Check(app.Output.Text=="· · ·","invalidate on edit");
             await app.GetQuote(when);

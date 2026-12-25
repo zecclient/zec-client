@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -191,21 +192,60 @@ public partial class Terminal : Window
 
     void ChooseAsset(object sender,RoutedEventArgs e)
     {
-        var menu=new ContextMenu {PlacementTarget=AssetChoice, Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};
-        for(int i=0;i<Asset.Others.Length;i++)
-        {
-            int choice=i;
-            var item=new MenuItem { Header=Asset.Others[choice].Name, IsChecked=asset==choice };
-            item.Click+=(_,_)=>{asset=choice; UpdatePair();};
-            menu.Items.Add(item);
-        }
-        menu.IsOpen=true;
+        EstimatePanel.Visibility=Visibility.Collapsed;
+        DirectoryPanel.Visibility=Visibility.Visible;
+        PreviewQuote.IsEnabled=false;
+        AssetSearch.Clear();
+        FilterAssets(sender,e);
+        AssetList.SelectedItem=Asset.Others[asset];
+        AssetList.ScrollIntoView(AssetList.SelectedItem);
+        AssetSearch.Focus();
+    }
+
+    void FilterAssets(object sender,RoutedEventArgs e)
+    {
+        var terms=AssetSearch.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var matches=Asset.Others.Where(a=>terms.All(q=>
+            a.Name.Contains(q,StringComparison.OrdinalIgnoreCase) ||
+            a.Id.Contains(q,StringComparison.OrdinalIgnoreCase))).ToArray();
+        AssetList.ItemsSource=matches;
+        AssetList.SelectedIndex=matches.Length==0?-1:0;
+        AssetMatches.Text=matches.Length==0?"No matches":$"{matches.Length} assets   /   local list";
+        if(matches.Length>0) AssetList.ScrollIntoView(matches[0]);
+    }
+
+    void DirectoryKey(object sender,KeyEventArgs e)
+    {
+        if(e.Key==Key.Escape) CloseDirectory(sender,e);
+        else if(e.Key==Key.Enter && e.OriginalSource is not Button) PickAsset(sender,e);
+        else if(e.Key==Key.Down && AssetSearch.IsKeyboardFocused) AssetList.Focus();
+        else return;
+        e.Handled=true;
+    }
+
+    void CloseDirectory(object sender,RoutedEventArgs e)
+    {
+        DirectoryPanel.Visibility=Visibility.Collapsed;
+        EstimatePanel.Visibility=Visibility.Visible;
+        PreviewQuote.IsEnabled=Asset.Others[asset].CanPreview;
+        AssetChoice.Focus();
+    }
+
+    void PickAsset(object sender,RoutedEventArgs e)
+    {
+        if(AssetList.SelectedItem is not Asset selected) return;
+        asset=Array.IndexOf(Asset.Others,selected);
+        CloseDirectory(sender,e);
+        Partner.Clear();
+        UpdatePair();
+        Status.Text="Selected locally. Preview sends the pair and amount to NEAR 1Click.";
     }
 
     void Flip(object sender,RoutedEventArgs e)
     {
         fromExternal=!fromExternal;
         UpdatePair();
+        Status.Text="Direction changed. Review the input asset and amount.";
     }
 
     void UpdatePair()
@@ -213,13 +253,17 @@ public partial class Terminal : Window
         var other=Asset.Others[asset];
         var from=fromExternal?other:Asset.Native;
         var to=fromExternal?Asset.Native:other;
+        RouteMode.Text=other.IsBridge?"BRIDGE":"SWAP";
+        AssetId.Text=other.Id;
+        PreviewQuote.IsEnabled=other.CanPreview && DirectoryPanel.Visibility!=Visibility.Visible;
+        PreviewQuote.Content=other.CanPreview?"Preview with NEAR  →":"Directory only";
         AssetChoice.Content=other.Name+"      ▾";
         FromLabel.Text="FROM   /   "+from.Name;
         ToLabel.Text="Receive   /   "+to.Name;
-        Exposure.Text=(fromExternal
-            ? "The source transfer is public. The example requests a shielded Zcash payout. A quote cannot prove how funds will arrive."
-            : "A Zcash deposit can expose the amount. The destination transfer is public. A shielded source cannot hide the other chain.")+
-            (other.Symbol=="ZEC"?" Bridged ZEC depends on an external bridge.":"");
+        Exposure.Text=!other.CanPreview?"This network has no approved example address. Preview is disabled. No request will be sent.":(fromExternal
+            ? "The source chain may expose the transfer. The example requests a shielded Zcash payout. A quote cannot prove how funds will arrive."
+            : "A Zcash deposit can expose the amount. The destination chain may expose the transfer. A shielded source cannot hide the other chain.")+
+            (other.IsBridge?" Bridged ZEC depends on an external bridge.":"");
         ClearQuote();
     }
 

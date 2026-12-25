@@ -122,19 +122,23 @@
      <Grid Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}"><StackPanel>
-       <TextBlock Style="{StaticResource Label}" Text="COUNTER-ASSET    /    NETWORK"/>
+       <DockPanel>
+        <TextBlock x:Name="RouteMode" Style="{StaticResource Label}" DockPanel.Dock="Right" Foreground="{StaticResource Gold}"/>
+        <TextBlock Style="{StaticResource Label}" Text="ASSET    /    NETWORK"/>
+       </DockPanel>
        <Button x:Name="AssetChoice" Content="SOL  /  Solana     ▾" Click="ChooseAsset" Margin="0,9,0,16"/>
        <DockPanel Margin="0,0,0,8"><Button Content="Reverse  ⇄" DockPanel.Dock="Right" Click="Flip" Style="{StaticResource Small}"/><TextBlock Style="{StaticResource Label}" x:Name="FromLabel" Text="FROM   /   ZEC ON ZCASH"/></DockPanel>
-       <TextBox x:Name="Quantity" Text="0.1" FontSize="24" MaxLength="30" TextChanged="EditedRoute"/>
+       <TextBox x:Name="Quantity" Text="0.1" FontSize="24" MaxLength="35" TextChanged="EditedRoute" AutomationProperties.Name="Input amount"/>
        <TextBlock x:Name="ToLabel" Margin="0,13,0,12" Style="{StaticResource Detail}"/>
        <Expander Header="Optional NEAR partner JWT" Foreground="{StaticResource Muted}" FontSize="14">
         <PasswordBox x:Name="Partner" Margin="0,9,0,0" MaxLength="4096" PasswordChanged="EditedRoute"/>
        </Expander>
-       <Button Content="Preview with NEAR  →" Click="PreviewClick" Style="{StaticResource Primary}" Margin="0,19,0,4"/>
+       <Button x:Name="PreviewQuote" Content="Preview with NEAR  →" Click="PreviewClick" Style="{StaticResource Primary}" Margin="0,19,0,4"/>
        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="A partner key is sent only with this request and cleared after use. No funding address is created."/>
       </StackPanel></Border>
-      <Border Grid.Column="2" Style="{StaticResource Panel}">
-       <StackPanel>
+      <Border Grid.Column="2" Style="{StaticResource Panel}" MinWidth="395">
+       <Grid>
+       <StackPanel x:Name="EstimatePanel">
         <TextBlock Style="{StaticResource Label}" Text="ESTIMATED OUTPUT"/>
         <TextBlock x:Name="Output" Text="· · ·" FontSize="28" FontFamily="Consolas" Foreground="{StaticResource Gold}" Margin="0,10,0,12" TextWrapping="Wrap"/>
         <StackPanel><TextBlock Style="{StaticResource Label}" Text="MINIMUM    /    1% SLIPPAGE"/><TextBlock x:Name="Minimum" Style="{StaticResource Mono}" FontSize="20" Margin="0,5,0,0" Text="· · ·"/></StackPanel>
@@ -142,7 +146,42 @@
         <Border Height="1" Background="{StaticResource Rule}" Margin="0,17"/>
         <TextBlock Style="{StaticResource Label}" Text="PRIVACY REVIEW"/>
         <TextBlock x:Name="Exposure" Style="{StaticResource Detail}" Margin="0,9,0,0"/>
+        <TextBlock Style="{StaticResource Label}" Text="EXTERNAL ASSET ID    /    1CLICK" Margin="0,16,0,5"/>
+        <TextBlock x:Name="AssetId" Style="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap"/>
        </StackPanel>
+       <StackPanel x:Name="DirectoryPanel" Visibility="Collapsed" PreviewKeyDown="DirectoryKey">
+        <DockPanel>
+         <Button Content="Close" DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CloseDirectory"/>
+         <TextBlock Style="{StaticResource Label}" Text="ASSET, CHAIN OR ID"/>
+        </DockPanel>
+        <TextBox x:Name="AssetSearch" Margin="0,10" MaxLength="112" TextChanged="FilterAssets" AutomationProperties.Name="Search asset, network or asset ID"/>
+        <ListBox x:Name="AssetList" Background="{StaticResource Ink}" Foreground="{StaticResource Text}" Height="230" FontFamily="Consolas" FontSize="14" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling" MouseDoubleClick="PickAsset" AutomationProperties.Name="Available assets">
+         <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+           <Setter Property="Padding" Value="9,6"/>
+           <Setter Property="Foreground" Value="{StaticResource Text}"/>
+           <Setter Property="ToolTip" Value="{Binding Id}"/>
+           <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+             <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontSize="14" Foreground="{TemplateBinding Foreground}"/>
+             </Border>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#383B40"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Setter.Value></Setter>
+          </Style>
+         </ListBox.ItemContainerStyle>
+        </ListBox>
+        <DockPanel Margin="0,11,0,0">
+         <Button DockPanel.Dock="Right" Content="Select  →" Style="{StaticResource Primary}" Click="PickAsset"/>
+         <TextBlock x:Name="AssetMatches" Style="{StaticResource Detail}"/>
+        </DockPanel>
+       </StackPanel>
+       </Grid>
       </Border>
      </Grid>
      <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="The quote includes provider pricing. The 1Click dry signature excludes individual withdrawal and refund fees. No signing or settlement is available."/>

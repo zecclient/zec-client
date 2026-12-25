@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,22 +16,61 @@ sealed record Asset(string Name, string Symbol, string Id, int Decimals, string 
     const string SampleUA = "u1ddnjsdcpm36r6aq79n3s68shjweksnmwtdltrh046s8m6xcws9ygyawalxx8n6hg6vegk0wh8zjnafxgh6msppjsljvyt0ynece3lvm0";
     const string SampleSol = "So11111111111111111111111111111111111111112";
     internal static readonly Asset Native = new("ZEC  /  Zcash", "ZEC", "nep141:zec.omft.near", 8, SampleUA);
-    internal static readonly Asset[] Others = {
-        new("SOL  /  Solana","SOL","nep141:sol.omft.near",9,SampleSol),
-        new("USDC  /  Solana","USDC","nep141:sol-5ce3bf3a31af18be40ba30f721101b4341690186.omft.near",6,SampleSol),
-        new("BTC  /  Bitcoin","BTC","nep141:btc.omft.near",8,"1BitcoinEaterAddressDontSendf59kuE"),
-        new("ETH  /  Ethereum","ETH","nep141:eth.omft.near",18,"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"),
-        new("Bridged ZEC  /  Solana","ZEC","1cs_v1:sol:spl:A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",8,SampleSol),
-        new("Bridged ZEC  /  NEAR","ZEC","1cs_v1:near:nep141:zec.omft.near",8,"wrap.near"),
-        new("Bridged ZEC  /  Starknet","ZEC","1cs_v1:starknet:erc20:0x05ce53b9b68fb8e9ecab9283a96d97948914733fd6ed8d9a53a276a419497841",8,
-            "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7")
+    // Only build the directory when the route picker is first needed.
+    static readonly Lazy<Asset[]> Directory = new(ReadAssets);
+    internal static Asset[] Others => Directory.Value;
+    internal bool IsBridge => Symbol=="ZEC" && Id!=Native.Id;
+    internal bool CanPreview => Example.Length>0;
+
+    static Asset[] ReadAssets()
+    {
+        using var stream=typeof(Asset).Assembly.GetManifestResourceStream("RouteAssets.json")!;
+        using var doc=JsonDocument.Parse(stream);
+        return doc.RootElement.EnumerateArray().Select(row=>{
+            string chain=row[0].GetString()!, symbol=row[1].GetString()!;
+            string label=symbol=="ZEC"?"Bridged ZEC":symbol;
+            return new Asset(label+"  /  "+Network(chain),symbol,row[3].GetString()!,
+                row[2].GetInt32(),ExampleFor(chain));
+        }).ToArray();
+    }
+
+    static string Network(string chain)=>chain switch {
+        "abs"=>"Abstract","adi"=>"ADI","aleo"=>"Aleo","aptos"=>"Aptos","arb"=>"Arbitrum",
+        "avax"=>"Avalanche","base"=>"Base","bch"=>"Bitcoin Cash","bera"=>"Berachain",
+        "bsc"=>"BNB Chain","btc"=>"Bitcoin","cardano"=>"Cardano","dash"=>"Dash","doge"=>"Dogecoin",
+        "eth"=>"Ethereum","fogo"=>"Fogo","gnosis"=>"Gnosis","hood"=>"Robinhood Chain",
+        "hypercore"=>"HyperCore","ltc"=>"Litecoin","miden"=>"Miden","monad"=>"Monad","movement"=>"Movement",
+        "near"=>"NEAR","op"=>"Optimism","plasma"=>"Plasma","pol"=>"Polygon","prl"=>"PRL","qtc"=>"Quantus",
+        "scroll"=>"Scroll","sol"=>"Solana","starknet"=>"Starknet","stellar"=>"Stellar","sui"=>"Sui",
+        "ton"=>"TON","tron"=>"TRON","xlayer"=>"X Layer","xrp"=>"XRP Ledger",_=>throw new InvalidDataException()
+    };
+
+    // Public protocol examples for dry requests only. Never substitute user addresses.
+    static string ExampleFor(string chain)=>chain switch {
+        "sol" or "fogo"=>SampleSol,
+        "btc"=>"1BitcoinEaterAddressDontSendf59kuE",
+        "near"=>"wrap.near",
+        "starknet"=>"0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7",
+        "abs" or "adi" or "arb" or "avax" or "base" or "bera" or "bsc" or "eth" or "gnosis" or
+        "hood" or "hypercore" or "monad" or "op" or "plasma" or "pol" or "scroll" or "xlayer"
+            =>"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        "aptos" or "movement" or "sui"=>"0x334f8a73c50a796093399e6a7136092a9cab920b6c8096c13836666cd1a6b7dc",
+        "bch"=>"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a",
+        "aleo"=>"aleo1kelm7k8786anyygg788ntlgkx4uqkmkpj7k5ugfuqchd8rnf858sun3qcr",
+        "cardano"=>"addr1v8wfpcg4qfhmnzprzysj6j9c53u5j56j8rvhyjp08s53s6g07rfjm",
+        "doge"=>"D9nssC5jR1viPZhWwFvDkjYpJZYJVydN8k",
+        "stellar"=>"GBD7QFQVR4QWNEJSHP4VN7RAAUKXTMZ4EJ4EBMCR7CP3HMF7RXEASTD7",
+        "ton"=>"EQAWzEKcdnykvXfUNouqdS62tvrp32bCxuKS6eQrS6ISgcLo",
+        "tron"=>"TQ1shhBFTN2TwaRXyH1oLyCz3Yvfbzgmbk",
+        "xrp"=>"rDsbeomae4FXwgQTJp9Rs64Qg9vDiTCdBv",
+        _=>""
     };
     public override string ToString()=>Name;
 
     internal string Units(string text)
     {
         var fields=text.Split('.');
-        if (text.Length>30 || fields.Length>2 || fields.Any(s=>s.Length==0 || !s.All(char.IsAsciiDigit))
+        if (text.Length>35 || fields.Length>2 || fields.Any(s=>s.Length==0 || !s.All(char.IsAsciiDigit))
             || fields[0].Length>10 || fields.Length==2 && fields[1].Length>Decimals)
             throw new FormatException();
         var digits=(fields[0]+(fields.Length==2?fields[1]:"").PadRight(Decimals,'0')).TrimStart('0');
@@ -41,8 +81,9 @@ sealed record Asset(string Name, string Symbol, string Id, int Decimals, string 
 
     internal string Display(string digits)
     {
-        if (digits.Length is <1 or >28 || !digits.All(char.IsAsciiDigit) || digits[0]=='0')
+        if (digits.Length is <1 or >38 || !digits.All(char.IsAsciiDigit) || digits[0]=='0')
             throw new InvalidDataException();
+        if (this==Native && (digits.Length>16 || ulong.Parse(digits,CultureInfo.InvariantCulture)>2100000000000000)) throw new InvalidDataException();
         var padded=digits.PadLeft(Decimals+1,'0');
         return padded.Insert(padded.Length-Decimals,".").TrimEnd('0').TrimEnd('.')+" "+Symbol;
     }
@@ -53,6 +94,7 @@ sealed record Route(Asset From, Asset To, string Amount, DateTimeOffset Deadline
     internal static Route Create(int index,bool inbound,string input,DateTimeOffset now)
     {
         var other=Asset.Others[index];
+        if (!other.CanPreview) throw new InvalidDataException();
         var source=inbound?other:Asset.Native;
         return new Route(source,inbound?Asset.Native:other,source.Units(input),
             DateTimeOffset.FromUnixTimeSeconds(now.ToUnixTimeSeconds()+900));
@@ -76,9 +118,9 @@ sealed record Route(Asset From, Asset To, string Amount, DateTimeOffset Deadline
             Read("amountIn")!=Amount || Read("minAmountIn")!=Amount) throw new InvalidDataException();
         var expectedOut=To.Display(Read("amountOut"));
         var minOut=To.Display(Read("minAmountOut"));
-        decimal amount=decimal.Parse(Read("amountOut"), CultureInfo.InvariantCulture);
-        decimal min=decimal.Parse(Read("minAmountOut"), CultureInfo.InvariantCulture);
-        if (min>amount || min<decimal.Floor(amount*0.99m)) throw new InvalidDataException();
+        var amount=BigInteger.Parse(Read("amountOut"), CultureInfo.InvariantCulture);
+        var min=BigInteger.Parse(Read("minAmountOut"), CultureInfo.InvariantCulture);
+        if (min>amount || min<amount*99/100) throw new InvalidDataException();
         return new Estimate(expectedOut,minOut,time);
     }
 }
