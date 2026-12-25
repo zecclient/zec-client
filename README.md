@@ -20,7 +20,7 @@
 
 > [!WARNING]
 > **Windows x64 · 0.1.0-beta.9 · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this build use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. This build pins .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Keep evaluation to disposable profiles and synthetic or test funds.
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this build use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. Keep evaluation to disposable profiles and synthetic or test funds.
 
 ![Mainnet setup with no profile open and no source contacted](docs/mainnet.png)
 
@@ -28,7 +28,7 @@ ZEC Client downloads compact blocks and checks them for payments on your machine
 
 ## Build and run
 
-Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 9 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) **9.0.305**. The SDK version is pinned in [global.json](desktop/global.json).
+Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) **10.0.405**. The SDK version is pinned in [global.json](desktop/global.json).
 
 Run these commands in PowerShell. The last line opens the offline lab with synthetic funds. To start the mainnet wallet instead, omit `--lab`.
 
@@ -39,7 +39,7 @@ python tools/build.py
 .\target\ZecClient\ZecClient.exe --lab
 ```
 
-The build fetches both locked Rust dependency sets and assembles the desktop app and all three Rust executables in `target\ZecClient`. Keep this directory together. To run the unsigned build on another Windows x64 machine, install the .NET 9 Desktop Runtime there. No node, API key or theorem prover is required to run the lab.
+The build fetches both locked Rust dependency sets and assembles the desktop app and all three Rust executables in `target\ZecClient`. Keep this directory together. To run the unsigned build on another Windows x64 machine, install the .NET 10 Desktop Runtime there. No node, API key or theorem prover is required to run the lab.
 
 | Start from the build directory | What opens | Network activity |
 | --- | --- | --- |

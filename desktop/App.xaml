@@ -38,6 +38,7 @@
    <Setter Property="Padding" Value="25,21"/>
   </Style>
   <Style TargetType="Button">
+   <Setter Property="OverridesDefaultStyle" Value="True"/>
    <Setter Property="Foreground" Value="{StaticResource Text}"/>
    <Setter Property="Background" Value="#292C32"/>
    <Setter Property="BorderBrush" Value="#41444B"/>
@@ -51,7 +52,7 @@
      <ControlTemplate TargetType="Button">
       <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="6"
          BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
-       <TextBlock Text="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}"
+       <TextBlock Text="{TemplateBinding Content}"
           HorizontalAlignment="Center" VerticalAlignment="Center"
           Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
           FontWeight="{TemplateBinding FontWeight}"/>

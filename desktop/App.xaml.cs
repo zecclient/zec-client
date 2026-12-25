@@ -1,14 +1,31 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
+using System.Threading.Tasks;
 
 namespace ZecClient;
 
 public partial class App : Application
 {
+    readonly Task<BitmapFrame> ghost = Task.Run(() => Image("Ghost"));
+    readonly Task<BitmapFrame>? skyline = Environment.GetCommandLineArgs() is [_, "--terminal" or "--terminal-test"]
+        ? null : Task.Run(() => Image("Skyline"));
+
+    static BitmapFrame Image(string name)
+    {
+        using var stream = typeof(App).Assembly.GetManifestResourceStream(name + ".png")
+            ?? throw new InvalidDataException(name);
+        var image = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        image.Freeze();
+        return image;
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Resources.Add("GhostImage", await ghost);
+        if (skyline != null) Resources.Add("SkylineImage", await skyline);
         if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
         {
             new ChainWallet(e.Args is not ["--testnet"]).Show();

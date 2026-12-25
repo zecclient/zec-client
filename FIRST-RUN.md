@@ -4,7 +4,7 @@
 
 **The default window uses Zcash mainnet.** This unsigned build is experimental and unaudited. Mainnet transactions move real ZEC and can be irreversible. Use the offline lab or testnet for evaluation. Never use a production wallet or send funds to a sample address.
 
-Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the Windows x64 .NET 9 Desktop Runtime.
+Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the Windows x64 .NET 10 Desktop Runtime.
 
 | Start | Environment |
 | --- | --- |

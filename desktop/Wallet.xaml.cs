@@ -28,6 +28,7 @@ public partial class Wallet : Window
         catch (Exception) { Foot.Text = "Could not open the window. The lab is still offline."; }
     }
     readonly Engine engine = new();
+    readonly Task<JsonElement> initial;
     string state = "starting", source = "Local", recipient = "", reviewId = "";
     string lastId = "", metrics = "";
     long session;
@@ -36,16 +37,29 @@ public partial class Wallet : Window
 
     public Wallet()
     {
-        InitializeComponent();
-        Surface.IsEnabled = false;
-        MaxHeight = SystemParameters.WorkArea.Height;
+        // Let the offline worker restore its session while WPF builds the lab.
+        initial = OpenLab();
+        try
+        {
+            InitializeComponent();
+            Surface.IsEnabled = false;
+            MaxHeight = SystemParameters.WorkArea.Height;
+        }
+        catch
+        {
+            engine.Dispose();
+            throw;
+        }
     }
 
-    internal async Task Connect()
+    async Task<JsonElement> OpenLab()
     {
-        try { engine.Open(); await Send("status"); }
-        catch (Exception) { Unavailable(); }
+        engine.Open();
+        return await Task.Run(() => engine.Run("status", _ => throw new InvalidDataException()))
+            .ConfigureAwait(false);
     }
+
+    internal Task Connect() => Send("status", initial);
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -83,7 +97,7 @@ public partial class Wallet : Window
         engine.Dispose();
     }
 
-    async Task Send(string command)
+    async Task Send(string command, Task<JsonElement>? startup = null)
     {
         if (busy || closed || state == "unavailable") return;
         busy = true;
@@ -93,7 +107,7 @@ public partial class Wallet : Window
         Message.Text = "";
         try
         {
-            var result = await engine.Run(command, Progress);
+            var result = await (startup ?? engine.Run(command, Progress));
             if (closed) return;
             switch (Value(result, "event"))
             {
