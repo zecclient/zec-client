@@ -13,7 +13,7 @@ The wallet has a separate Cargo workspace so its network, database and backup de
 
 ## Check the SDK
 
-Run `python tools/sdk.py` after the build. A new Cargo project checks 30 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs. The full gate includes this check.
+Run `python tools/sdk.py` after the build. A new Cargo project checks 30 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs. The full gate includes this check and compares every result with the CLI. It measures startup through exit on repeated mainnet reviews in fresh processes.
 
 ## Run the release gate
 
@@ -55,5 +55,7 @@ With a passing gate on `main`, choose an unused destination outside the reposito
 ```powershell
 python tools/release.py ..\ZecClient-verified
 ```
+
+The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The desktop archive excludes the developer executable.
 
 The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares all eight package files and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.

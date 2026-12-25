@@ -1,5 +1,9 @@
 The desktop, wallet worker and offline workspace have independent versions. Packaging checks the wallet and lab executables against their pinned versions. The release verifier compares every binary with its tested digest.
 
+Build the [developer CLI](../testnet/cli/README.md) separately with `python tools/build.py --tools`. The gate checks 30 decisions against the SDK and verifies example output, exit codes and malformed inputs. Archive checks include a changed file, a missing file and an incorrect digest. The release step rebuilds the executable in a clean directory and verifies the desktop ZIP with it.
+
+Each [CLI benchmark](command_perf.py) trial runs 20 new processes with a synthetic mainnet review on stdin. It measures launch, input, review, output and exit together. The p95 limit is 125 ms, minimum throughput is 25 reviews per second and maximum working set is 36 MiB. The same relative limits and paired trials apply. File system and operating system caches can remain warm.
+
 The desktop tests delay each loopback server's status reply by 400 ms. During a rescan they open Activity and Receive and check that payments, backups, profile changes and source selection stay disabled. A dispatcher pause above 250 ms fails the workflow.
 
 The separate [mainnet payment replay](payment_replay.py) runs the packaged worker with fresh temporary profiles. Its 60 second limit includes account setup, proof generation, recovery, submission faults and the final balance checks. The gate repeats the replay on a clean rebuild. Only the loopback server receives the synthetic transaction.

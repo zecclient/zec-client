@@ -10,6 +10,7 @@
   <a href="#explore-the-terminal">Terminal</a> ·
   <a href="#verify-a-payment-offline">Payment lab</a> ·
   <a href="testnet/sdk/README.md">Rust SDK</a> ·
+  <a href="testnet/cli/README.md">CLI</a> ·
   <a href="#privacy-model">Privacy</a> ·
   <a href="#performance">Performance</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -17,7 +18,7 @@
 </p>
 
 > [!WARNING]
-> **Windows x64 · 0.1.0-beta.6 candidate · Unreleased**
+> **Windows x64 · 0.1.0-beta.7 candidate · Unreleased**
 > This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited.
 
 ![Testnet setup with local and one-time public sync controls](docs/testnet.png)
@@ -84,6 +85,18 @@ The [Rust SDK](testnet/sdk/README.md) checks the same V7 proposal as the wallet.
 
 Run `python tools/sdk.py` after the build to test the [example consumer](testnet/sdk/examples/review.rs) with temporary mainnet and testnet proposals. These checks work offline. They require no private wallet files or real funds.
 
+## Use the command line
+
+Build the [offline developer tools](testnet/cli/README.md) separately. The example checks two synthetic outputs. The second example returns one zatoshi too little in change. The CLI rejects it and exits with code 1.
+
+```powershell
+python tools/build.py --tools
+.\target\ZecTools\zec.exe example
+.\target\ZecTools\zec.exe example --reject --json
+```
+
+Use `zec review --json` to read one proposal and its trusted context from standard input. The command reports payment, fee and change and omits addresses and transaction IDs. Use `zec verify` to compare a local download against an independently trusted SHA-256 digest.
+
 ## Privacy model
 
 | Boundary | Behavior |
@@ -101,16 +114,17 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 6 candidate on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The SDK benchmark establishes its first baseline.
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 7 candidate on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The CLI benchmark establishes its first baseline.
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
-| Compact block replay | **50.45 ms** | Median p95 across 31 pairs, each replay covering 64 blocks |
+| Compact block replay | **50.46 ms** | Median p95 across 121 pairs, each replay covering 64 blocks |
 | Replay peak memory | **10.2 MiB** | Median worker peak across the same runs |
-| SDK proposal review | **1.51 ms** | Median p95 for 17 pairs of 151 in-memory mainnet reviews on synthetic data. First baseline |
-| Lab proposal review | **1.49 ms** | Median p95 across 61 pairs of in-memory proposal checks |
-| Ironwood proof | **2.04 s** | Median warm proof in the offline lab, 28 pairs with four proof workers |
-| Proof verification | **9.94 ms** | Median warm extraction and verification in the same lab |
+| SDK proposal review | **1.46 ms** | Median p95 for 9 pairs of 151 in-memory mainnet reviews on synthetic data |
+| CLI proposal review | **40.16 ms** | Median p95 across 31 pairs of 20 fresh process launches, including input and output |
+| Lab proposal review | **1.36 ms** | Median p95 across 9 pairs of in-memory proposal checks |
+| Ironwood proof | **1.74 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
+| Proof verification | **8.90 ms** | Median warm extraction and verification in the same lab |
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
@@ -120,6 +134,7 @@ These local measurements exclude network latency, block production and confirmat
 | --- | --- |
 | [core](core/src/review.rs) | Parse payment requests and check integer amounts, fees and change |
 | [Rust SDK](testnet/sdk/README.md) | Review a mainnet or testnet proposal offline and return a structured result |
+| [Developer CLI](testnet/cli/README.md) | Exercise the output policy, review proposals and check archive digests |
 | [engine](engine/src/authorize.rs) | Review, authorize, prove and extract a synthetic shielded transaction |
 | [lab](lab/src) | Drive the offline CLI, sessions and simulated outages |
 | [testnet](testnet/src) | Scan, recover, sign, submit and reconcile on both networks |

@@ -29,7 +29,7 @@ fn review_mainnet(bytes: &[u8], expected: Expected<'_>) -> Result<Review, Refusa
 }
 ```
 
-The [complete example](examples/review.rs) builds an `Expected` value and reads a bounded JSON object from standard input. Its output includes only payment, fee and change in zatoshis. Run it from the repository root with `cargo run --locked --release --manifest-path testnet/sdk/Cargo.toml --example review`. Supply input over a private pipe. A PCZT can reveal the spend, note and receiver data. Keep it out of command arguments, public logs and bug reports.
+The [complete example](examples/review.rs) uses the [optional JSON reader](src/json.rs) to build an `Expected` value from standard input. Enable the `json` feature to use this adapter. Its output includes only payment, fee and change in zatoshis. Run it from the repository root with `cargo run --locked --release --manifest-path testnet/sdk/Cargo.toml --features json --example review`. Supply input over a private pipe. A PCZT can reveal the spend, note and receiver data. Keep it out of command arguments, public logs and bug reports.
 
 | Input field | Meaning |
 | --- | --- |

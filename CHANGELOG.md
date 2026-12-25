@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0-beta.6 (candidate)
+## 0.1.0-beta.7 (candidate)
+
+- Build the optional offline developer CLI with `python tools/build.py --tools`.
+- Read a proposal from standard input, return a human-readable or JSON result and verify a local archive against a trusted SHA-256 digest.
+- Compare command results with the SDK on both networks. Time repeated reviews in fresh processes and check the separate executable on a clean rebuild.
+
+## 0.1.0-beta.6
 
 - Share the V7 payment review code between the wallet and a standalone Rust SDK.
 - Reject duplicate expected nullifiers, unremoved dummy spending keys and overflowing expiry heights.
