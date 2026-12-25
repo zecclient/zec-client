@@ -18,7 +18,9 @@ class GateTests(unittest.TestCase):
         self.assertEqual(wallet.split("[dependencies]")[1].strip(),
                          source.split("[dependencies]")[1].strip())
         self.assertIn('path = "../../core/src/lib.rs"',wallet)
-        self.assertIn('zec-core = { path = "policy" }',
+        self.assertIn('zec-core = {path = "../policy"}',
+                      (root / "testnet/sdk/Cargo.toml").read_text(encoding="utf8"))
+        self.assertIn('zec-client-sdk = { path = "sdk" }',
                       (root / "testnet/Cargo.toml").read_text(encoding="utf8"))
         self.assertEqual((adapter.parent / "../../core/src/lib.rs").resolve(),
                          (root / "core/src/lib.rs").resolve())

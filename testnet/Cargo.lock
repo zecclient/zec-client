@@ -3745,6 +3745,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "zec-client-sdk"
+version = "0.1.0-beta.6"
+dependencies = [
+ "hex",
+ "orchard",
+ "pczt",
+ "serde",
+ "serde_json",
+ "zcash_keys",
+ "zcash_protocol",
+ "zec-core",
+]
+
+[[package]]
 name = "zec-core"
 version = "0.1.0-beta.3"
 dependencies = [
@@ -3755,7 +3769,7 @@ dependencies = [
 
 [[package]]
 name = "zec-testnet"
-version = "0.1.0-beta.4"
+version = "0.1.0-beta.6"
 dependencies = [
  "age",
  "hex",
@@ -3778,7 +3792,7 @@ dependencies = [
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
- "zec-core",
+ "zec-client-sdk",
  "zeroize",
  "zip32",
 ]

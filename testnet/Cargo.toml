@@ -1,12 +1,13 @@
 # Build separately so gRPC, SQLite and backup code never enter the lab or terminal.
 [package]
 name = "zec-testnet"
-version = "0.1.0-beta.4"
+version = "0.1.0-beta.6"
 edition = "2024"
 rust-version = "1.100"
 publish = false
 
 [workspace]
+members = ["sdk"]
 resolver = "3"
 
 [[bin]]
@@ -24,7 +25,7 @@ age = {version = "=0.11.5", default-features = false}
 hex = "0.4"
 orchard = { version = "=0.17.0", default-features = false, features = ["std", "circuit", "multicore"] }
 pczt = { version = "=0.11.0", features = ["io-finalizer", "zcp-builder", "signer", "prover", "tx-extractor"] }
-zec-core = { path = "policy" }
+zec-client-sdk = { path = "sdk" }
 zip32 = "=0.3.0"
 sapling = { package = "sapling-crypto", version = "=0.10.1", default-features = false }
 prost = "0.14"

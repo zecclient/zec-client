@@ -14,7 +14,6 @@ use pczt::{
 };
 use rand::{rand_core::UnwrapErr, rngs::SysRng};
 use secrecy::{ExposeSecret, SecretVec};
-use serde::{Deserialize, Serialize};
 use zcash_client_backend::data_api::{
     InputSource, TargetValue, WalletCommitmentTrees, WalletRead,
     wallet::{
@@ -22,7 +21,7 @@ use zcash_client_backend::data_api::{
         input_selection::{LockFilter, LockedInputPolicy},
     },
 };
-use zcash_keys::{address::UnifiedAddress, keys::UnifiedSpendingKey};
+use zcash_keys::keys::UnifiedSpendingKey;
 use zcash_primitives::transaction::{
     TxVersion,
     builder::{BuildConfig, Builder, BundlePadding},
@@ -30,33 +29,21 @@ use zcash_primitives::transaction::{
 };
 use zcash_protocol::{
     ShieldedPool,
-    consensus::{
-        BlockHeight, BranchId, Network, NetworkConstants, Parameters, default_tx_expiry_delta,
-    },
+    consensus::{BlockHeight, Network, Parameters},
     memo::MemoBytes,
     value::Zatoshis,
 };
-use zec_core::review::{Intent, Output, Request};
+use zec_client_sdk::{Expected, Intent, Request, receiver};
+pub use zec_client_sdk::{MAX_FEE, Review};
+
+#[cfg(test)]
+#[path = "../tests/support/review.rs"]
+mod review_tests;
 
 const INVALID: &str = "payment effects differ from request";
 const FUNDS: &str = "insufficient confirmed Ironwood funds for payment, fee and change";
 const WITNESS: &str = "missing note witness, sync or recover before spending";
 const DB: &str = "wallet data unavailable";
-pub const MAX_FEE: u64 = 2000;
-
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Review {
-    pub network: String,
-    pub txid: String,
-    pub recipient: String,
-    pub amount: u64,
-    pub fee: u64,
-    pub change: u64,
-    pub target: u32,
-    pub expiry: u32,
-    pub inputs: usize,
-}
 
 pub struct Plan {
     pczt: Pczt,
@@ -67,22 +54,6 @@ pub struct Plan {
     nullifiers: Vec<[u8; 32]>,
     recipient: String,
     fee: u64,
-}
-
-fn receiver(net: Network, recipient: &str) -> Result<orchard::Address> {
-    if recipient.len() > 512 {
-        return Err("invalid address");
-    }
-    let ua =
-        UnifiedAddress::decode(&net, recipient).map_err(|_| "invalid address for this network")?;
-    if ua.has_transparent()
-        || ua.has_sapling()
-        || !ua.unknown().is_empty()
-        || ua.encode(&net) != recipient
-    {
-        return Err("use a canonical Orchard-only unified address");
-    }
-    ua.orchard().copied().ok_or("no shielded receiver")
 }
 
 impl Ledger {
@@ -239,73 +210,20 @@ impl Ledger {
 }
 
 impl Plan {
-    pub fn review(&self) -> Result<Review> {
-        let meta = self.pczt.global();
-        let branch = BranchId::for_height(&self.network, self.target);
-        let expiry = *meta.expiry_height();
-        let t = self.pczt.transparent();
-        if *meta.tx_version() != 7
-            || branch != BranchId::Nu8
-            || *meta.consensus_branch_id() != u32::from(branch)
-            || *meta.coin_type() != self.network.network_type().coin_type()
-            || expiry != u32::from(self.target) + default_tx_expiry_delta(branch)
-            || meta.zip233_amount().into_u64() != 0
-            || !(t.inputs().is_empty()
-                && t.outputs().is_empty()
-                && t.pq_inputs().is_empty()
-                && t.pq_outputs().is_empty()
-                && self.pczt.sapling().outputs().is_empty()
-                && self.pczt.sapling().spends().is_empty()
-                && self.pczt.orchard().actions().is_empty())
-        {
-            return Err(INVALID);
-        }
-        let pool = self.pczt.ironwood();
-        if *pool.anchor() != Some(self.anchor.to_bytes())
-            || self.nullifiers.is_empty()
-            || pool.actions().len() != 2
-        {
-            return Err(INVALID);
-        }
-        for nf in &self.nullifiers {
-            if pool
-                .actions()
-                .iter()
-                .filter(|a| a.spend().nullifier() == nf)
-                .count()
-                != 1
-            {
-                return Err(INVALID);
-            }
-        }
-        let mut outputs = [Output {
-            receiver: [0; 43],
-            value: 0,
-        }; 2];
-        for (dst, action) in outputs.iter_mut().zip(pool.actions()) {
-            let o = action.output();
-            dst.receiver = o.recipient().ok_or(INVALID)?;
-            dst.value = o.value().ok_or(INVALID)?;
-        }
-        let fee = meta.fee().ok_or(INVALID)?.into_u64();
-        if self.fee != fee
-            || receiver(self.network, &self.recipient)?.to_raw_address_bytes()
-                != self.intent.request.payee
-        {
-            return Err(INVALID);
-        }
-        let effects = self.intent.check(fee, &outputs).map_err(|_| INVALID)?;
-        Ok(Review {
-            network: crate::source::chain(self.network).to_string(),
-            txid: self.pczt.txid().map_err(|_| INVALID)?.to_string(),
-            recipient: self.recipient.clone(),
-            amount: effects.payment,
-            change: effects.change,
-            fee,
+    fn expected(&self) -> Expected<'_> {
+        Expected {
+            network: self.network,
+            intent: self.intent,
             target: self.target.into(),
-            expiry,
-            inputs: self.nullifiers.len(),
-        })
+            recipient: &self.recipient,
+            fee: self.fee,
+            anchor: self.anchor.to_bytes(),
+            nullifiers: &self.nullifiers,
+        }
+    }
+
+    pub fn review(&self) -> Result<Review> {
+        self.expected().review(&self.pczt).map_err(|_| INVALID)
     }
 
     pub(crate) fn sign(

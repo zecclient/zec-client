@@ -34,6 +34,7 @@ fn transfer(net: Network) {
     assert!(Outbox::open(a.path(), net, &addr).is_err());
     out.available(&payer).unwrap();
     let plan = payer.plan(&recipient, 2_000_000).unwrap();
+    plan.check_sdk(payer.plan(&recipient, 2_000_001).unwrap());
     let mut changed = plan.review().unwrap();
     changed.fee += 1;
     assert_eq!(

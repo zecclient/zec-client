@@ -12,12 +12,7 @@ use zcash_protocol::consensus::{BlockHeight, BranchId, Network, NetworkUpgrade, 
 
 pub const PUBLIC: &str = "testnet.lwd.zfnd.org:443";
 pub const MAIN: &str = "lwd.zfnd.org:443";
-pub fn chain(network: Network) -> &'static str {
-    match network {
-        Network::MainNetwork => "main",
-        Network::TestNetwork => "test",
-    }
-}
+pub use zec_client_sdk::chain;
 pub fn network_for(tree: &TreeState) -> Result<Network> {
     match tree.network.as_str() {
         "main" => Ok(Network::MainNetwork),
