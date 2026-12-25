@@ -11,6 +11,10 @@ cargo test --locked --release --manifest-path testnet/Cargo.toml
 
 The wallet has a separate Cargo workspace so its network, database and backup dependencies stay out of the offline lab. The compact block fixture contains public chain data. The payment tests exercise signed bytes, uncertain submission, duplicate prevention, rollback and expiry on both networks with synthetic notes. The receive test adds an encrypted synthetic note, removes it with a simulated reorg, then replays the payment twice and checks that it is credited once.
 
+## Check the SDK
+
+Run `python tools/sdk.py` after the build. A new Cargo project checks 30 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs. The full gate includes this check.
+
 ## Run the release gate
 
 Install Python's `grpcio` package, the pinned Lean toolchain through elan, Rattle and Z3. See [tool versions and benchmark methodology](../tools/README.md) for the exact revisions. These extra tools are only needed for development verification.

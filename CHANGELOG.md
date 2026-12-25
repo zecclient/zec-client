@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0-beta.5 (candidate)
+## 0.1.0-beta.6 (candidate)
+
+- Share the V7 payment review code between the wallet and a standalone Rust SDK.
+- Reject duplicate expected nullifiers, unremoved dummy spending keys and overflowing expiry heights.
+- Check the SDK from a fresh Rust project against both wallet networks and time the in-memory mainnet review.
+
+## 0.1.0-beta.5
 
 - Keep the saved address and activity available during sync and repair. Block payments, backups and source changes until the scan ends.
 - Measure desktop responsiveness while a loopback server delays its reply. Fail the check on a pause above 250 ms.
