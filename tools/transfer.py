@@ -1,7 +1,49 @@
 """Expensive transfer trials use paired batches rather than individual sign tests."""
 from statistics import median
+import ctypes as ct
 import math
+import time
 from perf import capture
+
+
+def cpu_times():
+    idle, kernel, user = ct.c_ulonglong(), ct.c_ulonglong(), ct.c_ulonglong()
+    if not ct.windll.kernel32.GetSystemTimes(ct.byref(idle), ct.byref(kernel), ct.byref(user)):
+        raise ct.WinError()
+    return idle.value, kernel.value + user.value
+
+
+def busy(start, end):
+    idle = end[0] - start[0]
+    total = end[1] - start[1]
+    if not 0 <= idle <= total or total == 0:
+        raise ValueError("invalid system CPU counters")
+    return 100 * (total - idle) / total
+
+
+def wait_for_idle():
+    quiet = []
+    start = cpu_times()
+    for _ in range(120):
+        time.sleep(0.5)
+        end = cpu_times()
+        load = busy(start, end)
+        start = end
+        if load > 12.5:
+            quiet.clear()
+            continue
+        quiet.append(round(load, 2))
+        if len(quiet) == 2:
+            return quiet
+    raise TimeoutError("host busy for 60 s before transfer measurement")
+
+
+def measure(exe, pair, side):
+    idle = wait_for_idle()
+    start = cpu_times()
+    values = trial(exe)
+    return dict(pair=pair, side=side, preflight_pct=idle,
+                cpu_pct=round(busy(start, cpu_times()), 2), values=values)
 
 
 def trial(exe):
@@ -49,13 +91,17 @@ def assess(pairs, limits):
     return dict(pairs=len(pairs), metrics=metrics, verdict=verdict)
 
 
-def compare(reference, candidate, budget):
+def compare(reference, candidate, budget, records):
     pairs = []
     for count in (8, 16, 28):
         for i in range(len(pairs), count):
-            a,b = (candidate, reference) if i%2 else (reference, candidate)
-            first,second = trial(a),trial(b)
-            pairs.append((second,first) if i%2 else (first,second))
+            pair = {}
+            order = (("reference", reference), ("candidate", candidate))
+            for side, exe in reversed(order) if i % 2 else order:
+                record = measure(exe, i + 1, side)
+                records.append(record)
+                pair[side] = record["values"]
+            pairs.append((pair["reference"], pair["candidate"]))
             print("Transfer pair",i+1,"complete",flush=True)
         result = assess(pairs,budget["limits"])
         if result["verdict"] == "pass" or (count >= 16 and result["verdict"] == "fail"):

@@ -80,6 +80,37 @@ class GateTests(unittest.TestCase):
         self.assertEqual(assess(ok+bad,bounds)["verdict"],"inconclusive")
         self.assertEqual(assess(bad+bad,bounds)["verdict"],"fail")
 
+    def test_busy_host_cannot_start_a_transfer_trial(self):
+        from transfer import wait_for_idle
+        from unittest.mock import patch
+        with patch("transfer.time.sleep"):
+            with patch("transfer.cpu_times", side_effect=[(0, 0), (95, 100), (125, 200),
+                                                        (215, 300), (310, 400)]) as sample:
+                self.assertEqual(wait_for_idle(), [10.0, 5.0])
+                self.assertEqual(sample.call_count, 5)
+            with patch("transfer.cpu_times", side_effect=[(0, i) for i in range(121)]):
+                with self.assertRaises(TimeoutError):
+                    wait_for_idle()
+
+    def test_transfer_keeps_all_trials_in_order(self):
+        from unittest.mock import patch
+        from transfer import compare
+        base = {"cold_sign_us": 100, "peak_bytes": 1000, "warm_ops_s": 1.0}
+        limits = {"cold_sign_us": 500, "peak_bytes": 3000, "warm_ops_s": 0.1}
+        for change in (dict(cold_sign_us=106), dict(peak_bytes=1101), dict(warm_ops_s=0.94)):
+            with self.subTest(change=change), patch("transfer.wait_for_idle", return_value=[5, 6]) as wait, \
+                    patch("transfer.cpu_times", side_effect=[(0, 0), (2, 10)] * 32), \
+                    patch("transfer.trial", side_effect=lambda name: base if name == "A" else dict(base, **change)), \
+                    patch("builtins.print"):
+                records = []
+                result = compare("A", "B", {"limits": limits}, records)
+                self.assertEqual(result["verdict"], "fail")
+                self.assertEqual(wait.call_count, 32)
+                self.assertEqual([r["side"] for r in records], ["reference", "candidate",
+                                                                "candidate", "reference"] * 8)
+                self.assertTrue(all(r["cpu_pct"] == 80 for r in records))
+                self.assertEqual(records[1]["values"], dict(base, **change))
+
     def test_extended_runs_keep_the_same_limits(self):
         from perf import ROUNDS
         for n in ROUNDS:

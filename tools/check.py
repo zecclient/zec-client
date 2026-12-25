@@ -243,8 +243,13 @@ def gate(report, cache, scratch):
             if not ct.windll.kernel32.SetProcessAffinityMask(ct.c_void_p(-1), mask):
                 raise ct.WinError()
         for rev in dict.fromkeys(row["references"].values()):
-            bench = transfer.compare if name == "transfer" else compare
-            result = bench(bins[rev] / exe, bins[head] / exe, budgets[name])
+            args = (bins[rev] / exe, bins[head] / exe, budgets[name])
+            if name == "transfer":
+                records = row.setdefault("measurements", {})[rev] = []
+                row["affinity_mask"] = mask
+                result = transfer.compare(*args, records)
+            else:
+                result = compare(*args)
             row["trials"][rev] = result
             print(name, rev[:9], result, flush=True)
             require_pass(result, budgets[name].get("limits", LIMITS))
