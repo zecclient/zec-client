@@ -1,0 +1,17 @@
+{
+  "sync": {"crate":"testnet","fixture":"testnet.json","samples":31,"p95_ns":80000000,"ops_s":16,"peak_bytes":25165824},
+  "inspect": {"crate":"terminal","fixture":"dry.json","p95_ns":450000,"ops_s":3000,"peak_bytes":8388608},
+  "requests": {"fixture": "requests.txt", "p95_ns": 8000, "ops_s": 170000, "peak_bytes": 6291456},
+  "review": {"fixture": "payments.txt", "p95_ns": 75, "ops_s": 15000000, "peak_bytes": 6291456},
+  "proposal": {"crate": "engine", "fixture": "transfer.txt", "samples": 151, "p95_ns": 3000000, "ops_s": 400, "peak_bytes": 16777216},
+  "scan": {"crate":"lab","fixture":"transfer.txt","samples":151,"p95_ns":6500000,"ops_s":180,"peak_bytes":8388608},
+  "transfer": {
+    "crate":"engine", "fixture":"transfer.txt", "samples":2,
+    "limits": {
+      "cold_sign_us": 25000, "warm_sign_us": 25000, "key_us": 6000000,
+      "cold_prove_us": 8000000, "warm_prove_us": 8000000,
+      "cold_check_us": 65000, "warm_check_us": 65000,
+      "cold_ops_s": 0.07, "warm_ops_s": 0.12, "peak_bytes": 536870912
+    }
+  }
+}

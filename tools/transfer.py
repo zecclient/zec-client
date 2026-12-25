@@ -1,0 +1,63 @@
+"""Expensive transfer trials use paired batches rather than individual sign tests."""
+from statistics import median
+import math
+from perf import capture
+
+
+def trial(exe):
+    raw, peak = capture(exe)
+    lines = raw.splitlines()
+    if len(lines) != 2:
+        raise ValueError("missing transfer data")
+    result = {"peak_bytes": peak}
+    for phase, line in zip(("cold", "warm"), lines):
+        name, signing, setup, proof, verify, size = line.split()
+        if phase != name or int(size) != 9188:
+            raise ValueError("unexpected transfer fixture")
+        if phase == "cold":
+            result["key_us"] = int(setup)
+        result[phase+"_sign_us"] = int(signing)
+        result[phase+"_prove_us"] = int(proof)
+        result[phase+"_check_us"] = int(verify)
+        result[phase+"_ops_s"] = 1e6 / sum(map(int, (signing,setup,proof,verify)))
+    if min(result.values()) <= 0:
+        raise ValueError("invalid transfer reading")
+    return result
+
+
+def assess(pairs, limits):
+    metrics = {}
+    verdict = "pass"
+    for key, ceiling in limits.items():
+        above = key.endswith("_ops_s")
+        cap = 0.95 if above else (1.10 if key == "peak_bytes" else 1.05)
+        ratios = [c[key]/b[key] for b,c in pairs]
+        if not all(math.isfinite(r) and r>0 for r in ratios):
+            raise ValueError("invalid comparison")
+        # Compare medians from both independent alternating halves. Both
+        # must be inside the threshold, otherwise gather another paired batch.
+        ratio = median(ratios)
+        value = median(c[key] for _,c in pairs)
+        halves = [median(part) for part in (ratios[:len(pairs)//2], ratios[len(pairs)//2:])]
+        good = sum(x>=cap if above else x<=cap for x in halves)
+        metrics[key] = dict(median=round(value,5),change_pct=round((ratio-1)*100,3),
+                            halves_pct=[round((x-1)*100,3) for x in halves])
+        if good == 0 or (value < ceiling if above else value > ceiling):
+            verdict = "fail"
+        elif good == 1 and verdict == "pass":
+            verdict = "inconclusive"
+    return dict(pairs=len(pairs), metrics=metrics, verdict=verdict)
+
+
+def compare(reference, candidate, budget):
+    pairs = []
+    for count in (8, 16, 28):
+        for i in range(len(pairs), count):
+            a,b = (candidate, reference) if i%2 else (reference, candidate)
+            first,second = trial(a),trial(b)
+            pairs.append((second,first) if i%2 else (first,second))
+            print("Transfer pair",i+1,"complete",flush=True)
+        result = assess(pairs,budget["limits"])
+        if result["verdict"] == "pass" or (count >= 16 and result["verdict"] == "fail"):
+            break
+    return result
