@@ -171,13 +171,13 @@
       <Border Style="{StaticResource Panel}"><StackPanel>
        <TextBlock Style="{StaticResource Label}" Text="UNIFIED ADDRESS    /    SHIELDED ONLY"/>
        <TextBox x:Name="InvoiceTo" Height="104" Margin="0,10,0,17" MaxLength="512" TextWrapping="Wrap" TextChanged="ClearInvoice" VerticalScrollBarVisibility="Auto"/>
-       <TextBlock Style="{StaticResource Label}" Text="REQUEST AMOUNT   /   ZEC"/>
+       <TextBlock x:Name="DueLabel" Style="{StaticResource Label}" Text="REQUEST AMOUNT"/>
        <TextBox x:Name="Due" Margin="0,9,0,16" FontSize="21" MaxLength="20" TextChanged="ClearInvoice"/>
        <Button Content="Create request" Style="{StaticResource Primary}" Click="InvoiceClick"/>
        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Requires an Orchard receiver and rejects transparent or unknown receivers. Check the network and ownership yourself."/>
       </StackPanel></Border>
       <Border Grid.Column="2" Style="{StaticResource Panel}"><StackPanel>
-       <TextBlock Style="{StaticResource Label}" x:Name="InvoiceTitle" Text="LOCAL REQUEST"/>
+       <TextBlock Style="{StaticResource Label}" x:Name="InvoiceTitle" Text="LOCAL REQUEST" TextWrapping="Wrap"/>
        <Image x:Name="Qr" Margin="0,12" Width="224" Height="224" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform"/>
        <TextBox x:Name="UriBox" IsReadOnly="True" FontSize="13" Height="72" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
        <Button Content="Copy payment link" x:Name="CopyRequest" Click="CopyInvoice" IsEnabled="False" Margin="0,10,0,0"/>

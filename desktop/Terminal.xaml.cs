@@ -277,6 +277,7 @@ public partial class Terminal : Window
         UriBox.Clear();
         CopyRequest.IsEnabled=false;
         Qr.Source=null;
+        DueLabel.Text="REQUEST AMOUNT";
         InvoiceTitle.Text="LOCAL REQUEST";
     }
     async void InvoiceClick(object sender,RoutedEventArgs e)=>await BuildInvoice();
@@ -286,6 +287,14 @@ public partial class Terminal : Window
         var zats=ulong.Parse(Asset.Native.Units(Due.Text),Inv);
         var info=await Inspector.Ask(new {op="invoice",address,zats},token);
         token.ThrowIfCancellationRequested();
+        var network=info.GetProperty("network").GetString() ?? throw new InvalidDataException();
+        var unit=network switch
+        {
+            "mainnet" => "ZEC",
+            "testnet" => "TAZ",
+            "regtest" => "synthetic ZEC",
+            _ => throw new InvalidDataException()
+        };
         var rows=info.GetProperty("matrix").EnumerateArray().Select(r=>r.GetString()!).ToArray();
         int size=rows.Length+8;
         var pixels=Enumerable.Repeat((byte)255,size*size).ToArray();
@@ -294,7 +303,8 @@ public partial class Terminal : Window
                 if(rows[y][x]=='1') pixels[(y+4)*size+4+x]=0;
         Qr.Source=BitmapSource.Create(size,size,96,96,PixelFormats.Gray8,null,pixels,size);
         UriBox.Text=info.GetProperty("uri").GetString()!;
-        InvoiceTitle.Text=info.GetProperty("network").GetString()!.ToUpperInvariant()+"   /   "+Due.Text+" ZEC";
+        DueLabel.Text="REQUEST AMOUNT   /   "+unit;
+        InvoiceTitle.Text=network.ToUpperInvariant()+"   /   "+Due.Text+" "+unit;
         CopyRequest.IsEnabled=true;
         return "Check the network and amount before sharing. This app cannot confirm receipt.";
     });
