@@ -20,7 +20,7 @@
 
 > [!WARNING]
 > **Windows x64 · 0.1.0-beta.9 · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. An earlier build synced and restored an unfunded mainnet profile. The payment checks for this build use synthetic notes. Live settlement has been exercised on testnet only. The software is unsigned, experimental and unaudited. Keep evaluation to disposable profiles and synthetic or test funds.
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. This build passed an unfunded mainnet sync and restore check. Live payments have been tested on testnet only. The software is unsigned, experimental and unaudited. Keep evaluation to disposable profiles and synthetic or test funds.
 
 ![Mainnet setup with no profile open and no source contacted](docs/mainnet.png)
 
@@ -80,6 +80,12 @@ Search 218 external assets by name, network or ID, including four bridged versio
 4. **Broadcast once.** Choose the server separately. Pending payments survive restart. Sync to reconcile the mined debit, fee and change.
 
 The current payment builder supports one or two confirmed Ironwood inputs, an Orchard-only unified recipient, positive change and a fee up to 2,000 zatoshis. The displayed balance can include funds the builder cannot spend. Read the [limitations](PAYMENTS.md#supported-payments) before testing.
+
+### Verification status
+
+An unfunded mainnet profile scanned 64 blocks. Restoring its encrypted backup offline reproduced the same Orchard-only address and wallet birthday. The restored profile rescanned the same blocks and reached the same checkpoint. Both a wrong passphrase and an altered backup were rejected.
+
+The mainnet payment replay used synthetic notes and a local server. After a lost response, an explicit retry submitted identical transaction bytes. The two submissions represented a single transaction. No real ZEC moved.
 
 ## Verify a payment offline
 
@@ -155,19 +161,21 @@ For paired workloads, a latency increase over **5%**, throughput loss over **5%*
 
 The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine.
 
-The [initial beta 9 benchmark](https://github.com/zecclient/zec-client/tree/8a7494b539f3e2b22fb571f53203890c709077d8) on a Ryzen 3 3100 produced the following Windows x64 results. These figures predate the .NET 10 migration. The [terminal update](https://github.com/zecclient/zec-client/tree/9d6faa86ad32afec30c5b99b89ae34e260513ad5) separately passed the packaged workflow in **2.09 seconds** at **117.3 MiB** peak working set with offline fixtures. The desktop launch cycle measured **653 ms** across nine pairs against the previous build. Full release qualification is pending.
+On 25 December 2026, [beta 9](https://github.com/zecclient/zec-client/tree/a8800ebcf93d59e8a281913d656bcf6e7173a2c5) passed the Windows x64 checks on a Ryzen 3 3100 with .NET 10. All eight Rust workloads passed against the original and previous qualified builds. The table reports the candidate measurements paired with the previous build. The packaged terminal completed its offline workflow in **2.12 seconds** with a peak working set of **117.3 MiB**.
 
-| Local workload | Result | Measurement |
+| Workload | Measured | Sample |
 | --- | ---: | --- |
-| Compact block replay | **44.36 ms** | Median p95 across 31 pairs, each replay covering 64 blocks |
-| Replay peak memory | **10.2 MiB** | Median worker peak across the same runs |
-| SDK proposal review | **1.55 ms** | Median p95 for 17 pairs of 151 in-memory mainnet reviews on synthetic data |
-| CLI proposal review | **38.10 ms** | Median p95 across 9 pairs of 20 fresh process launches, including input and output |
-| Lab proposal review | **1.35 ms** | Median p95 across 17 pairs of in-memory proposal checks |
-| Ironwood proof | **1.78 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
-| Proof verification | **9.04 ms** | Median warm extraction and verification in the same lab |
+| Desktop launch cycle | 641 ms | Median, 9 pairs including shutdown |
+| Replay 64 compact blocks | 42.09 ms | Median p95, 31 pairs |
+| Replay peak memory | 10.3 MiB | Median, 31 pairs |
+| SDK proposal review | 1.38 ms | Median p95, 31 pairs of 151 checks |
+| CLI proposal review | 36.64 ms | Median p95, 61 pairs of 20 fresh launches |
+| Lab proposal review | 1.39 ms | Median p95, 31 pairs |
+| Lab note scan | 2.87 ms | Median p95, 9 pairs of 151 scans |
+| Warm proof generation | 1.74 s | Median, 16 pairs with four workers |
+| Warm extraction and verification | 8.86 ms | Median, 16 pairs |
 
-Under variable load, an earlier test measured an 8.53% slowdown on byte-identical binaries. A separate CLI run fell below 25 reviews per second. The gate now waits for idle CPU time before each side of a paired test. The limits are unchanged. Warm verification measured **+0.82%** across 56 pairs against the fixed baseline, including the first inconclusive run. A second PC has yet to reproduce the results.
+A clean rebuild on the same machine reproduced the eight desktop files, ZIP archive, developer CLI and playground host byte for byte. A second machine has yet to reproduce the results. The software remains unsigned and unaudited.
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
