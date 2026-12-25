@@ -10,6 +10,7 @@ import zipfile
 import check
 import desktop
 import commands
+import playground
 
 
 def require_matching(expected, actual):
@@ -35,6 +36,14 @@ def release(destination):
     if report["commands"]["verdict"] != "pass" or desktop.sha(tested_cli) != report["commands"]["sha256"]:
         raise ValueError("untested developer executable")
     check.configure()
+    editor = report["playground"]
+    if editor["verdict"] != "pass":
+        raise ValueError("missing playground checks")
+    playground.limits(editor["metrics"])
+    if playground.fingerprint(playground.inputs()) != editor["runtime_sha256"]:
+        raise ValueError("local proof toolchain changed")
+    if {name: desktop.sha(cache / head / "playground" / name) for name in playground.APP} != editor["files"]:
+        raise ValueError("tested playground changed")
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         source=root/"source"
@@ -64,6 +73,8 @@ def release(destination):
                 raise ValueError("developer executables differ")
             commands.smoke(cli)
             commands.verify_archive(cli, root/"tested.zip", desktop.sha(root/"rebuilt.zip"))
+            if playground.compile_app(source, root/"editor", editor["runtime_sha256"]) != editor["files"]:
+                raise ValueError("playground executables differ")
         finally:
             os.chdir(check.ROOT)
         if check.clean()!=head:

@@ -183,6 +183,9 @@ def gate(report, cache, scratch):
             "--all-targets", "--", "-D", "warnings")
     checked("cargo", "test", "--locked", "--release", "--workspace", "--quiet")
     report["proofs"] = check_proofs(config)
+    import playground
+    report["playground"] = playground.gate(cache / report["revision"] / "playground")
+    print("Playground", report["playground"]["metrics"], flush=True)
     head = report["revision"]
     target = Path(output("cargo", "locate-project", "--workspace", "--message-format", "plain")).parent
     target = Path(os.environ.get("CARGO_TARGET_DIR", target / "target")).resolve()

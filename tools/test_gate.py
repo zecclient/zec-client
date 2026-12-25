@@ -9,6 +9,22 @@ BUDGET = dict(p95_ns=150, ops_s=5000, peak_bytes=15000)
 
 
 class GateTests(unittest.TestCase):
+    def test_playground_checks_every_sample(self):
+        from playground import limits
+        row = dict(verify_ms=900, ready_ms=620, cancel_ms=40, ui_peak_bytes=140000000)
+        for i in range(3):
+            for language in ("lean", "rattle"):
+                row[f"{language}_{i}_ms"] = 123
+                row[f"{language}_{i}_bytes"] = 27000000
+        limits(row)
+        for name in row:
+            with self.subTest(name=name):
+                for value in (None, 0, -1, 1 << 40):
+                    with self.assertRaises(ValueError):
+                        limits({**row, name: value})
+                with self.assertRaises(ValueError):
+                    limits({k: v for k, v in row.items() if k != name})
+
     def test_wallet_policy_uses_the_same_library(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
