@@ -1,0 +1,83 @@
+import subprocess as sp
+import sys
+import unittest
+from perf import decision, valid
+from check import audit, checked, require_pass
+
+BASE = dict(p95_ns=100, ops_s=10000, peak_bytes=10000)
+BUDGET = dict(p95_ns=150, ops_s=5000, peak_bytes=15000)
+
+
+class GateTests(unittest.TestCase):
+    def compare(self, change):
+        return decision([(BASE, {**BASE, **change})] * 9, BUDGET)
+
+    def test_exact_limit(self):
+        require_pass(self.compare(dict(p95_ns=105, ops_s=9500, peak_bytes=11000)))
+
+    def test_regressions(self):
+        for fault in [dict(p95_ns=106), dict(ops_s=9400), dict(peak_bytes=11100)]:
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                require_pass(self.compare(fault))
+
+    def test_creep(self):
+        new = dict(BASE, p95_ns=106)
+        require_pass(decision([({**BASE, "p95_ns": 103}, new)] * 9, BUDGET))
+        with self.assertRaises(ValueError):
+            require_pass(self.compare(new))
+
+    def test_missing_or_noisy(self):
+        for bad in [None, {}, {"ops_s":1}, dict(BASE, ops_s=float("nan"))]:
+            with self.assertRaises(ValueError):
+                valid(bad)
+        for bad in [None, {}, decision([(BASE,dict(BASE,p95_ns=100+i)) for i in range(9)], BUDGET)]:
+            with self.assertRaises(ValueError):
+                require_pass(bad)
+
+    def test_failed_command(self):
+        with self.assertRaises(sp.CalledProcessError):
+            checked(sys.executable, "-c", "raise SystemExit(1)")
+
+    def test_expensive_workload(self):
+        from transfer import assess
+        bounds = {"cold_sign_us":500, "peak_bytes":3000, "warm_ops_s":0.1}
+        base = {"cold_sign_us":100, "peak_bytes":1000, "warm_ops_s":1.0}
+        ok = [(base,base)] * 3
+        bad = [(base,dict(base,cold_sign_us=106))] * 3
+        require_pass(assess(ok+ok,bounds),bounds)
+        self.assertEqual(assess(ok+bad,bounds)["verdict"],"inconclusive")
+        self.assertEqual(assess(bad+bad,bounds)["verdict"],"fail")
+
+    def test_extended_runs_keep_the_same_limits(self):
+        from perf import ROUNDS
+        for n in ROUNDS:
+            with self.subTest(pairs=n):
+                failed=decision([(BASE,dict(BASE,p95_ns=106))]*n,BUDGET)
+                self.assertEqual(failed["verdict"],"fail")
+                mixed=[(BASE,dict(BASE,p95_ns=100+10*(i%2))) for i in range(n)]
+                self.assertEqual(decision(mixed,BUDGET)["verdict"],"inconclusive")
+
+    def test_release_does_not_enable_example_dependencies(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from check import build_cli
+        with patch("check.checked") as call:
+            self.assertEqual(build_cli(Path("out")),Path("out/release/zec-lab.exe"))
+        call.assert_called_once_with("cargo","build","--locked","--release",
+                                     "--workspace","--bins","--quiet")
+
+    def test_incomplete_rebuild(self):
+        from release import require_matching
+        from desktop import FILES
+        expected={k:"same" for k in FILES}
+        require_matching(expected,dict(expected))
+        for wrong in [{},dict(expected,**{"ZecClient.exe":"changed"}),{"ZecClient.exe":"same"}]:
+            with self.assertRaises(ValueError):
+                require_matching(expected,wrong)
+
+    def test_private_file(self):
+        audit(["desktop/Wallet.xaml"])
+        for name in ["wallet.xaml","cache/wallet.db", "target/temp.rs", "docs/.env", "vault/seed.txt",
+                     "core/key.pem", "wallet.dat", "private/words.md", "build/zec.exe"]:
+            with self.assertRaises(ValueError):
+                audit([name])

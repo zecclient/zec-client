@@ -1,0 +1,42 @@
+# Verify a build
+
+The desktop preview runs independently of these development checks. Build once with `python tools/build.py` to populate the two Cargo caches. Run the following commands from the repository root.
+
+## Run the Rust tests
+
+```powershell
+cargo test --locked --release --workspace
+cargo test --locked --release --manifest-path testnet/Cargo.toml
+```
+
+The wallet has a separate Cargo workspace so its network, database and backup dependencies stay out of the offline lab. The compact block fixture contains public chain data. The receive test adds an encrypted synthetic note, removes it with a simulated reorg, then replays the payment twice and checks that it is credited once.
+
+## Run the release gate
+
+Install Python's `grpcio` package, the pinned Lean toolchain through elan, Rattle and Z3. See [tool versions and benchmark methodology](../tools/README.md) for the exact revisions. These extra tools are only needed for development verification.
+
+```powershell
+python -m pip install grpcio
+python -m unittest discover -s tools
+python tools/check.py
+```
+
+The gate requires a clean Git checkout. It checks formatting and linting, runs optimized Rust tests, compares 15 payment cases with the Lean model, checks seven Rattle obligations and verifies rejection of an incorrect fee calculation. The models cover payment policy and arithmetic. They do not prove the entire wallet or establish that the software is safe for real funds.
+
+The Windows tests use temporary profiles, a loopback replay server and hidden application windows. They exercise a local outage, recovery, interrupted scan, incompatible source and chain repair without contacting a public wallet server.
+
+## Interpret the results
+
+The gate places reports and benchmark executables under `.git/zec-gate`. Keep them local. Public history starts at the beta 3 source snapshot. The first run establishes this checkout's baselines. Later branches compare against both the initial workload and the last accepted revision. A fresh clone of a later revision needs a passing desktop baseline cache from the corresponding earlier checkout on the same machine.
+
+A passing report includes the source revision, fixture digests, machine and toolchain, trial counts, and per-workload verdicts. Do not compare timings from different machines as a regression test. A failed or inconclusive result stops promotion.
+
+## Rebuild the package
+
+With a passing gate on `main`, choose an unused destination outside the repository.
+
+```powershell
+python tools/release.py ..\ZecClient-verified
+```
+
+The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares all eight package files and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.
