@@ -70,18 +70,24 @@ impl Scanner {
         if bundle.actions().len() != 2 {
             return Err(Failure::InvalidBlock);
         }
-        // Prepare each key once per session, and require exactly one note per account.
+        let actions = bundle.actions();
+        let outputs = [&actions[0], &actions[1]].map(|action| {
+            (
+                orchard::note_encryption::IronwoodDomain::for_action(action),
+                action,
+            )
+        });
+        // Batch both outputs per account. Still reject a second match for either key.
         let receive = |key: &PreparedIncomingViewingKey| {
-            let mut notes = bundle
-                .actions()
-                .iter()
-                .enumerate()
-                .filter_map(|(index, action)| {
-                    let domain = orchard::note_encryption::IronwoodDomain::for_action(action);
-                    let (note, _, _) =
-                        zcash_note_encryption::try_note_decryption(&domain, key, action)?;
-                    Some((index, note.value().inner()))
-                });
+            let mut notes = zcash_note_encryption::batch::try_note_decryption(
+                std::slice::from_ref(key),
+                &outputs,
+            )
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, result)| {
+                result.map(|((note, _, _), _)| (index, note.value().inner()))
+            });
             match (notes.next(), notes.next()) {
                 (Some((index, value)), None) if value > 0 => Ok((index, value)),
                 _ => Err(Failure::InvalidBlock),
