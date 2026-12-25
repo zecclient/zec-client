@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+
+namespace ZecClient;
+
+public partial class Terminal : Window
+{
+    readonly PublicData data;
+    static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    CancellationTokenSource? pending;
+    Snapshot? tip;
+    Market? market;
+    int currentPort, asset;
+    bool fromExternal, publicSource, closed;
+
+    internal Terminal(HttpMessageHandler? test = null)
+    {
+        data = new PublicData(test);
+        InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height;
+        UpdatePair();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        closed = true;
+        pending?.Cancel();
+        Partner.Clear();
+        Cookie.Clear();
+        data.Dispose();
+        base.OnClosed(e);
+    }
+
+    void SelectPage(object sender, RoutedEventArgs e)
+    {
+        if (Pages == null) return;
+        pending?.Cancel();
+        var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
+        for (int i=0; i<Pages.Children.Count; i++)
+            Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
+        Scroll.ScrollToHome();
+        Partner.Clear();
+        Status.Text = selected >= 3 ? "Local only. No network request." : "Manual refresh. Nothing runs in the background.";
+    }
+
+    void CancelClick(object sender, RoutedEventArgs e) => pending?.Cancel();
+
+    void PortChanged(object sender, TextChangedEventArgs e)
+    {
+        Cookie?.Clear();
+        if (SearchButton!=null && !publicSource) SearchButton.IsEnabled=false;
+    }
+
+    async Task Run(string label, string rejected, Func<CancellationToken,Task<string>> action)
+    {
+        if (pending!=null || closed) return;
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        pending = stop;
+        Pages.IsEnabled = false;
+        CancelButton.Visibility = Visibility.Visible;
+        Status.Text = label;
+        try
+        {
+            string result = await action(stop.Token);
+            if (!closed && !stop.IsCancellationRequested) Status.Text = result;
+        }
+        catch (OperationCanceledException) { Status.Text = "Request cancelled or timed out. No retry."; }
+        catch (HttpRequestException e)
+        {
+            Status.Text = e.StatusCode switch
+            {
+                System.Net.HttpStatusCode.Unauthorized => "Authentication rejected. No retry or fallback.",
+                System.Net.HttpStatusCode.TooManyRequests => "Provider rate limit reached. Try again later.",
+                System.Net.HttpStatusCode.BadRequest => "Provider declined the request. Check the size and pair.",
+                _ => "Source unavailable. Previous readings are historical. No fallback requested."
+            };
+        }
+        catch (FormatException) { Status.Text = "Check the input. Use digits and a decimal point for amounts."; }
+        catch (Exception) { Status.Text = rejected; }
+        finally
+        {
+            Pages.IsEnabled = true;
+            CancelButton.Visibility = Visibility.Collapsed;
+            pending = null;
+        }
+    }
+
+    async void NodeClick(object sender, RoutedEventArgs e) => await ReadNode(false);
+    async void PublicClick(object sender, RoutedEventArgs e) => await ReadNode(true);
+    Task ReadNode(bool remote) => Run(remote ? "Reading ZecBlock once…" : "Waiting for local RPC…",
+        "Rejected the mainnet data or checkpoint. The last accepted reading is unchanged.", async token =>
+    {
+        int port=remote ? 0 : int.Parse(Port.Text, NumberStyles.None, Inv);
+        var result=await data.ReadTip(remote, port, remote ? "" : Cookie.Password, tip, token);
+        token.ThrowIfCancellationRequested();
+        currentPort=port;
+        publicSource=remote;
+        tip=result;
+        HeightLabel.Text=result.Height.ToString("N0",Inv);
+        Supply.Text=(result.Supply/100000000m).ToString("N2",Inv);
+        Shielded.Text=(100m*result.Shielded/result.Supply).ToString("F2",Inv)+"%";
+        Source.Text=$"{result.Source}    /    {result.At:HH:mm:ss} UTC    /    {result.Branch}";
+        Bars.Children.Clear();
+        foreach (var pool in result.Pools.OrderByDescending(p=>p.Value))
+        {
+            var row=new DockPanel { Height=26 };
+            row.Children.Add(new TextBlock { Width=113, Text=Inv.TextInfo.ToTitleCase(pool.Key), FontSize=14 });
+            var value=new TextBlock { FontFamily=new FontFamily("Consolas"), Width=126, TextAlignment=TextAlignment.Right,
+                Text=(pool.Value/100000000m).ToString("N2",Inv), FontSize=14 };
+            DockPanel.SetDock(value,Dock.Right);
+            row.Children.Add(value);
+            var bar=new Grid { Height=5,Background=(Brush)FindResource("Rule") };
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(pool.Value,GridUnitType.Star) });
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(result.Supply-pool.Value,GridUnitType.Star) });
+            bar.Children.Add(new Rectangle { Fill=(Brush)FindResource(pool.Key=="transparent"?"Muted":"Gold") });
+            row.Children.Add(bar);
+            Bars.Children.Add(row);
+        }
+        SearchHeight.Text=result.Height.ToString(Inv);
+        SearchButton.Content=remote?"Ask ZecBlock":"Ask local";
+        SearchButton.IsEnabled=true;
+        BlockNote.Text="Tip hash from "+result.Source;
+        BlockResult.Text=result.Hash;
+        return "Snapshot loaded. Chain data is reported by the source, independent of your wallet.";
+    });
+
+    async void BlockClick(object sender, RoutedEventArgs e) => await ReadBlock();
+    Task ReadBlock() => Run("Reading the selected block…","Invalid height or inconsistent block.",async token =>
+    {
+        var height=long.Parse(SearchHeight.Text,NumberStyles.None,Inv);
+        if (tip==null || height>tip.Height) throw new InvalidDataException();
+        var block=await data.Block(publicSource,currentPort,publicSource ? "" : Cookie.Password,height,token);
+        token.ThrowIfCancellationRequested();
+        if (block.Height==tip.Height && block.Hash!=tip.Hash) throw new InvalidDataException();
+        BlockNote.Text=$"{tip.Source}    /    {block.Height:N0}    /    {block.Transactions} tx";
+        BlockResult.Text=$"{block.Time:dd MMM yyyy   HH:mm:ss} UTC\n{block.Hash}\n\nParent\n{block.Previous}";
+        return "Public block metadata retrieved.";
+    });
+
+    async void MarketsClick(object sender, RoutedEventArgs e) => await ReadMarket((string)((Button)sender).Tag=="day");
+    Task ReadMarket(bool daily) => Run("Loading Coinbase candles…","Market data is stale, incomplete or invalid.",async token =>
+    {
+        var m=await data.ReadMarket(daily,token);
+        token.ThrowIfCancellationRequested();
+        market=m;
+        Last.Text=m.Price.ToString("N2",Inv);
+        var change=(m.Price/m.Open-1)*100;
+        Delta.Text=change.ToString("+0.00;-0.00;0.00",Inv)+"%";
+        Delta.Foreground=change<0 ? Brushes.Salmon : Brushes.LightGreen;
+        High.Text=m.High.ToString("N2",Inv);
+        Low.Text=m.Low.ToString("N2",Inv);
+        Volume.Text=m.Volume.ToString("N0",Inv)+" ZEC   /   24H VOLUME";
+        var first=m.Candles.Min(c=>c.Close);
+        var span=m.Candles.Max(c=>c.Close)-first;
+        var points=new PointCollection();
+        for(int i=0;i<m.Candles.Length;i++)
+            points.Add(new Point(960d*i/(m.Candles.Length-1),span==0?100:190-180*(double)((m.Candles[i].Close-first)/span)));
+        Chart.Points=points;
+        FillChart.Points=new PointCollection(points) { new Point(960,200), new Point(0,200) };
+        ChartHint.Visibility=Visibility.Collapsed;
+        ChartSpan.Text=$"{(daily?"DAILY":"HOURLY")}    /    {m.Candles[0].Time:MMM dd HH:mm} - {m.Candles[^1].Time:MMM dd HH:mm} UTC    /    AS OF {m.At:HH:mm:ss}";
+        ShowValue();
+        return "Coinbase snapshot. The last candle is still open.";
+    });
+
+    void WatchChanged(object sender,TextChangedEventArgs e) => ShowValue();
+    void ShowValue()
+    {
+        if (Valuation==null) return;
+        Valuation.Text="· · ·";
+        if (market==null || Holding.Text.Length==0) return;
+        try
+        {
+            var zats=decimal.Parse(Asset.Native.Units(Holding.Text),Inv);
+            Valuation.Text=(zats*market.Price/100000000m).ToString("N2",Inv);
+        }
+        catch (Exception) { Valuation.Text="Check amount"; }
+    }
+
+    void ChooseAsset(object sender,RoutedEventArgs e)
+    {
+        var menu=new ContextMenu {PlacementTarget=AssetChoice, Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};
+        for(int i=0;i<Asset.Others.Length;i++)
+        {
+            int choice=i;
+            var item=new MenuItem { Header=Asset.Others[choice].Name, IsChecked=asset==choice };
+            item.Click+=(_,_)=>{asset=choice; UpdatePair();};
+            menu.Items.Add(item);
+        }
+        menu.IsOpen=true;
+    }
+
+    void Flip(object sender,RoutedEventArgs e)
+    {
+        fromExternal=!fromExternal;
+        UpdatePair();
+    }
+
+    void UpdatePair()
+    {
+        var other=Asset.Others[asset];
+        var from=fromExternal?other:Asset.Native;
+        var to=fromExternal?Asset.Native:other;
+        AssetChoice.Content=other.Name+"      ▾";
+        FromLabel.Text="FROM   /   "+from.Name;
+        ToLabel.Text="Receive   /   "+to.Name;
+        Exposure.Text=(fromExternal
+            ? "The source transfer is public. The example requests a shielded Zcash payout. A quote cannot prove how funds will arrive."
+            : "A Zcash deposit can expose the amount. The destination transfer is public. A shielded source cannot hide the other chain.")+
+            (other.Symbol=="ZEC"?" Bridged ZEC depends on an external bridge.":"");
+        ClearQuote();
+    }
+
+    void EditedRoute(object sender,RoutedEventArgs e) => ClearQuote();
+    void ClearQuote()
+    {
+        if(QuoteTime==null) return;
+        Output.Text=Minimum.Text="· · ·";
+        QuoteTime.Text="Signed estimates only. Nothing can be sent from this panel.";
+    }
+    async void PreviewClick(object sender,RoutedEventArgs e)=>await GetQuote(DateTimeOffset.UtcNow);
+    Task GetQuote(DateTimeOffset when)=>Run("Requesting an estimate from NEAR 1Click…",
+        "Quote rejected. Signature, route or freshness check failed. No price shown.",async token=>
+    {
+        var jwt=Partner.Password;
+        Partner.Clear();
+        ClearQuote();
+        var request=Route.Create(asset,fromExternal,Quantity.Text,when);
+        var response=await data.Preview(request,jwt,token);
+        var estimate=await request.Validate(response,when,token);
+        token.ThrowIfCancellationRequested();
+        Output.Text=estimate.Output;
+        Minimum.Text=estimate.Minimum;
+        QuoteTime.Text=$"Signature verified   /   {estimate.Time:HH:mm:ss} UTC\nRequest deadline   /   {request.Deadline:HH:mm:ss} UTC\n"+
+            (jwt.Length>0?"Partner pricing requested.":"Public pricing. Provider fees apply.");
+        return "Verified snapshot only. No rate lock or deposit. Request again for a new price.";
+    });
+
+    void CleanInspect(object sender,TextChangedEventArgs e)
+    {
+        if(Finding==null) return;
+        PublicReceiver.Text=Kind.Text=AddrNet.Text="· · ·";
+        ReceiverList.Text=Finding.Text="";
+    }
+
+    async void InspectClick(object sender,RoutedEventArgs e)=>await Inspect();
+    Task Inspect()=>Run("Inspecting locally…","Unrecognized address, unsupported receiver or invalid checksum.",async token=>
+    {
+        var info=await Inspector.Ask(new {op="inspect",address=AddressInput.Text.Trim()},token);
+        token.ThrowIfCancellationRequested();
+        AddrNet.Text=info.GetProperty("network").GetString()!.ToUpperInvariant();
+        Kind.Text=info.GetProperty("kind").GetString();
+        bool Has(string name)=>info.GetProperty(name).GetBoolean();
+        PublicReceiver.Text=Has("transparent")?"Yes":"None detected";
+        ReceiverList.Text=string.Join("   /   ",new[]{"transparent","orchard","sapling","unknown"}.Where(Has)).ToUpperInvariant();
+        Finding.Text=Has("unknown")?"Unknown receivers are present. No privacy assurance can be made.":
+            Has("transparent")?"A public output is possible. A transparent payment records the recipient and amount publicly.":
+            "Only shielded receivers were found. Confirm the selected receiver before sending. This check cannot establish ownership or privacy on other chains.";
+        return "Address checked locally. Nothing sent to an explorer.";
+    });
+
+    void ClearInvoice(object sender,TextChangedEventArgs e)
+    {
+        if(CopyRequest==null) return;
+        UriBox.Clear();
+        CopyRequest.IsEnabled=false;
+        Qr.Source=null;
+        InvoiceTitle.Text="LOCAL REQUEST";
+    }
+    async void InvoiceClick(object sender,RoutedEventArgs e)=>await BuildInvoice();
+    Task BuildInvoice()=>Run("Encoding request…","Use a shielded unified address with an Orchard receiver and a valid amount.",async token=>
+    {
+        var address=InvoiceTo.Text.Trim();
+        var zats=ulong.Parse(Asset.Native.Units(Due.Text),Inv);
+        var info=await Inspector.Ask(new {op="invoice",address,zats},token);
+        token.ThrowIfCancellationRequested();
+        var rows=info.GetProperty("matrix").EnumerateArray().Select(r=>r.GetString()!).ToArray();
+        int size=rows.Length+8;
+        var pixels=Enumerable.Repeat((byte)255,size*size).ToArray();
+        for(int y=0;y<rows.Length;y++)
+            for(int x=0;x<rows.Length;x++)
+                if(rows[y][x]=='1') pixels[(y+4)*size+4+x]=0;
+        Qr.Source=BitmapSource.Create(size,size,96,96,PixelFormats.Gray8,null,pixels,size);
+        UriBox.Text=info.GetProperty("uri").GetString()!;
+        InvoiceTitle.Text=info.GetProperty("network").GetString()!.ToUpperInvariant()+"   /   "+Due.Text+" ZEC";
+        CopyRequest.IsEnabled=true;
+        return "Check the network and amount before sharing. This app cannot confirm receipt.";
+    });
+
+    void CopyInvoice(object sender,RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(UriBox.Text); Status.Text="Payment link copied. Clipboard history may retain it."; }
+        catch(Exception) {Status.Text="Clipboard unavailable.";}
+    }
+}
