@@ -20,7 +20,9 @@
 
 > [!WARNING]
 > **Windows x64 · Desktop beta 7 · Playground beta 8 candidate · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited.
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited. The Windows apps pin .NET 9, which [Microsoft no longer supports](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core).
+>
+> **Use disposable profiles with synthetic or test funds only.** The SDK on this branch can mistake padding for a selected input during proposal review. The [beta 9 candidate](https://github.com/zecclient/zec-client/tree/candidate/beta-9#readme) includes a fix, regression tests and updated screenshots. Its proof verification benchmark exceeded the 5% regression limit, so the change remains under review.
 
 ![Testnet setup with local and one-time public sync controls](docs/testnet.png)
 
@@ -28,9 +30,9 @@ ZEC Client downloads compact blocks and checks them for payments on your machine
 
 ## Build and run
 
-Install [Git](https://git-scm.com/downloads/win), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 9 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) **9.0.305**. The SDK version is pinned in [global.json](desktop/global.json).
+Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 9 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) **9.0.305**. The SDK version is pinned in [global.json](desktop/global.json).
 
-Run these commands in PowerShell.
+Run these commands in PowerShell. The last line opens the offline lab with synthetic funds.
 
 ```powershell
 git clone https://github.com/zecclient/zec-client.git
@@ -60,7 +62,9 @@ Run `ZecClient.exe --terminal` from the build directory. The terminal opens offl
 | Privacy | Inspect the receiver types in an address | Local |
 | Payments | Generate a ZIP 321 payment request and QR code | Local |
 
-Quotes use example addresses. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+Check the network before sharing an invoice. This build labels testnet amounts in ZEC even though they use test coins (TAZ).
+
+Quotes use example addresses and can expire while displayed. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
 
 ## How a payment works
 
@@ -69,16 +73,16 @@ Quotes use example addresses. The terminal cannot submit a swap or access the wa
 3. **Sign locally.** The worker unlocks the encrypted backup, verifies account ownership, signs, proves and checks the extracted transaction.
 4. **Broadcast once.** Choose the server separately. Pending payments survive restart. Sync to reconcile the mined debit, fee and change.
 
-The current payment builder supports one or two confirmed Ironwood inputs, an Orchard-only unified recipient, positive change and a fee up to 2,000 zatoshis. Read the [limitations](PAYMENTS.md#supported-payments) before testing.
+The current payment builder supports one or two confirmed Ironwood inputs, an Orchard-only unified recipient, positive change and a fee up to 2,000 zatoshis. The displayed balance can include funds the builder cannot spend. Read the [limitations](PAYMENTS.md#supported-payments) before testing.
 
 ## Verify a payment offline
 
-1. Open the lab. Alice has **0.03** synthetic ZEC. Review a payment of **0.02** to Bob.
+1. Open the lab. If you have used it before, choose **New session**. Alice starts with **0.03** synthetic ZEC. Review a payment of **0.02** to Bob.
 2. Check the **0.00002** fee and **0.00998** change. Record the transaction ID.
 3. Select **Sign and prove locally**. The Rust engine checks the transaction against the review and saves it as pending.
 4. Restart the app. The ID must match. Simulate confirmation, rescan the notes, then roll back the block. The same payment returns to pending without a second signature.
 
-For a scriptable version, close the desktop lab and run `zec-lab.exe`. Enter `help` for the line-oriented command interface. The desktop app and CLI share the same local sessions.
+For a scriptable version, close the desktop lab and run `zec-lab.exe`. Enter `help` for the line-oriented command interface. The desktop lab and `zec-lab.exe` share the same local sessions.
 
 ## Review a payment from Rust
 
@@ -96,11 +100,13 @@ python tools/build.py --tools
 .\target\ZecTools\zec.exe example --reject --json
 ```
 
-Use `zec review --json` to read one proposal and its trusted context from standard input. The command reports payment, fee and change and omits addresses and transaction IDs. Use `zec verify` to compare a local download against an independently trusted SHA-256 digest.
+From the repository root, use `.\target\ZecTools\zec.exe review --json` to read one proposal and its trusted context from standard input. The command reports payment, fee and change and omits addresses and transaction IDs. Use `.\target\ZecTools\zec.exe verify` to compare a local download against an independently trusted SHA-256 digest.
 
 ## Try the proof playground
 
-Install the [compiler dependencies](playground/README.md) and run `python tools/playground.py --check`. Start `target\ZecPlayground\ZecPlayground.exe` to edit a Lean theorem or Rattle contract. Run test cases and inspect assumptions in a temporary Windows AppContainer. The compiler files stay outside the wallet package. Keep keys and wallet data out of drafts.
+Install the [compiler dependencies](playground/README.md) and run `python tools/playground.py --check`. Start `target\ZecPlayground\ZecPlayground.exe` to edit a Lean theorem or Rattle contract. Run test cases and inspect assumptions in a temporary Windows AppContainer. The compiler files stay outside the wallet package. Closing the editor discards both drafts. Keep keys and wallet data out of drafts.
+
+The development checks cover a Lean theorem for value conservation, the fee cap and recipient, 15 fixed cases and Rattle arithmetic checks with Z3. They run separately from the wallet. They do not prove transaction decoding, signing or consensus.
 
 ## Privacy model
 
@@ -119,7 +125,7 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 7 candidate on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The standalone playground has a separate set of [resource limits](tools/README.md).
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 8 verification run with the beta 7 desktop on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The standalone playground has a separate set of [resource limits](tools/README.md).
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
