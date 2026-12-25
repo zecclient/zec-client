@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0-beta.7 (candidate)
+## 0.1.0-beta.8 (developer tools candidate)
+
+- Add a separate Windows playground for custom Lean and Rattle models, tests and proof diagnostics.
+- Run each check in a temporary restricted profile. Invalidate results after edits, cancellation or a toolchain change.
+- Gate editor startup, repeated checks, peak memory and cancellation. Compare the editor binaries on a clean rebuild.
+- Keep the desktop, wallet, SDK and CLI at beta 7. The desktop archive contains no compiler runtime.
+
+## 0.1.0-beta.7
 
 - Build the optional offline developer CLI with `python tools/build.py --tools`.
 - Read a proposal from standard input, return a human-readable or JSON result and verify a local archive against a trusted SHA-256 digest.

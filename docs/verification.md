@@ -15,6 +15,10 @@ The wallet has a separate Cargo workspace so its network, database and backup de
 
 Run `python tools/sdk.py` after the build. A new Cargo project checks 30 outcomes across mainnet and testnet with temporary proposals. The standalone consumer compares the payment, change and fee with the wallet and checks altered or malformed inputs. The full gate includes this check and compares every result with the CLI. It measures startup through exit on repeated mainnet reviews in fresh processes.
 
+## Check the proof playground
+
+Install the [proof tools](../playground/README.md). Run `python tools/playground.py --check` in the repository root. The editor checks a temporary outside file, a loopback listener, source permissions, changed compiler files and a synthetic environment marker. The tests cover both packaged examples, deliberately invalid drafts, cancellation and stale results. Use a trusted checkout for the release gate. It also runs the repository's checked-in models directly.
+
 ## Run the release gate
 
 Install Python's `grpcio` package, the pinned Lean toolchain through elan, Rattle and Z3. See [tool versions and benchmark methodology](../tools/README.md) for the exact revisions. These extra tools are only needed for development verification.
@@ -56,6 +60,6 @@ With a passing gate on `main`, choose an unused destination outside the reposito
 python tools/release.py ..\ZecClient-verified
 ```
 
-The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The desktop archive excludes the developer executable.
+The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The release verifier also checks the local compiler digest and rebuilds the playground host from the source archive. The desktop archive excludes the CLI, editor and compiler files.
 
 The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares all eight package files and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.

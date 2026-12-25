@@ -11,6 +11,7 @@
   <a href="#verify-a-payment-offline">Payment lab</a> ·
   <a href="testnet/sdk/README.md">Rust SDK</a> ·
   <a href="testnet/cli/README.md">CLI</a> ·
+  <a href="playground/README.md">Playground</a> ·
   <a href="#privacy-model">Privacy</a> ·
   <a href="#performance">Performance</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -18,7 +19,7 @@
 </p>
 
 > [!WARNING]
-> **Windows x64 · 0.1.0-beta.7 candidate · Unreleased**
+> **Windows x64 · Desktop beta 7 · Playground beta 8 candidate · Unreleased**
 > This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited.
 
 ![Testnet setup with local and one-time public sync controls](docs/testnet.png)
@@ -97,6 +98,10 @@ python tools/build.py --tools
 
 Use `zec review --json` to read one proposal and its trusted context from standard input. The command reports payment, fee and change and omits addresses and transaction IDs. Use `zec verify` to compare a local download against an independently trusted SHA-256 digest.
 
+## Try the proof playground
+
+Install the [compiler dependencies](playground/README.md) and run `python tools/playground.py --check`. Start `target\ZecPlayground\ZecPlayground.exe` to edit a Lean theorem or Rattle contract. Run test cases and inspect assumptions in a temporary Windows AppContainer. The compiler files stay outside the wallet package. Keep keys and wallet data out of drafts.
+
 ## Privacy model
 
 | Boundary | Behavior |
@@ -114,17 +119,17 @@ See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](T
 
 Every workload has its own limits. A latency increase over **5%**, throughput loss over **5%** or peak memory increase over **10%** blocks a release. An inconclusive comparison blocks it too.
 
-The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 7 candidate on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The CLI benchmark establishes its first baseline.
+The [benchmark methodology](tools/README.md) and [absolute budgets](tools/budgets.json) cover compact blocks, payment verification, signing, proving, extraction and desktop startup. Run the [verification steps](docs/verification.md) on the intended machine. The table shows the beta 7 candidate on Windows x64 with a Ryzen 3 3100. Existing workloads use the previous tested build for comparison. The standalone playground has a separate set of [resource limits](tools/README.md).
 
 | Local workload | Result | Measurement |
 | --- | ---: | --- |
-| Compact block replay | **50.46 ms** | Median p95 across 121 pairs, each replay covering 64 blocks |
+| Compact block replay | **52.80 ms** | Median p95 across 17 pairs, each replay covering 64 blocks |
 | Replay peak memory | **10.2 MiB** | Median worker peak across the same runs |
-| SDK proposal review | **1.46 ms** | Median p95 for 9 pairs of 151 in-memory mainnet reviews on synthetic data |
-| CLI proposal review | **40.16 ms** | Median p95 across 31 pairs of 20 fresh process launches, including input and output |
-| Lab proposal review | **1.36 ms** | Median p95 across 9 pairs of in-memory proposal checks |
-| Ironwood proof | **1.74 s** | Median warm proof in the offline lab, 8 pairs with four proof workers |
-| Proof verification | **8.90 ms** | Median warm extraction and verification in the same lab |
+| SDK proposal review | **1.60 ms** | Median p95 for 17 pairs of 151 in-memory mainnet reviews on synthetic data |
+| CLI proposal review | **40.65 ms** | Median p95 across 9 pairs of 20 fresh process launches, including input and output |
+| Lab proposal review | **1.52 ms** | Median p95 across 17 pairs of in-memory proposal checks |
+| Ironwood proof | **1.94 s** | Median warm proof in the offline lab, 16 pairs with four proof workers |
+| Proof verification | **9.38 ms** | Median warm extraction and verification in the same lab |
 
 These local measurements exclude network latency, block production and confirmation time. The wallet worker starts a fresh process for each signing session, so a warm lab proof does not measure end-to-end send time.
 
@@ -140,6 +145,7 @@ These local measurements exclude network latency, block production and confirmat
 | [testnet](testnet/src) | Scan, recover, sign, submit and reconcile on both networks |
 | [desktop](desktop) | Windows interface and process boundaries |
 | [terminal](terminal/src) | Decode receivers, build ZIP 321 requests and verify signed quotes |
+| [playground](playground/README.md) | Edit, test and inspect custom proof models in a separate application |
 | [proofs](proofs) | Lean payment model and Rattle arithmetic obligations |
 
 ## Contributing
