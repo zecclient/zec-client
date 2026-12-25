@@ -1,0 +1,18 @@
+#![dialect(Rust)]
+// Pure ZEC accounting in integer zatoshis. Independently checked against
+// the source contracts by rattlec prove. No signing or chain interface.
+fn change(funds: u64, payment: u64, fee: u64) -> u64
+    requires covered { payment + fee <= funds }
+    ensures conserved { result + payment + fee == funds }
+    ensures bounded { result <= funds }
+{
+    funds - payment - fee
+}
+
+// The compiler also checks this entrypoint wrapper.
+#[entrypoint]
+fn entrypoint(input: u64) -> u64
+    ensures model { result == input }
+{
+    change(input, 0, 0)
+}
