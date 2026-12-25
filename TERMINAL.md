@@ -51,6 +51,12 @@ Open **Swap / Bridge**, expand **Track an existing 1Click deposit** and use the 
 
 Each request needs fresh consent. The panel checks the returned address, memo, Zcash route, known asset IDs and state. It labels the result as a provider report. The status endpoint is separate from the signed estimate, and a success or refund still needs confirmation in the receiving wallet. A failed or incomplete deposit is never a reason to pay again automatically. Changing the input removes the previous status. Collapsing the section or leaving the tab clears the fields.
 
+### What a shielded payout can expose
+
+An external swap can publish the Zcash receiver and gross withdrawal amount on another chain, even when the final Zcash note is shielded. Use a dedicated receiving address for swaps. Reusing the address for other payments can link them to the swap.
+
+For an existing order, compare the provider's destination transaction ID with the receiving wallet's mined activity. Check the credited amount against the signed minimum and record any difference from the provider report. The provider's reported withdrawal fee can differ from the deduction implied by the gross withdrawal and wallet credit. A mismatch calls for reconciliation before another payment. The terminal does not create orders or read the wallet.
+
 ## Release checks
 
 `python tools/check.py` uses an offline HTTP replay, the real Rust helper, a signed public fixture and hidden WPF surfaces. It checks cancellation, outage consent, conflicting or behind sources, local invoice policy, key isolation and quote rejection. The fixture contains a historical dry quote using an official test address. No live market, real account or API key is needed to reproduce the gate.

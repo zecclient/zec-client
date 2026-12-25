@@ -20,7 +20,7 @@
 
 > [!WARNING]
 > **Windows x64 · 0.1.0-beta.9 · Unreleased**
-> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. This build passed an unfunded mainnet sync and restore check. Live payments have been tested on testnet only. The software is unsigned, experimental and unaudited. Keep evaluation to disposable profiles and synthetic or test funds.
+> This development tree opens mainnet by default. Mainnet transactions spend real ZEC. The software is unsigned, experimental and unaudited. Use disposable profiles with `--testnet` or `--lab` for evaluation. See [verification status](#verification-status) for the scope of the mainnet checks.
 
 ![Mainnet setup with no profile open and no source contacted](docs/mainnet.png)
 
@@ -83,9 +83,13 @@ The current payment builder supports one or two confirmed Ironwood inputs, an Or
 
 ### Verification status
 
+The packaged wallet received a shielded mainnet payment and waited for confirmations before spending it. A single-input transfer between two profiles then mined. Both profiles recorded the same transaction ID and height. The sender's debit matched the recipient's credit plus the reviewed fee, and the change matched the signed review.
+
+Each profile was restored from its encrypted backup in an isolated directory. Rescanning reproduced the mined history and balance. The original outbox stayed in place. A backup alone cannot reconstruct pending submissions.
+
 An unfunded mainnet profile scanned 64 blocks. Restoring its encrypted backup offline reproduced the same Orchard-only address and wallet birthday. The restored profile rescanned the same blocks and reached the same checkpoint. Both a wrong passphrase and an altered backup were rejected.
 
-The mainnet payment replay used synthetic notes and a local server. After a lost response, an explicit retry submitted identical transaction bytes. The two submissions represented a single transaction. No real ZEC moved.
+The lost-response and retry checks used synthetic notes on a local server. The retry submitted identical bytes for the same transaction. The live payment was submitted once.
 
 ## Verify a payment offline
 
