@@ -1,0 +1,135 @@
+use prost::Message;
+use std::time::Duration;
+use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
+use zcash_client_backend::proto::{
+    compact_formats::CompactBlock,
+    service::{
+        BlockId, BlockRange, Empty, LightdInfo, TreeState,
+        compact_tx_streamer_client::CompactTxStreamerClient,
+    },
+};
+use zcash_protocol::consensus::{BlockHeight, BranchId, NetworkUpgrade, Parameters, TEST_NETWORK};
+
+pub const PUBLIC: &str = "testnet.lwd.zfnd.org:443";
+pub const MAX_BATCH: u32 = 256;
+const MAX_BYTES: usize = 16 << 20;
+pub type Result<T> = std::result::Result<T, &'static str>;
+
+pub struct Source {
+    client: CompactTxStreamerClient<Channel>,
+    pub tip: u32,
+    pub name: String,
+}
+
+fn id(height: u32) -> BlockId {
+    BlockId {
+        height: height.into(),
+        hash: vec![],
+    }
+}
+
+pub fn check_tip(info: &LightdInfo) -> Result<u32> {
+    let tip = u32::try_from(info.block_height).map_err(|_| "invalid tip")?;
+    let height = BlockHeight::from_u32(tip);
+    let branch = BranchId::for_height(&TEST_NETWORK, height);
+    if info.chain_name != "test"
+        || info.sapling_activation_height
+            != u64::from(u32::from(
+                TEST_NETWORK
+                    .activation_height(NetworkUpgrade::Sapling)
+                    .unwrap(),
+            ))
+        || branch != BranchId::Nu8
+        || !info
+            .consensus_branch_id
+            .eq_ignore_ascii_case(&format!("{:08x}", u32::from(branch)))
+        || tip == u32::MAX
+    {
+        return Err("unexpected network or upgrade");
+    }
+    Ok(tip)
+}
+
+impl Source {
+    pub async fn connect(port: u16, allow_once: Option<&str>) -> Result<Self> {
+        let (name, endpoint) = match allow_once {
+            None if port >= 1024 => {
+                let name = format!("127.0.0.1:{port}");
+                let endpoint = Endpoint::from_shared(format!("http://{name}"))
+                    .map_err(|_| "invalid local port")?;
+                (name, endpoint)
+            }
+            Some(PUBLIC) => (
+                PUBLIC.into(),
+                Endpoint::from_static("https://testnet.lwd.zfnd.org:443")
+                    .tls_config(ClientTlsConfig::new().with_webpki_roots())
+                    .map_err(|_| "TLS setup failed")?,
+            ),
+            _ => return Err("invalid source permission"),
+        };
+        let failure = if allow_once.is_some() {
+            "public testnet unavailable"
+        } else {
+            "local source unavailable"
+        };
+        let channel = endpoint
+            .connect_timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(10))
+            .connect()
+            .await
+            .map_err(|_| failure)?;
+        let mut client = CompactTxStreamerClient::new(channel).max_decoding_message_size(4 << 20);
+        let info = client
+            .get_lightd_info(Empty {})
+            .await
+            .map_err(|_| failure)?
+            .into_inner();
+        let tip = check_tip(&info)?;
+        Ok(Self { client, tip, name })
+    }
+    pub async fn tree(&mut self, height: u32) -> Result<TreeState> {
+        let tree = self
+            .client
+            .get_tree_state(id(height))
+            .await
+            .map_err(|_| "cannot fetch checkpoint")?
+            .into_inner();
+        if tree.height != u64::from(height) || tree.encoded_len() > 16384 {
+            return Err("unexpected checkpoint");
+        }
+        Ok(tree)
+    }
+    pub async fn range(&mut self, start: u32, end: u32) -> Result<Vec<CompactBlock>> {
+        if end < start || end - start >= MAX_BATCH || end > self.tip {
+            return Err("invalid range");
+        }
+        let mut stream = self
+            .client
+            .get_block_range(BlockRange {
+                start: Some(id(start)),
+                end: Some(id(end)),
+                pool_types: vec![],
+            })
+            .await
+            .map_err(|_| "block range unavailable")?
+            .into_inner();
+        let count = (end - start + 1) as usize;
+        let mut blocks = Vec::with_capacity(count);
+        let mut bytes = 0;
+        while let Some(block) = stream
+            .message()
+            .await
+            .map_err(|_| "block stream interrupted")?
+        {
+            bytes += block.encoded_len();
+            if blocks.len() >= count || bytes > MAX_BYTES {
+                return Err("block range too large");
+            }
+            blocks.push(block);
+        }
+        if blocks.len() != count {
+            return Err("incomplete block range");
+        }
+        Ok(blocks)
+    }
+}
