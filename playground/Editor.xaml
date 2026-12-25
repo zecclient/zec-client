@@ -1,0 +1,147 @@
+<Window x:Class="ZecPlayground.Editor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="ZEC Client  /  Proof playground"
+ Width="1210" Height="770" MinWidth="970" MinHeight="640" FontFamily="Segoe UI" FontSize="14"
+ WindowStartupLocation="CenterScreen" Background="#101113" Foreground="#F3F2EC" UseLayoutRounding="True">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Gold" Color="#FDD34D"/>
+  <SolidColorBrush x:Key="Muted" Color="#AEB2BC"/>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="11"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ScrollBar">
+      <Grid Background="#1B1D22">
+       <Track x:Name="PART_Track" IsDirectionReversed="True">
+        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+         <Border Margin="2" Background="#545965" CornerRadius="3"/>
+        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+       </Track>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Background" Value="#14161A"/>
+   <Setter Property="BorderBrush" Value="#34363C"/>
+   <Setter Property="Foreground" Value="#F3F2EC"/>
+   <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
+   <Setter Property="SelectionBrush" Value="#AD8527"/>
+   <Setter Property="FontFamily" Value="Consolas"/>
+   <Setter Property="Padding" Value="12,9"/>
+   <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+   <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="AcceptsReturn" Value="True"/>
+   <Setter Property="UndoLimit" Value="40"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#282B31"/>
+   <Setter Property="Foreground" Value="#F3F2EC"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="14,8"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Box" CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.8"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.85"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.4"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="TextBlock" x:Key="Caption">
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="FontFamily" Value="Consolas"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+  </Style>
+ </Window.Resources>
+ <Border x:Name="CanvasRoot" Background="#101113" Padding="26,21">
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/>
+   <RowDefinition Height="Auto"/>
+   <RowDefinition/>
+   <RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <DockPanel LastChildFill="False">
+   <Image Source="/Ghost.png" Width="42" Height="42"/>
+   <StackPanel Margin="13,0">
+    <TextBlock Style="{StaticResource Caption}" Foreground="{StaticResource Gold}" Text="ZEC CLIENT   /   DEVELOPER TOOLS"/>
+    <TextBlock FontSize="23" FontWeight="SemiBold" Text="Proof playground"/>
+   </StackPanel>
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+    <Button x:Name="Lean" Content="Lean 4" Click="Switch"/>
+    <Button x:Name="Rattle" Content="Rattle + Z3" Margin="6,0,0,0" Click="Switch"/>
+   </StackPanel>
+  </DockPanel>
+  <Border Grid.Row="1" Height="1" Background="#34363C" Margin="0,18,0,19"/>
+  <Grid Grid.Row="2">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MinWidth="448"/><ColumnDefinition Width="20"/><ColumnDefinition Width="2*" MinWidth="395"/></Grid.ColumnDefinitions>
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,12">
+     <Button x:Name="Example" DockPanel.Dock="Right" Content="Load example" Click="Reset"/>
+     <Button x:Name="Blank" DockPanel.Dock="Right" Content="Blank" Margin="0,0,6,0" Click="Reset"/>
+     <TextBlock Style="{StaticResource Caption}" x:Name="FileLabel"/>
+    </DockPanel>
+    <TextBox Grid.Row="1" x:Name="Source" AutomationProperties.Name="Source" Padding="15,12" AcceptsTab="True"
+        TextChanged="Edited" MaxLength="65536" FontSize="15"/>
+    <DockPanel Margin="0,12,0,0" Grid.Row="2">
+     <TextBlock Style="{StaticResource Caption}" x:Name="SymbolLabel" Width="163"/>
+     <TextBox x:Name="Symbol" AutomationProperties.Name="Declaration" AcceptsReturn="False" MaxLength="64"
+        TextChanged="Edited" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"/>
+    </DockPanel>
+    <Grid Grid.Row="3" x:Name="Rows" Margin="0,12,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock Style="{StaticResource Caption}" Text="Test cases&#10;args = result"/>
+     <TextBox Grid.Column="1" x:Name="Cases" MaxLength="4096" Height="82" TextChanged="Edited" AutomationProperties.Name="Test cases"/>
+    </Grid>
+   </Grid>
+   <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="Transparent"/>
+   <Grid Grid.Column="2">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+     <RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <UniformGrid x:Name="Actions" Rows="1" Margin="0,0,0,12">
+     <Button x:Name="Compile" Content="Build" Click="Run" Background="{StaticResource Gold}" Foreground="#101113"/>
+     <Button Content="Run tests" Margin="6,0" Click="Run" x:Name="Tests"/>
+     <Button Content="Inspect proof" Click="Run" x:Name="Proof"/>
+    </UniformGrid>
+    <Border Grid.Row="1" CornerRadius="6" Background="#1C1E22" Padding="14,12">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <TextBlock Text="Compilation"/>
+      <TextBlock Grid.Row="1" Margin="0,8" Text="Test cases"/>
+      <TextBlock Grid.Row="2" Text="Proof claims"/>
+      <TextBlock Grid.Column="1" Style="{StaticResource Caption}" HorizontalAlignment="Right" x:Name="Built"/>
+      <TextBlock Grid.Column="1" Style="{StaticResource Caption}" HorizontalAlignment="Right" Grid.Row="1" x:Name="Tested"/>
+      <TextBlock Grid.Column="1" Style="{StaticResource Caption}" HorizontalAlignment="Right" Grid.Row="2" x:Name="Proved"/>
+     </Grid>
+    </Border>
+    <DockPanel Grid.Row="2" Margin="0,12">
+     <Button x:Name="Cancel" IsEnabled="False" Content="Cancel" Click="Stop" DockPanel.Dock="Right" Padding="12,5"/>
+     <TextBlock Style="{StaticResource Caption}" Text="DIAGNOSTICS" x:Name="LogLabel"/>
+    </DockPanel>
+    <TextBox Grid.Row="3" x:Name="Log" TextWrapping="Wrap" IsReadOnly="True" AutomationProperties.Name="Diagnostics"
+       Foreground="#CDD1D8" HorizontalScrollBarVisibility="Disabled"/>
+    <TextBlock Grid.Row="4" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="13"
+       Text="Source can print arbitrary messages. Inspect assumptions and output before relying on a result. Never paste keys or wallet data."/>
+   </Grid>
+  </Grid>
+  <DockPanel Grid.Row="3" Margin="0,16,0,0">
+   <TextBlock DockPanel.Dock="Right" x:Name="Version" Style="{StaticResource Caption}"/>
+   <TextBlock x:Name="Status" Style="{StaticResource Caption}" Foreground="{StaticResource Gold}" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+ </Grid>
+ </Border>
+</Window>

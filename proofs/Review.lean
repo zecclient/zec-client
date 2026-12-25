@@ -1,4 +1,4 @@
-import Std
+import Init
 
 -- The local decoder must supply exactly two shielded outputs. Receiver 1
 -- denotes the requested address, 2 denotes wallet change and 3 is unknown.
