@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -88,12 +89,33 @@ public partial class ChainWallet
             view.Pass.Password = pass;
             await view.Send("restore", false, file);
             Check(view.opened && view.Address.Text == address && view.Progress.Value == 0, "restore");
-            await view.Send("sync");
+            // The loopback server holds the request while the dispatcher handles input.
+            var clock = Stopwatch.StartNew();
+            var scan = view.Send("sync");
+            Check(!scan.IsCompleted && view.Status.Text == "SYNCING", "scan started");
+            var click = new System.Windows.RoutedEventArgs();
+            view.ShowPage(view.ShowHistory, click);
+            Check(view.ShowHistory.IsEnabled && view.Activity.Visibility == System.Windows.Visibility.Visible &&
+                view.History.IsReadOnly && view.History.Text.Length > 0, "saved history");
+            view.ShowPage(view.ShowReceive, click);
+            Check(view.Address.Text == address && view.Address.IsReadOnly && view.CopyButton.IsEnabled, "saved address");
+            Check(!view.Picker.IsEnabled && !view.ShowSend.IsEnabled && !view.BackupButton.IsEnabled &&
+                !view.ReviewButton.IsEnabled && !view.BroadcastLocal.IsEnabled && !view.Remote.IsEnabled, "busy controls");
+            long stall = 0, last = 0;
+            while (!scan.IsCompleted)
+            {
+                await Task.Delay(20);
+                long now = clock.ElapsedMilliseconds;
+                stall = Math.Max(stall, now - last);
+                last = now;
+            }
+            await scan;
+            Check(last >= 300 && stall <= 250 && view.ShowSend.IsEnabled && view.BackupButton.IsEnabled, "responsive scan");
             Check(view.Status.Text == "AT TIP" && view.Progress.Value == 1, "sync");
             view.Profile.Text = "first";
             await view.Send("status");
             Check(view.opened && view.Status.Text == "OFFLINE" && view.Address.Text == address, "reopen");
-            File.WriteAllText("desktop-pass.txt", "verified");
+            File.WriteAllText("desktop-pass.txt", $"verified {stall}");
         }
         finally { view.Close(); }
     }

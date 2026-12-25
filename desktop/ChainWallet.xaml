@@ -84,8 +84,8 @@
       <TextBlock x:Name="ReceiverHint" Style="{StaticResource Detail}" Margin="0,7,0,12"/>
       <TextBox x:Name="Address" IsReadOnly="True" TextWrapping="Wrap" MinHeight="101" VerticalContentAlignment="Center"/>
       <StackPanel Orientation="Horizontal" Margin="0,16,0,16">
-       <Button Content="Copy address" Click="CopyAddress" Style="{StaticResource Primary}"/>
-       <Button Content="Save encrypted backup" Click="Save" Margin="10,0,0,0"/>
+       <Button x:Name="CopyButton" Content="Copy address" Click="CopyAddress" Style="{StaticResource Primary}"/>
+       <Button x:Name="BackupButton" Content="Save encrypted backup" Click="Save" Margin="10,0,0,0"/>
       </StackPanel>
       <TextBlock Style="{StaticResource Detail}" Text="Keep a separate backup and store the passphrase safely. Viewing data stays readable in this Windows profile."/>
      </StackPanel>

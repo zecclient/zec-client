@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import subprocess as sp
 import tempfile
+import time
 
 import grpc
 
@@ -17,6 +18,15 @@ def varint(n):
     return bytes([n]) if n < 128 else bytes([128 + n % 128]) + varint(n >> 7)
 
 
+def block_id(height):
+    return b"\x08" + varint(height)
+
+
+def block_range(first, last):
+    start, end = block_id(first), block_id(last)
+    return b"\x0a" + varint(len(start)) + start + b"\x12" + varint(len(end)) + end
+
+
 class Replay:
     def __init__(self, mainnet=False):
         fixture = json.loads(Path("fixtures/testnet.json").read_text())
@@ -24,7 +34,9 @@ class Replay:
         self.after = bytes.fromhex(fixture["after"])
         self.blocks = [bytes.fromhex(b) for b in fixture["blocks"]]
         self.mode = "ok"
+        self.tip = TIP
         self.calls = 0
+        self.delay = 0
         self.mainnet = mainnet
         if mainnet:
             self.before = self.before.replace(b"\x0a\x04test", b"\x0a\x04main", 1)
@@ -32,15 +44,17 @@ class Replay:
 
     def info(self, request, context):
         self.calls += 1
-        tip = TIP - 1 if self.mode == "behind" else TIP
+        if self.delay:
+            time.sleep(self.delay)
+        tip = self.tip - 1 if self.mode == "behind" else self.tip
         network = b"main" if self.mainnet != (self.mode == "wrong") else b"test"
         # LightdInfo fields 4 through 7. No addresses or identity data are needed.
         return b"\x22\x04" + network + b"\x28" + varint(419200 if self.mainnet else 280000) + b"\x32\x0842e13092\x38" + varint(tip)
 
     def tree(self, request, context):
-        if request == b"\x08" + varint(TIP - 64):
+        if request == block_id(TIP - 64):
             return self.before
-        if request != b"\x08" + varint(TIP):
+        if request != block_id(TIP):
             context.abort(grpc.StatusCode.OUT_OF_RANGE, "unexpected checkpoint")
         if self.mode in ("fork", "break"):
             old = self.blocks[-1].split(b"\x1a\x20", 1)[1][:32][::-1].hex().encode()
@@ -50,8 +64,7 @@ class Replay:
         return self.after
 
     def blocks_in_order(self, request, context):
-        start, end = [b"\x08" + varint(h) for h in (TIP - 63, TIP)]
-        if request != b"\x0a" + varint(len(start)) + start + b"\x12" + varint(len(end)) + end:
+        if request != block_range(TIP - 63, TIP):
             context.abort(grpc.StatusCode.OUT_OF_RANGE, "unexpected range")
         yield from self.blocks[:-1]
         if self.mode == "break":
@@ -64,17 +77,23 @@ class Replay:
 
 
 @contextmanager
-def serve(mainnet=False):
-    source = Replay(mainnet)
+def serve(mainnet=False, *, source=None):
+    if source is None:
+        source = Replay(mainnet)
     with ThreadPoolExecutor(max_workers=2) as pool:
         server = grpc.server(pool)
-        handler = grpc.method_handlers_generic_handler("cash.z.wallet.sdk.rpc.CompactTxStreamer", {
+        methods = {
             "GetLightdInfo": grpc.unary_unary_rpc_method_handler(source.info),
             "GetTreeState": grpc.unary_unary_rpc_method_handler(source.tree),
             "GetBlockRange": grpc.unary_stream_rpc_method_handler(source.blocks_in_order)
-        })
+        }
+        if hasattr(source, "submit"):
+            methods["SendTransaction"] = grpc.unary_unary_rpc_method_handler(source.submit)
+        handler = grpc.method_handlers_generic_handler("cash.z.wallet.sdk.rpc.CompactTxStreamer", methods)
         server.add_generic_rpc_handlers((handler,))
         source.port = server.add_insecure_port("127.0.0.1:0")
+        if not 1024 <= source.port <= 65535:
+            raise ValueError("cannot bind loopback server")
         server.start()
         try:
             yield source

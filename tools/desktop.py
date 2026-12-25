@@ -14,7 +14,8 @@ from perf import ROUNDS
 
 FILES = ("ZecClient.exe","ZecClient.dll","ZecClient.deps.json","ZecClient.runtimeconfig.json",
          "zec-lab.exe","zec-inspect.exe","zec-wallet.exe","FIRST-RUN.md")
-VERSION = "0.1.0-beta.4"
+VERSION = "0.1.0-beta.5"
+WALLET_VERSION = "0.1.0-beta.4"
 LAB_VERSION = "0.1.0-beta.3"
 
 
@@ -31,7 +32,7 @@ def build(lab, package):
     shutil.copyfile(lab,package/"zec-lab.exe")
     shutil.copyfile(lab.with_name("zec-inspect.exe"),package/"zec-inspect.exe")
     shutil.copyfile(lab.with_name("zec-wallet.exe"),package/"zec-wallet.exe")
-    if sp.check_output([package/"zec-wallet.exe","--version"],text=True).strip()!="zec-wallet "+VERSION:
+    if sp.check_output([package/"zec-wallet.exe","--version"],text=True).strip()!="zec-wallet "+WALLET_VERSION:
         raise ValueError("wrong wallet version")
     shutil.copyfile("FIRST-RUN.md",package/"FIRST-RUN.md")
     if set(p.name for p in package.iterdir()) != set(FILES):
@@ -137,10 +138,12 @@ def testnet_test(package,folder):
     import replay
     with replay.serve() as server:
         replay.test_worker(package,server)
+        server.delay = 0.4
         elapsed,peak,value=run(package,folder,"testnet-test",server.port)
-    if value!="verified" or elapsed>15000 or peak>170*1024*1024:
+    result, stall = value.split()
+    if result!="verified" or elapsed>15000 or peak>170*1024*1024 or not 0 < int(stall) <= 250:
         raise ValueError("testnet workflow failed or exceeded budget")
-    return dict(peak_bytes=peak,workflow_ms=round(elapsed,2),verdict="pass")
+    return dict(peak_bytes=peak,workflow_ms=round(elapsed,2),max_ui_stall_ms=int(stall),verdict="pass")
 
 
 def mainnet_test(package, folder):
@@ -149,10 +152,13 @@ def mainnet_test(package, folder):
     if marker != "verified" or launch > 2500 or startup_peak > 170*1024*1024:
         raise ValueError("mainnet startup exceeded budget")
     with replay.serve(mainnet=True) as server:
+        server.delay = 0.4
         elapsed, peak, marker = run(package, folder, "mainnet-test", server.port)
-    if marker != "verified" or elapsed > 15000 or peak > 170*1024*1024:
+    value, stall = marker.split()
+    if value != "verified" or elapsed > 15000 or peak > 170*1024*1024 or not 0 < int(stall) <= 250:
         raise ValueError("mainnet replay exceeded budget")
-    return dict(launch_ms=round(launch,2), peak_bytes=peak, workflow_ms=round(elapsed,2), verdict="pass")
+    return dict(launch_ms=round(launch,2), peak_bytes=peak, workflow_ms=round(elapsed,2),
+                max_ui_stall_ms=int(stall), verdict="pass")
 
 
 def pack(package,archive):

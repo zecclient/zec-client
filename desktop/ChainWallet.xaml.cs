@@ -20,7 +20,7 @@ public partial class ChainWallet : Window
     string PublicHost => main ? "lwd.zfnd.org:443" : "testnet.lwd.zfnd.org:443";
     const string Fork = "source disagrees with saved chain";
     CancellationTokenSource? running;
-    bool opened, repair;
+    bool opened, repair, syncing;
     string ActionName => !opened ? "Create" : repair ? "Repair" : "Sync";
 
     public ChainWallet(bool mainnet)
@@ -72,7 +72,9 @@ public partial class ChainWallet : Window
         UpdatePayment();
         Local.Content = ActionName + " locally";
         Remote.Content = ActionName + " via public server once";
-        Picker.IsEnabled = Account.IsEnabled = Sources.IsEnabled = running == null;
+        Picker.IsEnabled = Sources.IsEnabled = BackupButton.IsEnabled = running == null;
+        Account.IsEnabled = running == null || syncing;
+        ShowSend.IsEnabled = Compose.IsEnabled = running == null;
         Stop.Visibility = running == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -191,6 +193,8 @@ public partial class ChainWallet : Window
         }
         using var timer = new CancellationTokenSource(TimeSpan.FromSeconds(op == "review" ? 360 : 55));
         running = timer;
+        syncing = opened && (op is "sync" or "repair");
+        if (syncing) Status.Text = "SYNCING";
         Buttons();
         Notice.Text = network ? $"Contacting {(allow ? PublicHost : "127.0.0.1:" + port)} for one action…" : "Working offline…";
         try
@@ -262,6 +266,7 @@ public partial class ChainWallet : Window
         finally
         {
             HideReview();
+            syncing = false;
             running = null;
             Buttons();
         }

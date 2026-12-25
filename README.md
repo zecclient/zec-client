@@ -16,12 +16,12 @@
 </p>
 
 > [!WARNING]
-> **Windows x64 · 0.1.0-beta.4 candidate · Unreleased**
+> **Windows x64 · 0.1.0-beta.5 candidate · Unreleased**
 > This development tree opens mainnet by default. Mainnet transactions spend real ZEC. Use `--testnet` or `--lab` for evaluation. Mainnet sync and offline recovery have been exercised with an empty account. Live payments have been verified on testnet only. The software is unsigned, experimental and unaudited.
 
 ![Testnet setup with local and one-time public sync controls](docs/testnet.png)
 
-ZEC Client downloads compact blocks and checks them for payments on your machine. Bring your own local indexer or authorize the named public server for one action. If your local server goes down, the wallet pauses. It keeps the last committed checkpoint and waits for your decision.
+ZEC Client downloads compact blocks and checks them for payments on your machine. Bring your own local indexer or authorize the named public server for one action. If your local server goes down, the wallet pauses. It keeps the last committed checkpoint and waits for your decision. During a scan you can still copy the receive address and read saved activity.
 
 ## Build and run
 
