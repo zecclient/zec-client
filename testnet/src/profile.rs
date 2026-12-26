@@ -36,6 +36,25 @@ impl Drop for Request {
 }
 const IO: &str = "profile storage unavailable";
 const BACKUP: &str = "recovery.age";
+
+#[cfg(windows)]
+fn storage_root(root: &Path) -> Result<std::path::PathBuf> {
+    use std::path::{Component, Prefix};
+
+    // SQLite needs extended paths even if only the payment filename exceeds
+    // MAX_PATH. Preserve the logical directory when Windows redirects app data.
+    let path = std::path::absolute(root).map_err(|_| IO)?;
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return Err(IO);
+    };
+    let text = path.to_str().ok_or(IO)?;
+    match prefix.kind() {
+        Prefix::Disk(_) => Ok(format!(r"\\?\{text}").into()),
+        Prefix::UNC(..) => Ok(format!(r"\\?\UNC\{}", &text[2..]).into()),
+        _ => Ok(path),
+    }
+}
+
 fn valid(name: &str) -> bool {
     (1..=32).contains(&name.len())
         && name
@@ -60,7 +79,6 @@ pub async fn execute_on(
     let name = request.profile.to_ascii_lowercase();
     let port = request.port.unwrap_or(9067);
     let allow = request.allow_once.as_deref();
-    let dir = root.join(format!("profile-{name}"));
     let op = request.op.as_str();
     let new = matches!(op, "create" | "restore");
     let send = matches!(op, "broadcast" | "retry");
@@ -84,7 +102,10 @@ pub async fn execute_on(
     {
         return Err("invalid operation");
     }
+    #[cfg(windows)]
+    let root: &Path = &storage_root(root)?;
     fs::create_dir_all(root).map_err(|_| IO)?;
+    let dir = root.join(format!("profile-{name}"));
     let lock = File::options()
         .read(true)
         .write(true)
@@ -207,4 +228,17 @@ pub async fn execute_on(
         result["payment"] = json!(pending);
     }
     Ok(result)
+}
+
+#[cfg(windows)]
+#[test]
+fn storage_paths_preserve_drive_and_share_roots() {
+    for (input, expected) in [
+        (r"C:/data/./profiles", r"\\?\C:\data\profiles"),
+        (r"\\server\share\profiles", r"\\?\UNC\server\share\profiles"),
+    ] {
+        let root = storage_root(Path::new(input)).unwrap();
+        assert_eq!(root, Path::new(expected));
+        assert_eq!(storage_root(&root).unwrap(), root);
+    }
 }
