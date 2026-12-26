@@ -39,12 +39,14 @@ static class Finish
     internal static void Rise(FrameworkElement view, int delay, double distance)
     {
         if (!SystemParameters.ClientAreaAnimation || Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") == "1") return;
-        var t = new TranslateTransform();
+        var t = new TranslateTransform(0,distance);
         view.RenderTransform = t;
-        t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(distance,0,TimeSpan.FromMilliseconds(360)) {
+        var rise = new DoubleAnimation(distance,0,TimeSpan.FromMilliseconds(360)) {
             BeginTime = TimeSpan.FromMilliseconds(delay), FillBehavior = FillBehavior.Stop,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        });
+        };
+        rise.Completed += (_,_) => t.Y = 0;
+        t.BeginAnimation(TranslateTransform.YProperty, rise);
     }
 }
 
@@ -58,6 +60,10 @@ public sealed class Plate : Border
     {
         CornerRadius = new CornerRadius(30);
         Padding = new Thickness(24,20,24,20);
+        IsVisibleChanged += (_,_) => {
+            if (IsVisible && (Stamp.Length > 0 || Lines || Tone == "Pearl"))
+                Finish.Rise(this, Grid.GetColumn(this) > 0 ? 48 : 0, 10);
+        };
     }
 
     protected override void OnRender(DrawingContext dc)

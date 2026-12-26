@@ -10,8 +10,6 @@ namespace ZecClient;
 
 public partial class App : Application
 {
-    readonly Task<BitmapFrame> skyline = Task.Run(() => Image("Skyline"));
-
     static BitmapFrame Image(string name)
     {
         using var stream = typeof(App).Assembly.GetManifestResourceStream(name + ".png")
@@ -51,7 +49,6 @@ public partial class App : Application
         base.OnStartup(e);
         // WPF reads the icon's decoder on the UI thread even for a frozen frame.
         Resources.Add("GhostImage", Image("Ghost"));
-        Resources.Add("SkylineImage", await skyline);
         if (e.Args.Length == 0 || e.Args is ["--mainnet" or "--testnet" or "--lab" or "--terminal"])
         {
             string page = e.Args.Length == 0 ? "Home" : e.Args[0] switch

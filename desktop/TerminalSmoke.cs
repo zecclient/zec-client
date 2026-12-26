@@ -338,12 +338,12 @@ public partial class Terminal
             Check(app.PoolList.Items.Count==1 && replay.Seen.Count==beforeFilter, "local pool filter");
             app.PoolQuery.Clear();
             await app.RefreshTape();
-            Check(app.PoolLine.Points.Count==3 && app.PoolTrades.Text.Contains("BUY") &&
+            Check(app.TapeHint.Visibility==System.Windows.Visibility.Collapsed && app.PoolLine.Points.Count==3 && app.PoolTrades.Text.Contains("BUY") &&
                 !app.PoolTrades.Text.Contains("SELL"),"chart and matching trades");
             app.PoolMeasure.MeasureRange(0,2);
             Capture("venues");
             app.PoolList.SelectedIndex=1;
-            Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
+            Check(app.TapeHint.Visibility==System.Windows.Visibility.Visible && app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
             Page(6);
             int beforeBook = replay.Seen.Count;
             Check(!app.Checkout.IsEnabled && !app.LoadArt.IsEnabled, "empty collection");

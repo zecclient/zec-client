@@ -32,7 +32,7 @@ public partial class CheckoutWindow : UserControl
         TitleLine.Text = $"zkSNARK #{listing.Item}";
         Price.Text = FormattableString.Invariant($"{listing.Amount / 100000000m:0.########} ZEC");
         Step.Text = "01   Verify your account";
-        Guide.Text = "Sign in with Zilk Road here. Sync your receiving wallet and open Activity to read the verification memo. Your IP and visit are visible to the site and its verification provider.";
+        Guide.Text = "Find the sign-in memo in Wallet › Activity after syncing. Zilk Road and its verification service see your IP.";
         Status.Text = "Opening a private session with Zilk Road…";
         if (Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1")
             Loaded += async (_, _) => await Run(async () =>
@@ -141,7 +141,7 @@ public partial class CheckoutWindow : UserControl
         SignIn.Visibility = Wallet.Visibility = Visibility.Collapsed;
         Summary.Visibility = Account.Visibility = Visibility.Visible;
         Step.Text = "02   Review order";
-        Guide.Text = "Check the delivery address against your Zilk Road account. Opening this order reserves no funds and does not guarantee delivery.";
+        Guide.Text = "Check the delivery address. Opening an order won’t send funds or guarantee delivery.";
         Status.Text = "Confirm the account, item and price. No payment will be sent.";
         Action.Content = "Open unpaid order";
         Action.IsEnabled = true;

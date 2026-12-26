@@ -46,6 +46,7 @@ public partial class Suite
             s.UpdateLayout();
             s.WalletAction("Restore");
             s.UpdateLayout();
+            Wallet.Capture(s, "suite-restore", 1236, 812);
             Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible, "restore");
             s.WalletAction("Open");
             s.UpdateLayout();
@@ -77,7 +78,15 @@ public partial class Suite
             s.Height = 812;
             s.UpdateLayout();
             s.Go("Testnet");
+            s.UpdateLayout();
+            Wallet.Capture(s, "suite-testnet", 1236, 812);
             Check(s.test != null && s.test != s.main, "isolated wallets");
+            foreach (int tab in new[] { 0, 1, 2, 3, 4, 5 })
+            {
+                s.Go("Terminal",tab);
+                s.UpdateLayout();
+                Wallet.Capture(s,"suite-tool-" + tab,1236,812);
+            }
             s.Go("Terminal",2);
             s.Go("Terminal",4);
             var tools = s.terminal!;

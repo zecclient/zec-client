@@ -296,7 +296,7 @@ public partial class Terminal : UserControl
         FromLabel.Text="FROM   /   "+from.Name;
         ToLabel.Text="Receive   /   "+to.Name;
         Exposure.Text=!other.CanPreview?"No preview available for this network.":(fromExternal
-            ? "Your deposit may be public. A shielded payout is requested but isn’t guaranteed."
+            ? "Your deposit may be public. Zcash payouts may require a transparent address."
             : "The deposit amount and destination transfer may be public.")+
             (other.IsBridge?" Bridged ZEC depends on an external bridge.":"");
         ClearQuote();
@@ -307,7 +307,7 @@ public partial class Terminal : UserControl
     {
         if(QuoteTime==null) return;
         Output.Text=Minimum.Text="· · ·";
-        QuoteTime.Text="Signed estimates only. Nothing can be sent from this panel.";
+        QuoteTime.Text="Enter an amount and preview the rate.";
     }
     async void PreviewClick(object sender,RoutedEventArgs e)=>await GetQuote(DateTimeOffset.UtcNow);
     Task GetQuote(DateTimeOffset when)=>Run("Requesting an estimate from NEAR 1Click…",

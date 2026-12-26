@@ -47,6 +47,7 @@ public partial class Terminal
         TapePair.Text=p?.Label??"Select a pool";
         PoolKeys.Text=p==null?"":$"Pool    {p.Address}\nBase    {p.Base}\nQuote   {p.Quote}";
         PoolLine.Points=null;
+        TapeHint.Visibility=Visibility.Visible;
         PoolMeasure.Bind([]);
         PoolPrice.Text="Base token   /   USD";
         PoolTrades.Text="No trades loaded.";
@@ -67,6 +68,7 @@ public partial class Terminal
             range==0?45:87-84*(double)((v-low)/range))));
         points.Freeze();
         PoolLine.Points=points;
+        TapeHint.Visibility=Visibility.Collapsed;
         PoolMeasure.Bind(prices);
         PoolPrice.Text=prices[^1].ToString("$0.00##########",Inv)+$"   /   {prices.Length} hourly bars";
         PoolTrades.Text=tape.Trades.Length==0?"No matching trades in 24h.":string.Join("\n",tape.Trades);
