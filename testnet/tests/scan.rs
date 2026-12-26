@@ -1,5 +1,31 @@
 mod common;
 
+#[cfg(windows)]
+#[tokio::test(flavor = "current_thread")]
+async fn reopen_wallet_in_long_windows_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let stage = tmp.path().join("stage");
+    std::fs::create_dir(&stage).unwrap();
+    let (before, _, _) = common::fixture();
+    let mut ledger = Ledger::initialize(&stage, &SecretVec::new(vec![17; 32]), &before).unwrap();
+    let address = ledger.snapshot().unwrap().address;
+    drop(ledger);
+
+    // Use ordinary directory components. Only the complete path exceeds MAX_PATH.
+    let root = tmp.path().join("a".repeat(132)).join("b".repeat(132));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::rename(stage, root.join("profile-local")).unwrap();
+    for _ in 0..2 {
+        let status = zec_testnet::execute(&root, br#"{"op":"status","profile":"local"}"#)
+            .await
+            .unwrap();
+        assert_eq!(status["wallet"]["address"], address);
+        assert_eq!(status["wallet"]["total"], 0);
+        assert!(status["payment"].is_null());
+    }
+    tmp.close().unwrap();
+}
+
 #[test]
 fn failed_checkpoint_write_rolls_back_entire_scan() {
     let folder = tempfile::tempdir().unwrap();
