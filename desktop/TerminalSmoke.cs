@@ -20,6 +20,26 @@ public partial class Terminal
         internal readonly List<Uri> Seen = new();
         internal string Signed = File.ReadAllText("dry.json");
         internal bool LocalDown=true, Fork, WrongChain, Delayed;
+        internal string Ask = "0.12500001";
+        internal int Listing = 71;
+        internal bool Duplicate, Sold, Expired;
+
+        internal object CollectionResponse()
+        {
+            object Item(int id, string lineage, string? ask, int listing, bool busy = false, bool auction = false) =>
+                new { id, rank = id, listed = ask != null, listingId = listing, ask, bid = "0.12", last = "0.11",
+                    buying = busy, auction, purged = false,
+                    traits = new { Lineage = lineage, Skin = "Blue", Eyes = "Green", Head = "None", Accessory = "None" } };
+            return new {
+                at = DateTimeOffset.UtcNow.AddMinutes(Expired ? -30 : 0), supply = 7, minted = 8, purged = 1,
+                tokens = new[] {
+                    Item(42, "Noir", "1", 42), Item(10052, "Forged", Sold ? null : Ask, Listing),
+                    Item(Duplicate ? 42 : 9, "Gemini", null, 0), Item(3, "Grid", "0.05", 3, busy: true),
+                    Item(7, "Dune", "0.1", 7, auction: true), Item(11, "Noir", null, 0),
+                    Item(13, "Bare", null, 0), new { id = 4, purged = true }
+                }
+            };
+        }
         internal long Height=3711765;
         internal bool Bad;
         internal int WithKey;
@@ -45,6 +65,22 @@ public partial class Terminal
                 if (doc.RootElement.GetProperty("dry").GetBoolean()!=true || request.Method!=HttpMethod.Post ||
                     body.Contains("test.only.key") || body.Contains("private-input")) Bad=true;
                 return new HttpResponseMessage(HttpStatusCode.OK){ Content=new StringContent(Signed) };
+            }
+            if (u.AbsoluteUri is "https://zilkroad.com/api/art/42" or "https://zilkroad.com/api/art/10052")
+            {
+                if (request.Method != HttpMethod.Get || request.Content != null || request.Headers.Authorization != null ||
+                    request.Headers.Contains("X-API-Key") || request.Headers.Contains("Cookie")) Bad = true;
+                var art = new StreamContent(typeof(Terminal).Assembly.GetManifestResourceStream("Ghost.png")!);
+                art.Headers.ContentType = new("image/png");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = art };
+            }
+            if (u.AbsoluteUri == PublicData.CollectionUrl)
+            {
+                if (request.Method != HttpMethod.Get || request.Content != null || request.Headers.Authorization != null ||
+                    request.Headers.Contains("X-API-Key") || request.Headers.Contains("Cookie")) Bad = true;
+                return new HttpResponseMessage(HttpStatusCode.OK) {
+                    Content = new StringContent(JsonSerializer.Serialize(CollectionResponse()), System.Text.Encoding.UTF8, "application/json")
+                };
             }
             string hash=new(Fork?'c':'a',64);
             object obj;
@@ -292,7 +328,76 @@ public partial class Terminal
             Capture("venues");
             app.PoolList.SelectedIndex=1;
             Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="","clear stale trades");
+            Page(6);
+            int beforeBook = replay.Seen.Count;
+            Check(!app.Checkout.IsEnabled && !app.LoadArt.IsEnabled, "empty collection");
+            await app.RefreshCollection();
+            Check(app.Collectibles.Items.Count == 2 && app.ItemAsk.Text == "0.12500001" &&
+                app.CollectibleTitle.Text == "zkSNARK #10052", "fixed listing order and precision");
+            await app.gallery;
+            Check(app.Portrait.Source != null && app.visible.All(i => i.Art != null) &&
+                replay.Seen.Count == beforeBook+3 && app.artCache.Count == 2, "visible artwork only");
+            Capture("collectibles");
+            app.Collectibles.SelectedIndex = 1;
+            Check(ReferenceEquals(app.Portrait.Source, app.visible[1].Art), "selected portrait");
+            app.Collectibles.SelectedIndex = 0;
+            app.TextOnly.IsChecked = true;
+            app.ArtModeChanged(app.TextOnly, new System.Windows.RoutedEventArgs());
+            int afterArt = replay.Seen.Count;
+            Check(app.artCache.Count == 0 && app.Portrait.Source == null && app.visible.All(i => i.Art == null),
+                "text only clears artwork");
+            app.SaveCollectible(app.SaveItem, new System.Windows.RoutedEventArgs());
+            app.CollectibleSearch.Text = "noir";
+            Check(app.Collectibles.Items.Count == 1 && app.CollectibleTitle.Text == "zkSNARK #42", "trait match");
+            app.CollectibleSearch.Text = "#10052";
+            Check(app.SaveItem.Content.ToString() == "Saved" && replay.Seen.Count == afterArt, "local filter");
+            app.CollectibleSearch.Clear();
+            async Task Recheck() => await app.RefreshCollection((Collectible)app.Collectibles.SelectedItem);
+            await Recheck();
+            Check(app.TakeCheckout(DateTimeOffset.UtcNow,app.checkedAt+30000) == null, "expired handoff");
+            await Recheck();
+            var now = DateTimeOffset.UtcNow;
+            Check(app.TakeCheckout(now,app.checkedAt) is { Id: 10052, Listing: 71, Ask: 12500001 } &&
+                app.TakeCheckout(now,app.checkedAt) == null, "single in-app checkout");
+            replay.Ask = "0.13";
+            await Recheck();
+            Check(app.checkedItem == null && app.ItemAsk.Text == "0.13", "price changed");
+            replay.Listing++;
+            await Recheck();
+            Check(app.checkedItem == null, "same price, new listing");
+            await Recheck();
+            app.Collectibles.SelectedIndex = 1;
+            Check(app.checkedItem == null, "selection changed");
+            app.Collectibles.SelectedIndex = 0;
+            replay.Duplicate = true;
+            await Recheck();
+            Check(app.checkedItem == null && app.Status.Text.Contains("invalid market"), "duplicate ID");
+            replay.Duplicate = false;
+            replay.Expired = true;
+            await Recheck();
+            Check(app.checkedItem == null && app.Status.Text.Contains("invalid market"), "stale collection");
+            replay.Expired = false;
+            replay.Ask = "0.000000001";
+            await Recheck();
+            Check(app.checkedItem == null && app.Status.Text.Contains("invalid market"), "fraction of a zatoshi");
+            replay.Sold = true;
+            await Recheck();
+            Check(app.checkedItem == null && app.Collectibles.Items.Count == 1, "sold before checkout");
+            app.ChangeFilter(app.FilterButton, new System.Windows.RoutedEventArgs());
+            Check(app.NextItems.IsEnabled && !app.PrevItems.IsEnabled && app.visible.Length == 6, "bounded gallery");
+            app.ItemPage(app.NextItems, new System.Windows.RoutedEventArgs());
+            Check(app.PrevItems.IsEnabled && !app.NextItems.IsEnabled && app.visible.Length == 1
+                && app.Portrait.Source == null && !app.LoadArt.IsEnabled, "second page");
+            app.CollectibleSearch.Text = "10052";
+            Check(!app.Checkout.IsEnabled && app.Collectibles.Items.Count == 1, "unlisted is view only");
+            Check(replay.Seen.Skip(afterArt).All(u => u.AbsoluteUri == PublicData.CollectionUrl),
+                "collection fetch never includes a selection");
+            replay.Delayed = true;
+            var interruptedBook = app.RefreshCollection();
             Page(2);
+            await interruptedBook;
+            replay.Delayed = false;
+            Check(app.checkedItem == null && app.pending == null, "navigation cancels collection request");
             app.Tracking.IsExpanded=true;
             app.Deposit.Text=Replay.DepositId;
             app.DepositMemo.Text="123";

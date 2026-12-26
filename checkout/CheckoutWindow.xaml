@@ -1,0 +1,99 @@
+<Window x:Class="ZecClient.CheckoutWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+ Title="ZEC Client   /   Checkout" WindowStartupLocation="CenterScreen"
+ Background="#101113" Foreground="#F3F2EC" Width="1080" Height="770" MinWidth="790" MinHeight="550">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Gold" Color="#FFD54D"/>
+  <Style TargetType="TextBlock">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="FontSize" Value="15"/>
+   <Setter Property="Margin" Value="0,0,0,12"/>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Margin" Value="0,0,0,16"/>
+   <Setter Property="FontFamily" Value="Consolas"/>
+   <Setter Property="Foreground" Value="#F3F2EC"/>
+   <Setter Property="Background" Value="#101113"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="Padding" Value="10"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="IsReadOnly" Value="True"/>
+   <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+  </Style>
+  <Style x:Key="Key" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="FontFamily" Value="Consolas"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Foreground" Value="#B9BDC5"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="{StaticResource Gold}"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Foreground" Value="#101113"/>
+   <Setter Property="FontSize" Value="15"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="14,10"/>
+   <Setter Property="Margin" Value="0,0,0,10"/>
+   <Setter Property="Cursor" Value="Hand"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="24">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,18">
+   <Image x:Name="Logo" Width="36" Height="36" Margin="0,0,14,0"/>
+   <TextBlock Text="ZEC Client" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0"/>
+   <TextBlock Style="{StaticResource Key}" Foreground="{StaticResource Gold}" Text="CHECKOUT    /    MAINNET" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0"/>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+   <Border Background="#191B1F" CornerRadius="10" Padding="16">
+    <Grid>
+     <DockPanel x:Name="SignIn">
+      <TextBlock DockPanel.Dock="Top" Text="ZILK ROAD    /    https://zilkroad.com/account" Style="{StaticResource Key}"/>
+      <wv:WebView2 x:Name="Web" AllowExternalDrop="False"/>
+     </DockPanel>
+     <ScrollViewer x:Name="Summary" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="8">
+       <TextBlock Text="Zilk Road order" FontSize="24" FontWeight="SemiBold"/>
+       <TextBlock Text="DELIVER TO    /    ACCOUNT ADDRESS" Style="{StaticResource Key}"/>
+       <TextBox x:Name="Delivery" MaxHeight="145"/>
+       <TextBlock x:Name="Terms" Text="Opening an order shares your account address and listing with Zilk Road. The first confirmed payment can win the listing. A late payment may require a refund. Keep your order code private."/>
+       <StackPanel x:Name="Instructions" Visibility="Collapsed">
+        <TextBlock Text="ORDER CODE    /    SAVE FOR SUPPORT" Style="{StaticResource Key}"/>
+        <TextBox x:Name="Code"/>
+        <TextBlock Text="MERCHANT DEPOSIT ADDRESS" Style="{StaticResource Key}"/>
+        <TextBox x:Name="Deposit" MaxHeight="145"/>
+        <StackPanel x:Name="Orchard" Visibility="Collapsed">
+         <TextBlock Text="Same deposit, encoded with its Orchard receiver only" Style="{StaticResource Key}"/>
+         <TextBox x:Name="Receiver"/>
+        </StackPanel>
+        <TextBlock x:Name="Deadline" FontFamily="Consolas" Foreground="{StaticResource Gold}"/>
+       </StackPanel>
+       <Image x:Name="Qr" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Center"/>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </Border>
+   <Border Grid.Column="2" Background="#191B1F" CornerRadius="10" Padding="20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel>
+      <TextBlock Text="ZILK ROAD    /    FIXED PRICE" Style="{StaticResource Key}"/>
+      <TextBlock x:Name="TitleLine" FontSize="26" FontWeight="SemiBold"/>
+      <TextBlock x:Name="Price" Foreground="{StaticResource Gold}" FontSize="25" FontFamily="Consolas"/>
+      <TextBlock Text="Network fee added by your wallet" Style="{StaticResource Key}"/>
+      <Border Height="1" Background="#35373A" Margin="0,10,0,22"/>
+      <TextBlock x:Name="Step" FontWeight="SemiBold" FontSize="18"/>
+      <TextBlock x:Name="Guide"/>
+      <Button x:Name="Action" IsEnabled="False" Click="Next" Content="Check signed-in account"/>
+      <Button x:Name="External" Click="Scan" Content="Use a shielded wallet QR" Visibility="Collapsed" Background="#E8E6DC"/>
+      <Button x:Name="Refresh" Click="CheckStatus" Content="Check order status" Visibility="Collapsed" Background="#E8E6DC"/>
+      <TextBlock Text="Never enter a wallet passphrase or seed in the Zilk Road panel. Signing happens in your wallet." Style="{StaticResource Key}" Margin="0,14,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+  </Grid>
+  <TextBlock x:Name="Status" Grid.Row="2" Margin="0,16,0,0" Foreground="{StaticResource Gold}"/>
+ </Grid>
+</Window>

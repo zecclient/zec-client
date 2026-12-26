@@ -18,6 +18,8 @@ def main():
     # Fetch only versions pinned by the two lockfiles before going offline.
     for folder in ([root / "testnet"] if args.tools else [root, root / "testnet"]):
         sp.run(["cargo", "fetch", "--locked"], cwd=folder, check=True)
+    if not args.tools:
+        sp.run(["dotnet", "restore", "--locked-mode", "-p:NuGetAudit=true"], cwd="checkout", check=True)
     check.configure()
     target = root / "target"
     os.environ["CARGO_TARGET_DIR"] = str(target)
