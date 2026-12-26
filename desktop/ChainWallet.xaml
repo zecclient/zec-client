@@ -9,6 +9,7 @@
    <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="#44474B"/>
   </Style>
   <Style TargetType="TextBox" BasedOn="{StaticResource Entry}">
+   <Setter Property="IsUndoEnabled" Value="False"/>
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
   </Style>
   <Style TargetType="PasswordBox" BasedOn="{StaticResource Entry}">
@@ -28,11 +29,15 @@
     <TextBlock Text="ZEC Client" FontSize="24" FontWeight="Bold" Margin="12,0,22,0"/>
     <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Gold}" x:Name="Badge"/>
    </StackPanel>
-   <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" x:Name="Picker">
-    <TextBlock Text="PROFILE" Style="{StaticResource Label}" Margin="0,0,12,0"/>
-    <TextBox x:Name="Profile" Text="first" MaxLength="32" Width="155" ToolTip="Local profile name" Margin="0,0,8,0"/>
-    <Button Content="Open" Click="OpenProfile"/>
-    <Button Content="+ New" Click="NewProfile" Margin="8,0,0,0"/>
+   <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal" x:Name="Picker">
+     <TextBlock Text="PROFILE" Style="{StaticResource Label}" Margin="0,0,12,0"/>
+     <TextBox x:Name="Profile" Text="first" MaxLength="32" Width="140" ToolTip="Local profile name" Margin="0,0,8,0"/>
+     <Button Content="Open" Click="OpenProfile"/>
+    </StackPanel>
+    <Button x:Name="NewButton" Content="+ New" Click="NewProfile" Margin="8,0,0,0"/>
+    <Button x:Name="LockButton" Content="Lock" Click="LockProfile" Margin="8,0,0,0" Visibility="Collapsed"
+            ToolTip="Lock the wallet view (Ctrl+L). Automatic after five minutes of inactivity."/>
    </StackPanel>
    <Border Grid.Row="1" CornerRadius="10">
     <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Bottom"/></Border.Background>
@@ -70,8 +75,8 @@
       <Button x:Name="ShowHistory" Click="ShowPage" Style="{StaticResource Small}" Content="Activity"/>
      </StackPanel>
      <StackPanel x:Name="Setup">
-      <TextBlock Text="Create or recover" Style="{StaticResource Title}"/>
-      <TextBlock Style="{StaticResource Detail}" Margin="0,8,0,14" Text="Choose a new profile name above. Use a unique passphrase of at least 12 characters. There is no password reset."/>
+      <TextBlock Text="Open, create or recover" Style="{StaticResource Title}"/>
+      <TextBlock Style="{StaticResource Detail}" Margin="0,8,0,14" Text="Enter your backup passphrase and choose Open. For a new profile, use at least 12 characters. There is no password reset."/>
       <TextBlock Text="BACKUP PASSPHRASE" Style="{StaticResource Label}"/>
       <PasswordBox x:Name="Pass" MaxLength="256" Margin="0,6,0,10"/>
       <TextBlock Text="REPEAT FOR NEW WALLETS" Style="{StaticResource Label}"/>
@@ -87,7 +92,7 @@
        <Button x:Name="CopyButton" Content="Copy address" Click="CopyAddress" Style="{StaticResource Primary}"/>
        <Button x:Name="BackupButton" Content="Save encrypted backup" Click="Save" Margin="10,0,0,0"/>
       </StackPanel>
-      <TextBlock Style="{StaticResource Detail}" Text="Keep a separate backup and store the passphrase safely. Viewing data stays readable in this Windows profile."/>
+      <TextBlock Style="{StaticResource Detail}" Text="The view locks after five minutes idle. Viewing data on disk remains readable. Keep a separate encrypted backup."/>
      </StackPanel>
      <StackPanel x:Name="Compose" Visibility="Collapsed">
       <TextBlock x:Name="DestinationLabel" Style="{StaticResource Label}"/>
@@ -127,6 +132,16 @@
       <Button x:Name="BroadcastLocal" Margin="0,8,0,8" Click="SubmitLocal"/>
       <Button x:Name="BroadcastPublic" Click="SubmitPublic"/>
      </StackPanel>
+    </StackPanel>
+   </Border>
+   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="SubmitPanel" Visibility="Collapsed">
+    <StackPanel>
+     <TextBlock Style="{StaticResource Title}" Text="Confirm submission"/>
+     <TextBlock Style="{StaticResource Detail}" Text="Check the amount, recipient and transaction ID on the left." Margin="0,12"/>
+     <TextBlock x:Name="SubmitPrompt" TextWrapping="Wrap" Style="{StaticResource Mono}"/>
+     <TextBlock Style="{StaticResource Detail}" Text="The server receives the signed transaction and can see your IP and requested blocks. A confirmed payment cannot be undone." Margin="0,14"/>
+     <Button x:Name="ConfirmSubmit" Click="ConfirmSubmission" Style="{StaticResource Primary}"/>
+     <Button x:Name="DismissSubmit" Click="CancelSubmission" Content="Cancel" Margin="0,10,0,0"/>
     </StackPanel>
    </Border>
    <Border Grid.Row="3" Grid.ColumnSpan="3" x:Name="Approval" Style="{StaticResource Panel}" Visibility="Collapsed">
