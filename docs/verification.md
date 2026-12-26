@@ -65,4 +65,4 @@ python tools/release.py ..\ZecClient-verified
 
 The separate developer executable is rebuilt and compared byte for byte. It checks the ZIP against the independently rebuilt digest. The release verifier also checks the local compiler digest and rebuilds the playground host from the source archive. The desktop archive excludes the CLI, editor and compiler files. The release directory also has the current mainnet, terminal and playground screenshots from the isolated test windows.
 
-The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares all eight package files and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.
+The release check exports tracked sources to a fresh directory, rebuilds both workspaces, compares every file in the [desktop package list](../tools/desktop.py) and the archive digest, then exercises the desktop workflows. This checks reproducibility on the same Windows host. It does not establish cross-machine reproducibility or provide a code signature.

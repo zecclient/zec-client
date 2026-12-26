@@ -44,13 +44,24 @@ Open **Terminal** from the sidebar. It starts offline. Every provider sees your 
 - **Network** reads mainnet statistics from a local Zebra-compatible JSON-RPC endpoint. The optional local cookie field accepts the full username and password pair from your RPC cookie. Use it only with your trusted loopback port. **Allow once** reads ZecBlock for one update, including the previous height if needed to match the checkpoint. Each block lookup names its source. Data is reported by that source. An older or conflicting checkpoint is rejected. Restart the client to discard the in-memory checkpoint after investigating a reorg.
 - **Markets** loads ZEC/USD snapshots on demand from Coinbase Exchange. Type an amount to see its approximate value. The amount stays on your computer. Drag between closing prices to measure a move. Right-click to clear marks. New readings reset the chart.
 - **Venues** shows the ZEC perpetual on Hyperliquid and bridged ZEC pools on GeckoTerminal. Filter by pair or mint, sort the current page by liquidity or volume, then check **Pool and mint addresses** before loading the chart and trades. Each lookup is optional.
-- **Swap / Bridge** requests a signed price estimate from NEAR 1Click. Reverse the pair to change direction. The preview uses public test addresses and sends the pair and amount, never your payment address. There is no deposit, signing or execution. Never pay an example address. A quoted payout does not guarantee shielded settlement.
+- **Swap / Bridge** previews a price using public examples. Select an asset and use **Reverse** to change direction. Previews never create deposit instructions. Never send funds to an example address.
+- **Use external wallets** is available for native ZEC paired with SOL, USDC or bridged ZEC on Solana. This experimental path requires a transparent Zcash wallet and a Solana wallet. Both addresses can become publicly linked. Check the exact network and mint. Read the [1Click terms](https://docs.near-intents.org/security-compliance/terms-of-service) before you continue.
 - **Track an existing 1Click deposit** is inside Swap / Bridge. A lookup sends the deposit address and optional memo to the provider after a separate confirmation. Verify any reported settlement in the destination wallet.
 - **NFTs** loads the zkSNARKs collection on demand. Zilk Road sees your IP and visible image IDs. Choose **Text only** first to skip images. Select **Newest** to sort by listing time or **Lowest ask** to return to price order. Search by number or trait, select a fixed ask and choose **Check listing**, then **Review in ZEC Client**.
 - **Privacy** checks an address locally. A unified address may contain public and shielded receivers.
 - **Payments** creates a ZIP 321 link and QR code locally. **Request QR** on Receive fills in the wallet address for you. Use a fresh unified receiving address you control with an Orchard receiver and no public or unknown receivers. Verify ownership, network and amount independently. Anyone with the link can read those details. Clipboard history may retain them. This tool does not monitor or collect payments.
 
-No API key is required to try these features. To test partner pricing, expand **Partner pricing** in **Swap / Bridge**. Paste a NEAR **partner** key there only. It goes to 1Click for one preview. The field clears when you request the quote, switch tabs or close the window. The app does not save it to disk. Never put a key in Git, screenshots or chat. No Helius key is used.
+No API key is required to try these features. To test partner pricing, expand **Partner pricing** in **Swap / Bridge**. Paste a NEAR **partner** key there only. It goes to 1Click for one preview or deposit request. The field clears when you request the quote, switch tabs or close the window. The app does not save it to disk. Never put a key in Git, screenshots or chat. No Helius key is used.
+
+## Review an external swap
+
+1. In **Swap / Bridge**, check the direction and choose **Use external wallets**. Enter the receiving address on the destination chain and a refund address on the sending chain. Verify that you control both addresses.
+2. Review the disclosure. **Request deposit terms** sends your details to 1Click. It can create a real deposit address. The shielded wallet stays separate.
+3. Check the exact input, minimum output, addresses, fees and deadline. A missing fee is unknown. **Show deposit address** reveals the external payment instructions. Check the asset and full address again in your sending wallet.
+4. Only your external wallet sends funds. The client hides instructions five minutes before the provider deadline. Confirmation can take longer. Never send after the cutoff or reuse an old address.
+5. Record the deposit address privately. **Track deposit** fills the status form. Confirm each lookup separately. Check the destination or refund wallet before taking further action. Never pay twice because a report is delayed.
+
+Leaving the screen clears the order details. Clearing the view cannot cancel a deposit, undo a transfer or erase a copied address from clipboard history. Live funding, refund and delivery through this interface still need verification.
 
 ## Run the offline lab
 
