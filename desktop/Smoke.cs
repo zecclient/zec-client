@@ -24,7 +24,8 @@ public partial class Wallet
         var picture = new DrawingVisual();
         using (var ctx = picture.RenderOpen())
         {
-            ctx.DrawRectangle((window as System.Windows.Controls.Control)?.Background, null, new Rect(size));
+            ctx.DrawRectangle((Brush)window.FindResource("Ink"),null,new Rect(size));
+            if (window is not Window) ctx.DrawRectangle((Brush)window.FindResource("Haze"),null,new Rect(size));
             var brush = new VisualBrush(surface) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(size) };
             ctx.DrawRectangle(brush, null, new Rect(size));
         }

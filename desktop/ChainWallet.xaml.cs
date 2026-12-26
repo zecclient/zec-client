@@ -30,6 +30,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         InitializeComponent();
         Pass.PasswordChanged += (_, _) => SecretError.Visibility = Visibility.Collapsed;
         Repeat.PasswordChanged += (_, _) => SecretError.Visibility = Visibility.Collapsed;
+        SourceArt.Model = main ? "Cards" : "Test";
         Badge.Text = main ? "Real ZEC" : "Test coins";
         MinedLabel.Text = main ? "Balance · ZEC" : "MINED   /   TEST COINS";
         ReceiverTitle.Text = "Receive " + Unit;
@@ -73,7 +74,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
     void Buttons()
     {
         static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
-        WalletTitle.Text = opened ? Profile.Text : main ? "Zcash wallet" : "Testnet wallet";
+        WalletTitle.Text = opened ? Profile.Text : main ? "Wallet" : "Testnet wallet";
         WalletTitle.MaxWidth = 330;
         WalletTitle.TextTrimming = TextTrimming.CharacterEllipsis;
         Picker.Visibility = Setup.Visibility = Show(!opened);
@@ -84,6 +85,8 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         UpdatePayment();
         SourceTitle.Text = opened ? "Refresh balance" : "Connect once";
         SourceArt.Visibility = Show(!opened);
+        SyncArt.Visibility = Show(opened && pendingId == null);
+        SourceDetail.Visibility = Show(opened || useNode);
         SourceDetail.Text = useNode ? "Connect to the Zcash server running on this computer." :
             opened ? "Check for new transactions and update your balance." : "Set up the wallet with one connection. Your keys stay on this device.";
         SwitchSource.Content = useNode ? "Use public server" : "Use my node";

@@ -347,19 +347,19 @@
       <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Load Zilk Road" Click="LoadCollection"/>
       <CheckBox DockPanel.Dock="Right" x:Name="TextOnly" Content="Text only" Foreground="{StaticResource Text}" VerticalAlignment="Center"
           Margin="0,0,16,0" Click="ArtModeChanged"/>
-      <TextBlock Text="zkSNARKs   /   Collectibles" Style="{StaticResource Title}"/>
+      <TextBlock Text="zkSNARKs" FontSize="32" Style="{StaticResource Title}"/>
      </DockPanel>
      <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,15"
        Text="Zilk Road sees your IP and which images you load. Text only skips images."/>
      <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Style="{StaticResource Panel}" Padding="20,17">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.29*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <local:Plate Tone="Glass" Padding="20,17">
        <StackPanel>
         <DockPanel>
-         <TextBlock Text="MARKET    /    ZEC" Style="{StaticResource Label}"/>
+         <TextBlock Text="Gallery" FontWeight="SemiBold" FontSize="21"/>
          <TextBlock x:Name="FloorPrice" Text="FLOOR    ·" Style="{StaticResource Label}" Foreground="{StaticResource Gold}" HorizontalAlignment="Right"/>
         </DockPanel>
-        <TextBlock x:Name="CollectionStats" Style="{StaticResource Detail}" Text="No market data loaded." Margin="0,6,0,12"/>
+        <TextBlock x:Name="CollectionStats" Style="{StaticResource Detail}" Text="Asks in ZEC" Margin="0,3,0,10"/>
         <DockPanel>
          <Button x:Name="FilterButton" Content="For sale" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="10,0,0,0"
              Click="ChangeFilter" ToolTip="Cycle through for sale, all items, bids and saved items"/>
@@ -368,65 +368,72 @@
          <TextBox x:Name="CollectibleSearch" TextChanged="FindCollectible" MaxLength="48" AutomationProperties.Name="Search by item ID or trait"
              ToolTip="Find an item by number or filter by a trait"/>
         </DockPanel>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,13" x:Name="SortHint" Text="Search by number or trait. Lowest asking price first."/>
-        <Grid Margin="8,0,8,6">
-         <Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions>
-         <TextBlock Style="{StaticResource Label}" Text="ITEM"/>
-         <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="LINEAGE"/>
-         <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="RANK" HorizontalAlignment="Right"/>
-         <TextBlock Grid.Column="3" Style="{StaticResource Label}" Text="ASK" HorizontalAlignment="Right"/>
-        </Grid>
-        <Grid>
-         <ListBox x:Name="Collectibles" Height="270" Background="{StaticResource Ink}" BorderThickness="0" Padding="0"
+        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,7" x:Name="SortHint" Text="Search by number or trait. Lowest asking price first."/>
+        <Grid Height="302">
+         <ListBox x:Name="Collectibles" Background="Transparent" BorderThickness="0" Padding="0"
              SelectionChanged="SelectCollectible" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-             ScrollViewer.VerticalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
-             ScrollViewer.CanContentScroll="True" AutomationProperties.Name="zkSNARKs market results">
+             ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="zkSNARKs market results">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" Rows="2"/></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBox.ItemContainerStyle>
            <Style TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Caption}"/>
             <Setter Property="Template"><Setter.Value>
              <ControlTemplate TargetType="ListBoxItem">
-              <Border x:Name="Stripe" Padding="8,0" Background="Transparent" Height="45">
-               <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal">
-                 <Image Height="36" Width="36" Margin="0,0,7,0" Source="{Binding Art}" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-                 <TextBlock Style="{StaticResource Mono}" Text="{Binding Number}" Foreground="{StaticResource Gold}"/>
-                </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding Lineage}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Style="{StaticResource Mono}" Text="{Binding Rarity}" HorizontalAlignment="Right"/>
-                <TextBlock Grid.Column="3" Style="{StaticResource Mono}" Text="{Binding Offer}" HorizontalAlignment="Right" FontSize="14"/>
-               </Grid>
+              <Border x:Name="Stripe" Margin="4" Background="#4D07090E" CornerRadius="23" BorderBrush="{StaticResource Rim}" BorderThickness="1.4" Padding="9,6">
+               <StackPanel VerticalAlignment="Center">
+                <Grid Width="92" Height="92">
+                 <Border Background="#2C2B30" CornerRadius="15">
+                  <TextBlock Text="{Binding Lineage}" TextWrapping="Wrap" TextAlignment="Center" MaxHeight="65" FontSize="14" FontWeight="SemiBold"/>
+                 </Border>
+                 <Image Source="{Binding Art}" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="{Binding Caption}">
+                  <Image.Clip><RectangleGeometry Rect="0,0,92,92" RadiusX="15" RadiusY="15"/></Image.Clip>
+                 </Image>
+                </Grid>
+                <DockPanel Margin="0,8,0,0">
+                 <TextBlock Text="{Binding Number}" FontWeight="SemiBold" Margin="0,0,4,0" FontSize="13"/>
+                 <TextBlock Text="{Binding Offer}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" FontSize="13" Foreground="{StaticResource Gold}"/>
+                </DockPanel>
+               </StackPanel>
               </Border>
               <ControlTemplate.Triggers>
-               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Stripe" Property="Background" Value="#282A2F"/></Trigger>
-               <Trigger Property="IsSelected" Value="True"><Setter TargetName="Stripe" Property="Background" Value="#44381C"/></Trigger>
+               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Stripe" Property="Background" Value="#39393F"/></Trigger>
+               <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Stripe" Property="Background" Value="#674A3C17"/>
+                <Setter TargetName="Stripe" Property="BorderBrush" Value="{StaticResource Gold}"/>
+               </Trigger>
               </ControlTemplate.Triggers>
              </ControlTemplate>
             </Setter.Value></Setter>
            </Style>
           </ListBox.ItemContainerStyle>
          </ListBox>
-         <TextBlock Style="{StaticResource Detail}" Text="Load Zilk Road to browse listings." x:Name="NoCollectibles" HorizontalAlignment="Center"/>
+         <StackPanel VerticalAlignment="Center">
+          <local:Sculpture Model="Art" Height="210" Visibility="{Binding Visibility,ElementName=NoCollectibles}"/>
+          <TextBlock Style="{StaticResource Detail}" Text="Load Zilk Road to see the collection." x:Name="NoCollectibles" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+         </StackPanel>
         </Grid>
         <DockPanel Margin="0,10,0,0">
          <Button DockPanel.Dock="Right" x:Name="NextItems" Style="{StaticResource Small}" Click="ItemPage" Tag="1" IsEnabled="False" Content="→" AutomationProperties.Name="Next collectibles" Margin="6,0,0,0"/>
          <Button DockPanel.Dock="Right" x:Name="PrevItems" Style="{StaticResource Small}" Click="ItemPage" Tag="-1" IsEnabled="False" Content="←" AutomationProperties.Name="Previous collectibles"/>
-         <TextBlock Style="{StaticResource Detail}" x:Name="CollectionTime" Text="Offline   /   no background updates"/>
+         <TextBlock Style="{StaticResource Detail}" x:Name="CollectionTime" Text="Offline"/>
         </DockPanel>
        </StackPanel>
-      </Border>
-      <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="20,17">
+      </local:Plate>
+      <local:Plate Tone="Honey" Stamp="image" Grid.Column="2" Padding="20,17">
        <StackPanel>
         <DockPanel>
-         <Button DockPanel.Dock="Right" Style="{StaticResource Small}" x:Name="SaveItem" Click="SaveCollectible" IsEnabled="False" Content="Save"/>
+         <Button DockPanel.Dock="Right" Style="{StaticResource Small}" x:Name="SaveItem" Margin="0,0,56,0" Click="SaveCollectible" IsEnabled="False" Content="Save"/>
          <TextBlock Style="{StaticResource Title}" Text="Select an item" x:Name="CollectibleTitle"/>
         </DockPanel>
-        <Grid Margin="0,14,0,12">
-         <Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-         <Border Width="156" Height="156" Background="{StaticResource Ink}" CornerRadius="6">
+        <Grid Margin="0,29,0,15">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="164"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Border Width="164" Height="164" BorderThickness="1" BorderBrush="{StaticResource Rim}" Background="#73101215" CornerRadius="28">
           <Grid>
            <TextBlock x:Name="ArtPlaceholder" Style="{StaticResource Label}" Text="NO ART" HorizontalAlignment="Center"/>
-           <Image x:Name="Portrait" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+           <Image x:Name="Portrait" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor">
+            <Image.Clip><RectangleGeometry Rect="0,0,162,162" RadiusX="26" RadiusY="26"/></Image.Clip>
+           </Image>
           </Grid>
          </Border>
          <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
@@ -437,13 +444,21 @@
           <Button x:Name="LoadArt" Content="Reload art" HorizontalAlignment="Left" Click="LoadPortrait" Style="{StaticResource Small}" Margin="0,9,0,0" IsEnabled="False"/>
          </StackPanel>
         </Grid>
-        <TextBlock x:Name="ItemTraits" Text="Traits appear here." Style="{StaticResource Detail}" MinHeight="40"/>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,8" Text="Check delivery in your Zilk Road account after payment."/>
+        <local:Plate CornerRadius="21" Tone="Alloy" Padding="16,11">
+         <StackPanel>
+          <DockPanel>
+           <TextBlock Text="Traits" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+           <TextBlock x:Name="RankLabel" FontSize="14" Foreground="{StaticResource Ink}" HorizontalAlignment="Right"/>
+          </DockPanel>
+          <TextBlock x:Name="ItemTraits" Text="Select a piece to inspect its traits." Foreground="{StaticResource Ink}" Style="{StaticResource Detail}" Margin="0,4,0,0"/>
+         </StackPanel>
+        </local:Plate>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,14" Text="Confirm delivery in your Zilk Road account."/>
         <Button Style="{StaticResource Primary}" x:Name="Checkout" Content="Check listing" IsEnabled="False" Click="CheckoutClick"/>
         <TextBlock Style="{StaticResource Detail}" x:Name="CheckoutHelp" Margin="0,10,0,0"
-          Text="Select a listing to check its price before checkout."/>
+          Text="Choose an item in the gallery."/>
        </StackPanel>
-      </Border>
+      </local:Plate>
      </Grid>
     </StackPanel>
    </StackPanel>

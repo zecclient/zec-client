@@ -1,4 +1,4 @@
-<UserControl x:Class="ZecClient.ChainWallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<UserControl xmlns:local="clr-namespace:ZecClient" x:Class="ZecClient.ChainWallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <UserControl.Resources>
   <Style x:Key="Entry" TargetType="Control">
@@ -17,16 +17,16 @@
   </Style>
  </UserControl.Resources>
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent" x:Name="WalletScroll">
-  <Grid Margin="18,0" MaxWidth="1180" VerticalAlignment="Center">
+  <Grid Margin="5,0" MaxWidth="1180" VerticalAlignment="Center">
    <Grid.RowDefinitions>
-    <RowDefinition Height="68"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto" MinHeight="64"/>
+    <RowDefinition Height="78"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto" MinHeight="64"/>
     <RowDefinition Height="Auto" MinHeight="336"/><RowDefinition Height="14"/>
     <RowDefinition Height="Auto"/>
    </Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="1.13*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <StackPanel Orientation="Horizontal" Grid.ColumnSpan="3">
-    <TextBlock x:Name="WalletTitle" Text="Wallet" FontSize="30" FontWeight="SemiBold" Margin="5,0,18,0"/>
-    <Border Background="#10FFD34D" Padding="13,7" CornerRadius="18" VerticalAlignment="Center">
+    <TextBlock x:Name="WalletTitle" Text="Wallet" FontSize="36" FontWeight="SemiBold" Margin="5,0,18,0"/>
+    <Border Background="#20FFD34D" Padding="13,7" CornerRadius="18" VerticalAlignment="Center">
      <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Gold}" x:Name="Badge"/>
     </Border>
    </StackPanel>
@@ -40,15 +40,9 @@
     <Button x:Name="LockButton" Content="Lock wallet" Click="LockProfile" Margin="8,0,0,0" Visibility="Collapsed"
             ToolTip="Lock this wallet. It also locks after five minutes idle."/>
    </StackPanel>
-   <Border Grid.Row="1" x:Name="WalletCard" Height="166" CornerRadius="26">
-    <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Bottom"/></Border.Background>
-    <Border CornerRadius="26">
-     <Border.Background>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-       <GradientStop Color="#FFD043" Offset="0"/><GradientStop Color="#FFFED045" Offset=".55"/>
-       <GradientStop Color="#00FED045" Offset=".8"/>
-      </LinearGradientBrush>
-     </Border.Background>
+   <local:Plate Tone="Sun" Lines="True" Grid.Row="1" x:Name="WalletCard" Height="170" Padding="0">
+    <Grid>
+     <local:Sculpture Model="Coin" HorizontalAlignment="Right" Width="190" Margin="0,0,2,0"/>
      <StackPanel Margin="26,22">
       <TextBlock Style="{StaticResource Label}" x:Name="MinedLabel" Foreground="{StaticResource Ink}"/>
       <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Height="48" HorizontalAlignment="Left" MaxWidth="325" Margin="0,16,0,9">
@@ -57,27 +51,33 @@
       <TextBlock x:Name="Confirmed" Text="Unlock to see your balance" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
       <TextBlock x:Name="Latest" Margin="0,8,0,0" FontSize="13" Foreground="{StaticResource Ink}"/>
      </StackPanel>
-    </Border>
-   </Border>
-   <Border Grid.Row="1" x:Name="Checkpoint" Grid.Column="2" Style="{StaticResource Panel}">
-    <StackPanel>
+    </Grid>
+   </local:Plate>
+   <local:Plate Grid.Row="1" x:Name="Checkpoint" Grid.Column="2" Tone="Pearl">
+    <DockPanel>
+     <Grid DockPanel.Dock="Right" Width="120" Margin="8,0,0,0">
+      <local:Halo Fraction="{Binding Value,ElementName=Progress}"/>
+      <TextBlock Text="{Binding Value,ElementName=Progress,StringFormat=P0}" HorizontalAlignment="Center" FontSize="22" FontWeight="SemiBold"/>
+     </Grid>
+     <StackPanel VerticalAlignment="Center">
      <DockPanel><TextBlock Text="Wallet sync" Style="{StaticResource Label}"/><TextBlock HorizontalAlignment="Right" x:Name="Status" Text="OFFLINE" Style="{StaticResource Label}" Foreground="{StaticResource Gold}"/></DockPanel>
-     <TextBlock x:Name="Scanned" FontSize="27" FontWeight="Bold" Style="{StaticResource Mono}" Margin="0,11,0,7" Text="No blocks scanned"/>
+     <TextBlock x:Name="Scanned" TextTrimming="CharacterEllipsis" FontSize="21" FontWeight="Bold" Style="{StaticResource Mono}" Margin="0,11,0,7" Text="No blocks scanned"/>
      <ProgressBar x:Name="Progress" Height="5" Foreground="{StaticResource Gold}" Background="{StaticResource Rule}" BorderThickness="0" Maximum="1"/>
      <TextBlock x:Name="Origin" Text="Wallet birthday unavailable" Style="{StaticResource Detail}" Margin="0,15,0,4"/>
      <TextBlock x:Name="Last" Text="No source contacted" Style="{StaticResource Detail}"/>
-    </StackPanel>
-   </Border>
-   <Border Grid.Row="3" Style="{StaticResource Panel}" x:Name="Account">
-    <StackPanel>
-     <StackPanel Orientation="Horizontal" x:Name="Nav" Visibility="Collapsed" Margin="0,0,0,14">
+     </StackPanel>
+    </DockPanel>
+   </local:Plate>
+   <local:Plate Stamp="card" Padding="28,24" Grid.Row="3" x:Name="Account">
+    <StackPanel VerticalAlignment="Center">
+     <StackPanel Orientation="Horizontal" x:Name="Nav" Visibility="Collapsed" Margin="0,0,0,20">
       <Button x:Name="ShowReceive" Click="ShowPage" Style="{StaticResource Small}" Content="Receive"/>
       <Button x:Name="ShowSend" Click="ShowPage" Style="{StaticResource Small}" Content="Send" Margin="8,0"/>
       <Button x:Name="ShowHistory" Click="ShowPage" Style="{StaticResource Small}" Content="Activity"/>
      </StackPanel>
      <StackPanel x:Name="Setup">
-      <TextBlock x:Name="FormTitle" Style="{StaticResource Title}"/>
-      <TextBlock x:Name="FormHelp" Style="{StaticResource Detail}" Margin="0,8,0,20"/>
+      <TextBlock x:Name="FormTitle" FontSize="29" Style="{StaticResource Title}"/>
+      <TextBlock x:Name="FormHelp" Style="{StaticResource Detail}" Margin="0,6,55,22"/>
       <DockPanel>
        <Button Content="Show saved wallets" x:Name="SavedButton" Click="ToggleSaved" DockPanel.Dock="Right" Style="{StaticResource Small}"/>
        <TextBlock Text="Wallet name" FontWeight="SemiBold"/>
@@ -137,29 +137,26 @@
       <TextBlock x:Name="BroadcastHint" Style="{StaticResource Detail}"/>
      </StackPanel>
     </StackPanel>
-   </Border>
-   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="GuidePanel">
-    <StackPanel>
-     <Border Height="144" CornerRadius="20" Margin="0,0,0,19">
-      <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
-     </Border>
+   </local:Plate>
+   <local:Plate Tone="Pearl" Lines="True" Grid.Row="3" Grid.Column="2" x:Name="GuidePanel">
+    <StackPanel VerticalAlignment="Center">
+     <local:Sculpture Model="Shield" Height="178" Margin="0,0,0,16"/>
      <TextBlock Text="Your keys stay on this device" Style="{StaticResource Title}"/>
      <TextBlock Style="{StaticResource Detail}" x:Name="GuideText" Margin="0,9,0,20"/>
      <TextBlock Text="Works offline" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
      <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Sync when you want to check for new payments."/>
     </StackPanel>
-   </Border>
-   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="Sources">
-    <StackPanel>
-     <Border x:Name="SourceArt" CornerRadius="18" Height="119" Margin="0,0,0,18">
-      <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
-     </Border>
+   </local:Plate>
+   <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2" x:Name="Sources">
+    <StackPanel VerticalAlignment="Center">
+     <local:Sculpture x:Name="SourceArt" Model="Cards" Height="184" Margin="0,-8,0,18"/>
+     <local:Sculpture x:Name="SyncArt" Model="Network" Height="110" Margin="0,-6,0,8" Visibility="Collapsed"/>
      <DockPanel>
       <Button x:Name="SwitchSource" DockPanel.Dock="Right" Content="Use my node" Click="SwitchConnection" Style="{StaticResource Small}"/>
       <TextBlock x:Name="SourceTitle" Style="{StaticResource Title}"/>
      </DockPanel>
      <TextBlock x:Name="SourceDetail" Style="{StaticResource Detail}" Margin="0,8,0,16"/>
-     <StackPanel x:Name="PublicConnection">
+     <StackPanel x:Name="PublicConnection" Margin="0,12,0,0">
       <DockPanel>
        <TextBlock Text="Public server" FontWeight="SemiBold"/>
        <TextBlock Style="{StaticResource Detail}" x:Name="ServerName" HorizontalAlignment="Right"/>
@@ -180,8 +177,8 @@
       <Button x:Name="BroadcastPublic" Click="SubmitPublic"/>
      </StackPanel>
     </StackPanel>
-   </Border>
-   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="SubmitPanel" Visibility="Collapsed">
+   </local:Plate>
+   <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2" x:Name="SubmitPanel" Visibility="Collapsed">
     <StackPanel>
      <TextBlock Style="{StaticResource Title}" Text="Confirm submission"/>
      <TextBlock Style="{StaticResource Detail}" Text="Check the amount, recipient and transaction ID on the left." Margin="0,12"/>
@@ -190,8 +187,8 @@
      <Button x:Name="ConfirmSubmit" Click="ConfirmSubmission" Style="{StaticResource Primary}"/>
      <Button x:Name="DismissSubmit" Click="CancelSubmission" Content="Cancel" Margin="0,10,0,0"/>
     </StackPanel>
-   </Border>
-   <Border Grid.Row="3" Grid.ColumnSpan="3" x:Name="Approval" Style="{StaticResource Panel}" Visibility="Collapsed">
+   </local:Plate>
+   <local:Plate Tone="Pearl" Grid.Row="3" Grid.ColumnSpan="3" x:Name="Approval" Visibility="Collapsed">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.13*"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <StackPanel>
@@ -210,12 +207,12 @@
       <Button Content="Sign payment" x:Name="Sign" Click="SignPayment" Style="{StaticResource Primary}"/>
      </StackPanel>
     </Grid>
-   </Border>
-   <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10" BorderBrush="#38FFD34D" BorderThickness="1" CornerRadius="18" Background="#12FFD34D" Padding="16,8">
+   </local:Plate>
+   <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,9" BorderBrush="{StaticResource Rim}" BorderThickness="1" CornerRadius="24" Background="#1CFFFFFF" Padding="16,8">
    <DockPanel>
     <Ellipse Fill="{StaticResource Gold}" Width="7" Height="7" Margin="0,0,12,0"/>
     <Button x:Name="Stop" Content="Cancel" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Click="Cancel"/>
-    <TextBlock x:Name="Notice" Style="{StaticResource Detail}" Foreground="#FFF0B9" AutomationProperties.LiveSetting="Polite"/>
+    <TextBlock x:Name="Notice" Style="{StaticResource Detail}" Foreground="{StaticResource Text}" AutomationProperties.LiveSetting="Polite"/>
    </DockPanel>
    </Border>
    <DockPanel Grid.Row="5" Grid.ColumnSpan="3" Margin="0,0,0,14">

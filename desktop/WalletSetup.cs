@@ -104,7 +104,7 @@ public partial class ChainWallet
         Notice.Text = invoice != null ? $"zkSNARK #{invoice.Item}   /   {invoice.Coins} ZEC. Unlock the wallet you want to pay from." :
             mode switch
             {
-                "Create" => "Set your passphrase, then choose Create wallet.",
+                "Create" => "Your wallet keys stay on this device. Save a backup after setup.",
                 "Restore" => "You’ll need your encrypted backup file and its passphrase.",
                 _ => intent.Length > 0 ? $"Unlock a saved wallet to continue to {intent}." : "Choose a wallet and enter its passphrase."
             };
@@ -128,7 +128,7 @@ public partial class ChainWallet
         FormHelp.Text = mode switch {
             "Create" => "Give it a name you’ll recognize.",
             "Restore" => "Choose a new name. Your other wallets stay unchanged.",
-            _ => "Use the name you chose on this computer."
+            _ => "Unlock with your backup passphrase."
         };
         NameHint.Text = mode == "Open" ? "Select a saved wallet or type its name." : "1–32 letters, numbers, hyphens or underscores.";
         GuideText.Text = mode == "Restore" ? "Choose the .age file you saved from ZEC Client. Sync after restoring to see your balance." :

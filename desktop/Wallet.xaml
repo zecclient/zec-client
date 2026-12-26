@@ -1,21 +1,17 @@
-<UserControl x:Class="ZecClient.Wallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<UserControl xmlns:local="clr-namespace:ZecClient" x:Class="ZecClient.Wallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TextOptions.TextFormattingMode="Display">
  <ScrollViewer Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-  <Grid x:Name="Surface" MaxWidth="1240" Margin="32,0" VerticalAlignment="Top">
+  <Grid x:Name="Surface" MaxWidth="1190" Margin="8,0" VerticalAlignment="Center">
    <Grid.RowDefinitions>
-    <RowDefinition Height="82"/><RowDefinition Height="202"/><RowDefinition Height="18"/>
-    <RowDefinition Height="384"/><RowDefinition Height="58"/>
+    <RowDefinition Height="72"/><RowDefinition Height="192"/><RowDefinition Height="18"/>
+    <RowDefinition Height="384"/><RowDefinition Height="48"/>
    </Grid.RowDefinitions>
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="1.42*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/>
    </Grid.ColumnDefinitions>
    <Grid Grid.ColumnSpan="3">
     <StackPanel Orientation="Horizontal">
-     <Border Width="40" Height="40" CornerRadius="7">
-      <Border.Background><ImageBrush ImageSource="{StaticResource GhostImage}" RenderOptions.BitmapScalingMode="HighQuality"/></Border.Background>
-     </Border>
-     <TextBlock Text="Offline lab" FontWeight="Bold" FontSize="24" Margin="12,0"/>
-     <TextBlock Text="BETA 9" Foreground="{StaticResource Gold}" Style="{StaticResource Label}"/>
+     <TextBlock Text="Offline lab" FontWeight="SemiBold" FontSize="35" Margin="5,0"/>
     </StackPanel>
     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Orientation="Horizontal">
      <TextBlock Text="SIMULATED ZEC" Style="{StaticResource Label}" Margin="0,0,12,0"/>
@@ -23,34 +19,28 @@
      <Button Content="+   New session" x:Name="New" Margin="10,0,0,0" Click="NewSession"/>
     </StackPanel>
    </Grid>
-   <Border Grid.Row="1" CornerRadius="26">
-    <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom" AlignmentX="Right"/></Border.Background>
-    <Border CornerRadius="26">
-     <Border.Background>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-       <GradientStop Color="#FFD043" Offset="0"/><GradientStop Color="#FEFED045" Offset=".59"/>
-       <GradientStop Color="#00FED045" Offset=".76"/>
-      </LinearGradientBrush>
-     </Border.Background>
+   <local:Plate Tone="Sun" Lines="True" Grid.Row="1" Padding="0">
+    <Grid>
+     <local:Sculpture Model="Lab" HorizontalAlignment="Right" Width="231" Height="176" Margin="0,0,8,0"/>
      <StackPanel Margin="28,26,15,0">
-      <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Ink}" FontSize="15" Text="ALICE   /   AVAILABLE"/>
+      <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Ink}" FontSize="15" Text="Alice’s balance"/>
       <StackPanel Orientation="Horizontal" Margin="-2,12,0,8">
-       <TextBlock x:Name="Balance" Style="{StaticResource Mono}" FontSize="46" FontWeight="Bold" Foreground="{StaticResource Ink}" Text="0.00000000"/>
+       <TextBlock x:Name="Balance" Style="{StaticResource Mono}" FontSize="41" FontWeight="Bold" Foreground="{StaticResource Ink}" Text="0.00000000"/>
        <TextBlock Style="{StaticResource Mono}" FontSize="21" Foreground="{StaticResource Ink}" FontWeight="Bold" Text="ZEC" Margin="10,16,0,0"/>
       </StackPanel>
       <TextBlock x:Name="Reserved" Foreground="{StaticResource Ink}" Text="Loading test funds" FontWeight="SemiBold"/>
      </StackPanel>
-    </Border>
-   </Border>
-   <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Panel}">
+    </Grid>
+   </local:Plate>
+   <local:Plate Tone="Pearl" Stamp="cube" Grid.Row="1" Grid.Column="2">
     <Grid>
      <StackPanel>
       <DockPanel>
-       <TextBlock Text="SOURCE SIMULATOR" Style="{StaticResource Label}"/>
-       <Ellipse x:Name="Indicator" Fill="#92DCAB" Height="10" Width="10" HorizontalAlignment="Right"/>
+       <TextBlock Text="Connection" Style="{StaticResource Label}"/>
+       <Ellipse x:Name="Indicator" Margin="0,0,58,0" Fill="#92DCAB" Height="10" Width="10" HorizontalAlignment="Right"/>
       </DockPanel>
-      <TextBlock x:Name="SourceName" Style="{StaticResource Title}" Margin="0,8,0,4" Text="Local node"/>
-      <TextBlock x:Name="SourceInfo" Style="{StaticResource Detail}" Text="Loading the saved checkpoint"/>
+      <TextBlock x:Name="SourceName" FontSize="24" Style="{StaticResource Title}" Margin="0,8,0,4" Text="Local node"/>
+      <TextBlock x:Name="SourceInfo" Margin="0,0,6,0" Style="{StaticResource Detail}" Text="Loading the saved checkpoint"/>
      </StackPanel>
      <Grid VerticalAlignment="Bottom">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -58,13 +48,13 @@
       <Button Grid.Column="1" x:Name="Reconnect" Margin="9,0,0,0" Click="ReturnLocal" Visibility="Collapsed" Content="Restore local"/>
      </Grid>
     </Grid>
-   </Border>
-   <Border Grid.Row="3" Style="{StaticResource Panel}">
+   </local:Plate>
+   <local:Plate Tone="Glass" Stamp="shield" Grid.Row="3">
     <Grid>
      <StackPanel>
-      <TextBlock x:Name="Heading" Style="{StaticResource Title}" Text="Shielded payment"/>
+      <TextBlock x:Name="Heading" Style="{StaticResource Title}" FontSize="28" Text="Shielded payment"/>
       <StackPanel x:Name="Form">
-       <TextBlock Text="RECIPIENT" Margin="0,24,0,8" Style="{StaticResource Label}"/>
+       <TextBlock Text="Recipient" Margin="0,24,0,8" Style="{StaticResource Label}"/>
        <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyRecipient" AutomationProperties.Name="Copy Bob's regtest address" Content="Copy"/>
         <Border Width="34" Height="34" CornerRadius="17" Background="#34373D" DockPanel.Dock="Left" Margin="0,0,11,0">
@@ -74,10 +64,10 @@
         <TextBlock TextTrimming="CharacterEllipsis" x:Name="Address" Style="{StaticResource Mono}" Foreground="{StaticResource Muted}"/>
        </DockPanel>
        <DockPanel Margin="0,23,0,8">
-        <TextBlock Text="AMOUNT" Style="{StaticResource Label}"/>
+        <TextBlock Text="Amount" Style="{StaticResource Label}"/>
         <TextBlock x:Name="MaxLabel" HorizontalAlignment="Right" Style="{StaticResource Detail}" Text="Test funds only"/>
        </DockPanel>
-       <Border x:Name="InputBox" Background="#101114" BorderBrush="#454951" BorderThickness="1" CornerRadius="6" Height="56" Padding="12,0">
+       <Border x:Name="InputBox" Background="#101114" BorderBrush="#454951" BorderThickness="1" CornerRadius="21" Height="56" Padding="12,0">
         <DockPanel>
          <TextBlock DockPanel.Dock="Right" Text="ZEC" Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
          <TextBox x:Name="Amount" Text="0.02" FontFamily="Consolas" FontSize="24" Foreground="{StaticResource Text}"
@@ -111,8 +101,8 @@
       </Grid>
      </StackPanel>
     </Grid>
-   </Border>
-   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}">
+   </local:Plate>
+   <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2">
     <Grid>
      <StackPanel>
       <Grid>
@@ -133,10 +123,10 @@
        </DockPanel>
        <TextBlock x:Name="Txid" Style="{StaticResource Mono}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
-      <StackPanel x:Name="Steps" Margin="0,6,0,0">
-       <TextBlock Text="01   Review the payment" Margin="0,5" Style="{StaticResource Mono}"/>
-       <TextBlock Text="02   Sign and prove locally" Margin="0,5" Style="{StaticResource Mono}"/>
-       <TextBlock Text="03   Simulate confirmation" Margin="0,5" Style="{StaticResource Mono}"/>
+      <StackPanel x:Name="Steps" Margin="0,0,0,0" Orientation="Horizontal">
+       <local:Plate Tone="Sun" CornerRadius="18" Padding="17,8"><TextBlock Text="1   Review" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
+       <local:Plate Tone="Alloy" Margin="7,0" CornerRadius="18" Padding="17,8"><TextBlock Text="2   Sign" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
+       <local:Plate Tone="Smoke" CornerRadius="18" Padding="17,8"><TextBlock Text="3   Confirm" FontSize="14" FontWeight="SemiBold"/></local:Plate>
       </StackPanel>
       <TextBlock x:Name="Timings" Style="{StaticResource Detail}" Margin="0,10,0,0"/>
      </StackPanel>
@@ -146,10 +136,10 @@
       <Button x:Name="Reorg" Grid.Column="1" Margin="9,0,0,0" Content="Roll back block" Click="Rollback" Visibility="Collapsed"/>
      </Grid>
     </Grid>
-   </Border>
+   </local:Plate>
    <Grid Grid.Row="4" Grid.ColumnSpan="3">
     <TextBlock x:Name="Foot" Style="{StaticResource Detail}" Text="Synthetic ZEC only. Nothing leaves this computer."/>
-    <TextBlock HorizontalAlignment="Right" Style="{StaticResource Label}" Text="REGTEST    /    IRONWOOD    /    NU8"/>
+    <TextBlock HorizontalAlignment="Right" Style="{StaticResource Label}" Text="Offline"/>
    </Grid>
   </Grid>
  </ScrollViewer>

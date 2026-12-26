@@ -37,6 +37,7 @@ sealed class Collectible(int id, int? rank, string lineage, string traits, long?
     internal bool Available => Ask.HasValue && Listing.HasValue && !auction && !pending;
     internal static string Price(long? amount) => amount is long value
         ? (value / 100000000m).ToString("0.########", CultureInfo.InvariantCulture) : "·";
+    public string Caption => $"zkSNARK {Number}   /   {Lineage}   /   {Offer}" + (Available ? " ZEC" : "");
     public string Number => "#" + Id.ToString(CultureInfo.InvariantCulture);
     public string Rarity => rank?.ToString("N0", CultureInfo.InvariantCulture) ?? "·";
     public string Offer => pending ? "Pending" : auction ? "Auction" : Available ? Price(Ask) : "Off market";

@@ -166,7 +166,9 @@ public partial class Terminal
         ListingTime.Text = item?.ListedAt is DateTimeOffset stamp ? $"Listed {stamp.UtcDateTime:dd MMM yyyy HH:mm} UTC" :
             item?.Available == true ? "Listing time unavailable" : "";
         System.Windows.Automation.AutomationProperties.SetName(Portrait, item == null ? "Artwork" : $"zkSNARK {item.Number} artwork");
-        ItemTraits.Text = item?.Traits ?? "Traits appear here.";
+        RankLabel.Text = item == null ? "" : "Rank   " + item.Rarity;
+        ItemTraits.Text = item?.Traits ?? "Select a piece to inspect its traits.";
+        if (item != null) Finish.Rise(Portrait,0,10);
     }
 
     void ShowPortrait(Collectible? item)
