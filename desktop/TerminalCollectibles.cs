@@ -58,7 +58,7 @@ public partial class Terminal
             checkedItem = selected;
             checkedAt = Environment.TickCount64;
             Checkout.Content = "Review in ZEC Client";
-            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. Verify your Zilk Road account in Checkout. No automatic payment.";
+            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. You’ll sign in before placing an order.";
             return "Listing checked. Open checkout within 30 seconds. No payment has been made.";
         });
     }
@@ -68,7 +68,7 @@ public partial class Terminal
         checkedItem = null;
         Checkout.Content = "Check listing";
         Checkout.IsEnabled = Collectibles.SelectedItem is Collectible { Available: true };
-        CheckoutHelp.Text = "Check the ask, then review in ZEC Client. Zilk Road sends sign-in codes by shielded memo. Read them in your receiving wallet’s Activity tab.";
+        CheckoutHelp.Text = "Check the price first. Your sign-in memo arrives in Wallet › Activity.";
     }
 
     internal Collectible? TakeCheckout(DateTimeOffset now, long tick)

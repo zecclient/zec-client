@@ -33,7 +33,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         Badge.Text = main ? "Real ZEC" : "Test coins";
         MinedLabel.Text = main ? "Balance · ZEC" : "MINED   /   TEST COINS";
         ReceiverTitle.Text = "Receive " + Unit;
-        ReceiverHint.Text = "Shielded Orchard receiver on Zcash " + Network + ".";
+        ReceiverHint.Text = "Your shielded " + Network + " address.";
         DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
         AmountLabel.Text = "AMOUNT   /   " + Unit;
         ServerName.Text = PublicHost;
@@ -85,7 +85,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         SourceTitle.Text = opened ? "Refresh balance" : "Connect once";
         SourceArt.Visibility = Show(!opened);
         SourceDetail.Text = useNode ? "Connect to the Zcash server running on this computer." :
-            opened ? "Check for new transactions and update your balance." : "Get the starting block for your new wallet. Your keys stay on this device.";
+            opened ? "Check for new transactions and update your balance." : "Set up the wallet with one connection. Your keys stay on this device.";
         SwitchSource.Content = useNode ? "Use public server" : "Use my node";
         PublicConnection.Visibility = Show(!useNode);
         LocalConnection.Visibility = Show(useNode);
@@ -102,6 +102,13 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
     async void OpenProfile(object sender, RoutedEventArgs args) { if (ValidForm()) await Send("open"); }
     async void UseLocal(object sender, RoutedEventArgs args) { if (ValidForm()) await Send(ActionName.ToLowerInvariant()); }
     async void UsePublic(object sender, RoutedEventArgs args) { if (ValidForm()) await Send(ActionName.ToLowerInvariant(), true); }
+    void RequestQr(object sender, RoutedEventArgs e)
+    {
+        if (!opened || InReview || Window.GetWindow(this) is not Suite suite) return;
+        suite.Go("Terminal",4);
+        if (suite.LocationName == "Terminal") suite.terminal?.RequestPayment(Address.Text);
+    }
+
     void CopyAddress(object sender, RoutedEventArgs args)
     {
         try

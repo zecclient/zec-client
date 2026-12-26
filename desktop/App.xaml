@@ -18,6 +18,15 @@
   <RadialGradientBrush x:Key="Haze" Center=".34,.12" GradientOrigin=".34,.12" RadiusX=".72" RadiusY=".97">
    <GradientStop Color="#37332D"/><GradientStop Color="#212328" Offset=".46"/><GradientStop Color="#121317" Offset="1"/>
   </RadialGradientBrush>
+  <ControlTemplate x:Key="Field" TargetType="Control">
+   <Border CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" x:Name="Outline">
+    <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Outline" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Outline" Property="Opacity" Value=".67"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate>
   <Style x:Key="Bare" TargetType="Button">
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Background" Value="#00FFFFFF"/>

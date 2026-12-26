@@ -73,7 +73,7 @@ public partial class Terminal : UserControl
             Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToHome();
         Partner.Clear();
-        Status.Text = selected is 3 or 4 ? "Local only. No network request." : "Manual refresh. Nothing runs in the background.";
+        Status.Text = selected is 3 or 4 ? "Local only. No network request." : "Ready to load.";
     }
 
     void CancelClick(object sender, RoutedEventArgs e) => pending?.Cancel();
@@ -280,9 +280,9 @@ public partial class Terminal : UserControl
         AssetChoice.Content=other.Name+"      ▾";
         FromLabel.Text="FROM   /   "+from.Name;
         ToLabel.Text="Receive   /   "+to.Name;
-        Exposure.Text=!other.CanPreview?"This network has no approved example address. Preview is disabled. No request will be sent.":(fromExternal
-            ? "The source chain may expose the transfer. The example requests a shielded Zcash payout. A quote cannot prove how funds will arrive."
-            : "A Zcash deposit can expose the amount. The destination chain may expose the transfer. A shielded source cannot hide the other chain.")+
+        Exposure.Text=!other.CanPreview?"No preview available for this network.":(fromExternal
+            ? "Your deposit may be public. A shielded payout is requested but isn’t guaranteed."
+            : "The deposit amount and destination transfer may be public.")+
             (other.IsBridge?" Bridged ZEC depends on an external bridge.":"");
         ClearQuote();
     }
@@ -307,9 +307,9 @@ public partial class Terminal : UserControl
         token.ThrowIfCancellationRequested();
         Output.Text=estimate.Output;
         Minimum.Text=estimate.Minimum;
-        QuoteTime.Text=$"Signature verified   /   {estimate.Time:HH:mm:ss} UTC\nRequest deadline   /   {request.Deadline:HH:mm:ss} UTC\n"+
+        QuoteTime.Text=$"Checked {estimate.Time:HH:mm:ss} UTC   /   Expires {request.Deadline:HH:mm:ss} UTC\n"+
             (jwt.Length>0?"Partner pricing requested.":"Public pricing. Provider fees apply.");
-        return "Verified snapshot only. No rate lock or deposit. Request again for a new price.";
+        return "Preview only. Refresh for a new price.";
     });
 
     void CleanInspect(object sender,TextChangedEventArgs e)
@@ -331,9 +331,28 @@ public partial class Terminal : UserControl
         ReceiverList.Text=string.Join("   /   ",new[]{"transparent","orchard","sapling","unknown"}.Where(Has)).ToUpperInvariant();
         Finding.Text=Has("unknown")?"Unknown receivers are present. No privacy assurance can be made.":
             Has("transparent")?"A public output is possible. A transparent payment records the recipient and amount publicly.":
-            "Only shielded receivers were found. Confirm the selected receiver before sending. This check cannot establish ownership or privacy on other chains.";
+            "Shielded receivers only. Confirm the recipient before sending.";
         return "Address checked locally. Nothing sent to an explorer.";
     });
+
+    internal void RequestPayment(string receiver)
+    {
+        InvoiceTo.Text = receiver;
+        Due.Clear();
+        Due.Focus();
+        Status.Text = "Enter the amount you want to receive.";
+    }
+
+    internal void ClearWalletData()
+    {
+        pending?.Cancel();
+        foreach (var field in new[] { Holding, Quantity, AddressInput, InvoiceTo, Due })
+            field.Clear();
+        Partner.Clear();
+        Cookie.Clear();
+        Tracking.IsExpanded = false;
+        ClearTracking(this, new RoutedEventArgs());
+    }
 
     void ClearInvoice(object sender,TextChangedEventArgs e)
     {

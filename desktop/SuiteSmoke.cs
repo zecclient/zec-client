@@ -37,6 +37,13 @@ public partial class Suite
             Click(wallet.SwitchSource);
             Check(wallet.Local.IsVisible && !wallet.Remote.IsVisible, "explicit local source");
             Wallet.Capture(s, "suite-local", 1236, 812);
+            s.Width = 920;
+            s.Height = 635;
+            s.UpdateLayout();
+            Wallet.Capture(s,"suite-local-compact",920,635);
+            s.Width = 1236;
+            s.Height = 812;
+            s.UpdateLayout();
             s.WalletAction("Restore");
             s.UpdateLayout();
             Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible, "restore");
@@ -72,6 +79,12 @@ public partial class Suite
             s.Go("Testnet");
             Check(s.test != null && s.test != s.main, "isolated wallets");
             s.Go("Terminal",2);
+            s.Go("Terminal",4);
+            var tools = s.terminal!;
+            tools.RequestPayment("sample");
+            Check(tools.InvoiceTo.Text == "sample" && tools.Due.Text.Length == 0, "wallet to payment request");
+            tools.Holding.Text = "2";
+            tools.Due.Text = "1";
             s.Go("NFTs");
             Wallet.Capture(s, "suite-nfts", 1236, 812);
             s.BeginCheckout(new Collectible(42,null,"","",17,2000000,null,null,false,false));
@@ -97,6 +110,8 @@ public partial class Suite
             Check(Application.Current.Windows.Count == 1, "one window");
             s.LockAll(s, new RoutedEventArgs());
             Check(s.current == s.overview && s.checkout == null && !wallet.Unlocked, "lock all");
+            Check(tools.InvoiceTo.Text == "" && tools.Due.Text == "" && tools.Holding.Text == "" &&
+                !tools.InvoiceTo.CanUndo && !tools.Holding.CanUndo, "clear terminal on lock");
             File.WriteAllText("desktop-pass.txt","verified");
         }
         finally { s.Close(); }

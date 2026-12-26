@@ -92,7 +92,7 @@
      </StackPanel>
      <Path StrokeThickness="1" Stroke="#5CFFD34D" Data="M1 118 Q78 32 164 101 M0 125 Q81 40 164 109 M0 132 Q86 48 164 117 M0 139 Q91 56 164 125 M0 146 Q94 64 164 133"/>
      <Button Style="{StaticResource Bright}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Content="Send    ↗" Tag="Send" Click="WalletClick"/>
-     <Button Style="{StaticResource Disc}" Content="↙" VerticalAlignment="Bottom" HorizontalAlignment="Right" ToolTip="Receive ZEC" Tag="Receive" Click="WalletClick"/>
+     <Button Style="{StaticResource Disc}" Content="↙" AutomationProperties.Name="Receive ZEC" VerticalAlignment="Bottom" HorizontalAlignment="Right" ToolTip="Receive ZEC" Tag="Receive" Click="WalletClick"/>
     </Grid>
    </Border>
    <Border Canvas.Left="236" Canvas.Top="501" Width="247" Height="214" Style="{StaticResource Glass}" CornerRadius="27">
@@ -108,15 +108,15 @@
    </Border>
    <Border Canvas.Left="495" Canvas.Top="501" Width="172" Height="102" Style="{StaticResource Glass}" CornerRadius="26">
     <Grid Margin="16,13">
-     <TextBlock Text="Receiver" VerticalAlignment="Top" Style="{StaticResource Dim}"/>
-     <TextBlock Text="Orchard" FontSize="18" VerticalAlignment="Bottom" FontWeight="SemiBold"/>
+     <TextBlock Text="Receive" VerticalAlignment="Top" Style="{StaticResource Dim}"/>
+     <TextBlock Text="Shielded" FontSize="18" VerticalAlignment="Bottom" FontWeight="SemiBold"/>
      <Path Data="M12 1 L22 5 V12 Q22 20 12 24 Q2 20 2 12 V5 Z M7 12 L11 16 17 9" Stroke="#FFD34D" StrokeThickness="2" Stretch="Uniform" Height="22" Width="22" VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
     </Grid>
    </Border>
    <Border Canvas.Left="495" Canvas.Top="613" Width="172" Height="102" Style="{StaticResource Glass}" CornerRadius="26">
     <Grid Margin="16,13">
      <TextBlock Text="Backup" FontSize="17" VerticalAlignment="Top" FontWeight="SemiBold"/>
-     <TextBlock Text="Local .age" Style="{StaticResource Dim}" FontSize="13" VerticalAlignment="Bottom"/>
+     <TextBlock Text="Encrypted" Style="{StaticResource Dim}" FontSize="13" VerticalAlignment="Bottom"/>
      <Button Style="{StaticResource Disc}" Content="↗" Tag="Receive" ToolTip="Open the receive page to save a backup" Click="WalletClick" VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
     </Grid>
    </Border>

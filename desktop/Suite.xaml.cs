@@ -199,6 +199,7 @@ public partial class Suite : Window
         main?.LockView();
         test?.LockView();
         terminal?.LeaveTool();
+        terminal?.ClearWalletData();
         overview?.Conceal();
         EndCheckout();
         Go("Home");

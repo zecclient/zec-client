@@ -2,12 +2,15 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <UserControl.Resources>
   <Style TargetType="TextBox">
+   <Setter Property="Template" Value="{StaticResource Field}"/>
+   <Setter Property="IsUndoEnabled" Value="False"/>
    <Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="16"/>
    <Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="#111216"/>
    <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="#44474B"/>
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
   </Style>
   <Style TargetType="PasswordBox">
+   <Setter Property="Template" Value="{StaticResource Field}"/>
    <Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="#111216"/>
    <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="#44474B"/>
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/><Setter Property="FontSize" Value="16"/>
@@ -51,7 +54,7 @@
    <StackPanel x:Name="Pages">
     <StackPanel>
      <TextBlock Text="Zcash network" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Read a local mainnet node or allow one public lookup. The terminal works without opening a wallet."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Choose where to check the network."/>
      <Grid Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}">
@@ -63,7 +66,7 @@
         </Grid>
         <Border Height="1" Background="{StaticResource Rule}" Margin="0,2,0,16"/>
         <DockPanel><Button DockPanel.Dock="Right" Content="Allow once" Style="{StaticResource Small}" Click="PublicClick"/><TextBlock Style="{StaticResource Label}" Text="PUBLIC    /    API.ZECBLOCK.COM"/></DockPanel>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Sends your IP and, on refresh, the last checkpoint height. No automatic fallback."/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Shares your IP and the last block height on refresh."/>
        </StackPanel>
       </Border>
       <Border Grid.Column="2" Style="{StaticResource Panel}">
@@ -79,14 +82,14 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}">
        <StackPanel><TextBlock Style="{StaticResource Label}" Text="VALUE POOLS    /    ZEC"/>
-        <StackPanel x:Name="Bars" Margin="0,12,0,0"><TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Pool totals and the shielded share will appear after the first successful read."/></StackPanel>
+        <StackPanel x:Name="Bars" Margin="0,12,0,0"><TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Connect above to see shielded balances."/></StackPanel>
        </StackPanel>
       </Border>
       <Border Grid.Column="2" Style="{StaticResource Panel}">
        <StackPanel>
         <TextBlock Style="{StaticResource Label}" Text="BLOCK EXPLORER"/>
         <DockPanel Margin="0,15,0,0"><Button x:Name="SearchButton" DockPanel.Dock="Right" Content="Look up" Click="BlockClick" Margin="10,0,0,0" IsEnabled="False"/><TextBox x:Name="SearchHeight" MaxLength="10" ToolTip="Block height"/></DockPanel>
-        <TextBlock x:Name="BlockNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="The last selected source will be named here before you send a block height."/>
+        <TextBlock x:Name="BlockNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Load the network before looking up a block."/>
         <TextBlock x:Name="BlockResult" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Margin="0,12,0,0"/>
        </StackPanel>
       </Border>
@@ -97,7 +100,7 @@
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Load 24h" Tag="hour" Click="MarketsClick"/><Button Content="Load 30d" Margin="8,0,0,0" Tag="day" Click="MarketsClick"/></StackPanel>
       <TextBlock Style="{StaticResource Title}" Text="ZEC  /  USD"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Coinbase Exchange receives your IP and the selected interval. Your watch amount stays here."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Coinbase sees your IP and time range. Your amount stays private."/>
      <Border Style="{StaticResource Panel}" Margin="0,18,0,0">
       <StackPanel>
        <UniformGrid Columns="4"><StackPanel><TextBlock Style="{StaticResource Label}" Text="LAST   /   USD"/><TextBlock x:Name="Last" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="CHANGE   /   24H"/><TextBlock x:Name="Delta" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="HIGH   /   24H"/><TextBlock x:Name="High" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="LOW   /   24H"/><TextBlock x:Name="Low" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel></UniformGrid>
@@ -111,12 +114,12 @@
      </Border>
      <Border Style="{StaticResource Panel}" Margin="0,16,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="WATCH AMOUNT   /   ZEC"/><TextBox x:Name="Holding" TextChanged="WatchChanged" MaxLength="20" Margin="0,10,12,0"/></StackPanel>
-      <StackPanel Grid.Column="2"><StackPanel><TextBlock Style="{StaticResource Label}" Text="INDICATIVE VALUE   /   USD"/><TextBlock x:Name="Valuation" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Manual entry only. Cleared when you close the terminal."/></StackPanel>
+      <StackPanel Grid.Column="2"><StackPanel><TextBlock Style="{StaticResource Label}" Text="INDICATIVE VALUE   /   USD"/><TextBlock x:Name="Valuation" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Calculated locally. Lock to clear."/></StackPanel>
      </Grid></Border>
     </StackPanel>
     <StackPanel Visibility="Collapsed">
      <TextBlock Text="Swap &amp; bridge preview" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Dry quotes only. NEAR 1Click sees your IP, pair and amount. The request uses fixed public examples for both addresses."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="NEAR 1Click sees your IP, pair and amount. Previews use sample addresses."/>
      <Grid Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}"><StackPanel>
@@ -128,11 +131,14 @@
        <DockPanel Margin="0,0,0,8"><Button Content="Reverse  ⇄" DockPanel.Dock="Right" Click="Flip" Style="{StaticResource Small}"/><TextBlock Style="{StaticResource Label}" x:Name="FromLabel" Text="FROM   /   ZEC ON ZCASH"/></DockPanel>
        <TextBox x:Name="Quantity" Text="0.1" FontSize="24" MaxLength="35" TextChanged="EditedRoute" AutomationProperties.Name="Input amount"/>
        <TextBlock x:Name="ToLabel" Margin="0,13,0,12" Style="{StaticResource Detail}"/>
-       <Expander Header="Optional NEAR partner JWT" Foreground="{StaticResource Muted}" FontSize="14">
-        <PasswordBox x:Name="Partner" Margin="0,9,0,0" MaxLength="4096" PasswordChanged="EditedRoute"/>
+       <Expander Header="Partner pricing" Foreground="{StaticResource Muted}" FontSize="14">
+        <StackPanel>
+         <TextBlock Style="{StaticResource Detail}" Text="Your partner key goes to NEAR once and is then cleared." Margin="0,8,0,0"/>
+         <PasswordBox x:Name="Partner" Margin="0,9,0,0" MaxLength="4096" PasswordChanged="EditedRoute" AutomationProperties.Name="NEAR partner key"/>
+        </StackPanel>
        </Expander>
        <Button x:Name="PreviewQuote" Content="Preview with NEAR  →" Click="PreviewClick" Style="{StaticResource Primary}" Margin="0,19,0,4"/>
-       <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="A partner key is sent only with this request and cleared after use. No funding address is created."/>
+       <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Preview only. No funds move."/>
       </StackPanel></Border>
       <Border Grid.Column="2" Style="{StaticResource Panel}" MinWidth="395">
        <Grid>
@@ -144,8 +150,8 @@
         <Border Height="1" Background="{StaticResource Rule}" Margin="0,17"/>
         <TextBlock Style="{StaticResource Label}" Text="PRIVACY REVIEW"/>
         <TextBlock x:Name="Exposure" Style="{StaticResource Detail}" Margin="0,9,0,0"/>
-        <TextBlock Style="{StaticResource Label}" Text="EXTERNAL ASSET ID    /    1CLICK" Margin="0,16,0,5"/>
-        <TextBlock x:Name="AssetId" Style="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap"/>
+        <Expander Header="Asset details" Margin="0,14,0,0" Foreground="{StaticResource Muted}">
+        <TextBlock x:Name="AssetId" Style="{StaticResource Mono}" Margin="0,7,0,0" FontSize="13" TextWrapping="Wrap"/></Expander>
        </StackPanel>
        <StackPanel x:Name="DirectoryPanel" Visibility="Collapsed" PreviewKeyDown="DirectoryKey">
         <DockPanel>
@@ -182,7 +188,7 @@
        </Grid>
       </Border>
      </Grid>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="The quote includes provider pricing. The 1Click dry signature excludes individual withdrawal and refund fees. No signing or settlement is available."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Estimates include provider pricing. Withdrawal and refund fees may vary."/>
      <Expander x:Name="Tracking" Foreground="{StaticResource Gold}" Margin="0,18,0,0" FontSize="15"
                Header="Track an existing 1Click deposit" Collapsed="ClearTracking">
       <Grid Margin="0,12,0,0">
@@ -206,14 +212,14 @@
         <TextBlock x:Name="TrackPair" TextWrapping="Wrap"/>
         <TextBlock x:Name="TrackDescription" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="A status lookup does not confirm on-chain settlement."/>
         <TextBlock x:Name="TrackTime" Style="{StaticResource Detail}" Margin="0,12,0,0"/>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,12,0,0" Text="Never enter a key or recovery phrase. Closing this section clears the fields. No history or automatic refresh."/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,12,0,0" Text="Closing clears these fields. Never enter keys or recovery words."/>
        </StackPanel></Border>
       </Grid>
      </Expander>
     </StackPanel>
     <StackPanel Visibility="Collapsed">
      <TextBlock Text="Privacy inspector" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Check the receivers inside a Zcash address on this device. Only enter a public payment address."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Check a Zcash payment address on this device."/>
      <Border Style="{StaticResource Panel}" Margin="0,19,0,0"><StackPanel>
       <TextBlock Style="{StaticResource Label}" Text="ZCASH ADDRESS"/>
       <TextBox x:Name="AddressInput" Margin="0,10,0,15" Height="90" MaxLength="1024" TextWrapping="Wrap" TextChanged="CleanInspect" VerticalScrollBarVisibility="Auto"/>
@@ -223,13 +229,13 @@
       <StackPanel>
        <UniformGrid Columns="3"><StackPanel><TextBlock Style="{StaticResource Label}" Text="NETWORK"/><TextBlock x:Name="AddrNet" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="ADDRESS TYPE"/><TextBlock x:Name="Kind" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="PUBLIC RECEIVER"/><TextBlock x:Name="PublicReceiver" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel></UniformGrid>
        <TextBlock x:Name="ReceiverList" Style="{StaticResource Mono}" Foreground="{StaticResource Gold}" Margin="0,22,0,0"/>
-       <TextBlock x:Name="Finding" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="A unified address can include multiple receiver types. Check which one will actually receive the payment."/>
+       <TextBlock x:Name="Finding" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Paste a payment address to see how it can receive ZEC."/>
       </StackPanel>
      </Border>
     </StackPanel>
     <StackPanel Visibility="Collapsed">
      <TextBlock Text="Payment request" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Create a local ZIP 321 link and QR. Use a fresh shielded address from a wallet you control. The payer can read the address and amount."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Make a link and QR on this device. The payer sees your address and amount."/>
      <Grid Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}"><StackPanel>
@@ -238,7 +244,7 @@
        <TextBlock x:Name="DueLabel" Style="{StaticResource Label}" Text="REQUEST AMOUNT"/>
        <TextBox x:Name="Due" Margin="0,9,0,16" FontSize="21" MaxLength="20" TextChanged="ClearInvoice"/>
        <Button Content="Create request" Style="{StaticResource Primary}" Click="InvoiceClick"/>
-       <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Requires an Orchard receiver and rejects transparent or unknown receivers. Check the network and ownership yourself."/>
+       <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Use your own shielded address. Check the network before sharing."/>
       </StackPanel></Border>
       <Border Grid.Column="2" Style="{StaticResource Panel}"><StackPanel>
        <TextBlock Style="{StaticResource Label}" x:Name="InvoiceTitle" Text="LOCAL REQUEST" TextWrapping="Wrap"/>
@@ -253,7 +259,7 @@
       <Button DockPanel.Dock="Right" Content="Load ZEC perp" Click="LoadPerp" Style="{StaticResource Small}"/>
       <TextBlock Style="{StaticResource Title}" Text="ZEC perpetual   /   Hyperliquid"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Read-only snapshots. Each request shares your IP with the named venue. No account or wallet lookup."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Each venue sees your IP when you load its prices."/>
      <Border Style="{StaticResource Panel}"><UniformGrid Columns="4">
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="MARK   /   USD"/><TextBlock x:Name="PerpMark" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Foreground="{StaticResource Gold}" Text="· · ·"/></StackPanel>
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="ORACLE   /   USD"/><TextBlock x:Name="PerpOracle" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
@@ -269,7 +275,7 @@
       </StackPanel>
       <TextBlock Style="{StaticResource Title}" Text="Solana pools   /   GeckoTerminal"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Bridged ZEC only. Match by mint, never by ticker. Pool details share the selected pool with GeckoTerminal."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Bridged ZEC. Check the mint. GeckoTerminal sees which pool you open."/>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.36*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}" Padding="16">
@@ -325,7 +331,7 @@
       <TextBlock Text="zkSNARKs   /   Collectibles" Style="{StaticResource Title}"/>
      </DockPanel>
      <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,15"
-       Text="Zilk Road sees your IP and item numbers for visible art. Select Text only before loading to skip image requests."/>
+       Text="Zilk Road sees your IP and which images you load. Text only skips images."/>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}" Padding="20,17">
@@ -413,10 +419,10 @@
          </StackPanel>
         </Grid>
         <TextBlock x:Name="ItemTraits" Text="Traits appear here." Style="{StaticResource Detail}" MinHeight="40"/>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,8" Text="Zilk Road reports ownership. A confirmed ZEC payment alone does not prove delivery. Verify the item in your account."/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,8" Text="Check delivery in your Zilk Road account after payment."/>
         <Button Style="{StaticResource Primary}" x:Name="Checkout" Content="Check listing" IsEnabled="False" Click="CheckoutClick"/>
         <TextBlock Style="{StaticResource Detail}" x:Name="CheckoutHelp" Margin="0,10,0,0"
-          Text="Check the ask, then review in ZEC Client. Zilk Road sends sign-in codes by shielded memo. Use a wallet that can read them."/>
+          Text="Select a listing to check its price before checkout."/>
        </StackPanel>
       </Border>
      </Grid>
@@ -425,7 +431,6 @@
   </ScrollViewer>
   <DockPanel Grid.Row="2">
    <Button DockPanel.Dock="Right" Content="Cancel" Visibility="Collapsed" x:Name="CancelButton" Click="CancelClick" Style="{StaticResource Small}" VerticalAlignment="Center"/>
-   <TextBlock DockPanel.Dock="Right" Style="{StaticResource Label}" Text="LOCAL SIGNING ONLY" Margin="16,0"/>
    <TextBlock Style="{StaticResource Detail}" x:Name="Status" Text="No connections. Network access is on demand."/>
   </DockPanel>
  </Grid>

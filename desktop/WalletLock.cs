@@ -86,6 +86,7 @@ public partial class ChainWallet
         Notice.Text = "Wallet locked. Choose your wallet and enter its passphrase to unlock.";
         if (Window.GetWindow(this) is Suite suite)
         {
+            suite.terminal?.ClearWalletData();
             suite.overview?.Conceal();
             suite.WalletChanged();
         }
