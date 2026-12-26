@@ -119,6 +119,17 @@ impl Ledger {
         Ok(ledger)
     }
 
+    pub(crate) fn verify_seed(&self, seed: &SecretVec<u8>) -> Result<()> {
+        let ids = self.db.get_account_ids().map_err(|_| DB)?;
+        let [account] = ids.as_slice() else {
+            return Err(DB);
+        };
+        if !self.db.validate_seed(*account, seed).map_err(|_| DB)? {
+            return Err("wrong wallet backup");
+        }
+        Ok(())
+    }
+
     pub(crate) fn checked_height(&self) -> Result<u32> {
         let prior = state_on(&self.checkpoint, self.network)?;
         let height = prior.block_height();

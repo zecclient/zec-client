@@ -238,13 +238,7 @@ impl Plan {
         {
             return Err("approval changed");
         }
-        let ids = ledger.db.get_account_ids().map_err(|_| DB)?;
-        let [account] = ids.as_slice() else {
-            return Err(DB);
-        };
-        if !ledger.db.validate_seed(*account, seed).map_err(|_| DB)? {
-            return Err("wrong wallet backup");
-        }
+        ledger.verify_seed(seed)?;
         let usk = UnifiedSpendingKey::from_seed(
             &self.network,
             seed.expose_secret(),
