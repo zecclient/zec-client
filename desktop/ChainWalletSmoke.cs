@@ -20,12 +20,13 @@ public partial class ChainWallet
         try
         {
             Check(view.Network == (mainnet ? "mainnet" : "testnet"), "network badge");
+            view.Profile.Text = "first";
             if (probe)
             {
                 view.Measure(new System.Windows.Size(1096,752));
                 view.UpdateLayout();
                 await view.Send("open");
-                Check(!view.opened && view.Notice.Text.Contains("profile unavailable"), "empty startup");
+                Check(!view.opened && view.Notice.Text.Contains("No wallet found"), "empty startup");
                 File.WriteAllText("desktop-pass.txt", "verified");
                 return;
             }

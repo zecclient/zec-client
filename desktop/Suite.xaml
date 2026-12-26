@@ -1,0 +1,81 @@
+<Window x:Class="ZecClient.Suite"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ZEC Client" Width="1236" Height="812" MinWidth="920" MinHeight="635"
+ WindowStartupLocation="CenterScreen" Icon="{StaticResource GhostImage}"
+ Background="{StaticResource Ink}" FontFamily="Segoe UI" TextOptions.TextFormattingMode="Ideal">
+ <WindowChrome.WindowChrome>
+  <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="15" UseAeroCaptionButtons="False"/>
+ </WindowChrome.WindowChrome>
+ <Window.Resources>
+  <Style x:Key="Rail" TargetType="RadioButton">
+   <Setter Property="Foreground" Value="#C7CAD0"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Margin" Value="0,5"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="RadioButton">
+     <StackPanel Background="Transparent" Width="74">
+      <Border Height="49" Width="49" x:Name="Face" CornerRadius="26" BorderBrush="#21FFFFFF" BorderThickness="1" Background="#0CFFFFFF">
+       <Path x:Name="Mark" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
+             StrokeThickness="1.8" Stretch="Uniform" Width="22" Height="22" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Border>
+      <TextBlock x:Name="Label" Text="{TemplateBinding Tag}" FontSize="12" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+     </StackPanel>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#25FFFFFF"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
+      <Trigger Property="IsChecked" Value="True">
+       <Setter TargetName="Face" Property="Background" Value="{StaticResource Sun}"/>
+       <Setter TargetName="Mark" Property="Stroke" Value="#151510"/>
+       <Setter TargetName="Label" Property="Foreground" Value="{StaticResource Gold}"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Cap" TargetType="Button" BasedOn="{StaticResource Bare}">
+   <Setter Property="Width" Value="36"/><Setter Property="Height" Value="34"/><Setter Property="Margin" Value="2,0"/>
+  </Style>
+ </Window.Resources>
+ <Grid x:Name="Root" Margin="10,0,10,10">
+  <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <DockPanel Margin="13,0,6,0">
+   <Border Width="28" Height="28" Background="{StaticResource Gold}" CornerRadius="10" ClipToBounds="True">
+    <Image Width="24" Height="24" Source="{StaticResource GhostImage}" RenderOptions.BitmapScalingMode="HighQuality"/>
+   </Border>
+   <TextBlock Text="ZEC Client" FontWeight="SemiBold" FontSize="18" Margin="10,0,14,0"/>
+   <TextBlock Text="BETA 09" Style="{StaticResource Label}" FontSize="11" Foreground="#9C9EA7"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+    <Button Click="ReturnOrder" x:Name="BackToOrder" Content="Checkout" Visibility="Collapsed" Margin="0,0,10,0" Style="{StaticResource Small}" Foreground="{StaticResource Gold}"/>
+    <Button Click="LockAll" Style="{StaticResource Bare}" Padding="10,4" ToolTip="Lock all wallets and hide balances (Ctrl+L)">
+     <StackPanel Orientation="Horizontal">
+      <Path Data="M5 10 V7 A5 5 0 0 1 15 7 V10 M3 10 H17 V21 H3 Z M10 14 V17" Stroke="#CECFCF" StrokeThickness="1.6" Height="15" Width="15" Stretch="Uniform"/>
+      <TextBlock Text="Lock" Margin="6,0,0,0" FontSize="13"/>
+     </StackPanel>
+    </Button>
+    <Border Width="1" Height="18" Background="#2BFFFFFF" Margin="8,0"/>
+    <Button Click="MinimizeClick" Style="{StaticResource Cap}" ToolTip="Minimize"><Path Data="M0 5 H12" Stroke="#DEDEDE" StrokeThickness="1.3"/></Button>
+    <Button Click="MaximizeClick" Style="{StaticResource Cap}" ToolTip="Maximize or restore"><Rectangle Width="11" Height="11" Stroke="#DEDEDE" RadiusX="2" RadiusY="2"/></Button>
+    <Button Click="ExitClick" Style="{StaticResource Cap}" ToolTip="Close"><Path Data="M0 0 L11 11 M11 0 L0 11" Stroke="#DEDEDE" StrokeThickness="1.4"/></Button>
+   </StackPanel>
+   <TextBlock x:Name="ContextLabel" FontSize="13" Foreground="#BEC0C7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0"/>
+  </DockPanel>
+  <Border Grid.Row="1" CornerRadius="40" Background="{StaticResource Haze}" BorderThickness="1" BorderBrush="{StaticResource Rim}" Padding="10">
+   <Grid x:Name="WorkArea">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border CornerRadius="36" Background="#830C0D10" BorderThickness="1" BorderBrush="{StaticResource Rim}" Padding="0,8">
+     <DockPanel LastChildFill="False">
+      <StackPanel x:Name="RailItems" DockPanel.Dock="Top">
+       <RadioButton Tag="Home" Content="M2 2 H9 V9 H2 Z M15 2 H22 V9 H15 Z M2 15 H9 V22 H2 Z M15 15 H22 V22 H15 Z" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Home"/>
+       <RadioButton Tag="Wallet" Content="M21 9 V6 H5 A2 2 0 0 1 5 2 H18 V6 M3 4 V19 Q3 22 6 22 H21 V17 M22 10 H16 A3.5 3.5 0 0 0 16 17 H22 Z M16 13 H17" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Wallet"/>
+       <RadioButton Tag="Terminal" Content="M3 2 H21 Q23 2 23 4 V20 Q23 22 21 22 H3 Q1 22 1 20 V4 Q1 2 3 2 Z M5 7 L10 12 5 17 M13 17 H19" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Terminal"/>
+       <RadioButton Tag="NFTs" Content="M12 1 L22 6.5 V17.5 L12 23 2 17.5 V6.5 Z M2 6.5 L12 12 22 6.5 M12 12 V23 M7 4 L17 9" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="NFT marketplace"/>
+       <RadioButton Tag="Lab" Content="M8 1 H16 M10 1 V9 L3 20 Q2 23 6 23 H18 Q22 23 21 20 L14 9 V1 M7 15 Q10 12 13 15 T18 15" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Offline lab"/>
+      </StackPanel>
+      <RadioButton x:Name="TestNav" DockPanel.Dock="Bottom" Tag="Testnet" Content="M12 1 L22 6 V17 L12 23 2 17 V6 Z M7 8 H17 M12 8 V17" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Testnet wallet"/>
+     </DockPanel>
+    </Border>
+    <Grid Grid.Column="2" x:Name="Views" ClipToBounds="True"/>
+   </Grid>
+  </Border>
+ </Grid>
+</Window>

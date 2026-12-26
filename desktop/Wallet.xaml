@@ -1,10 +1,6 @@
-<Window x:Class="ZecClient.Wallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ZEC Client   /   Regtest" Icon="{StaticResource GhostImage}" Width="1112" Height="792"
- MinWidth="976" MinHeight="600" WindowStartupLocation="CenterScreen"
- Background="{StaticResource Ink}" FontFamily="Segoe UI" UseLayoutRounding="True"
- TextOptions.TextFormattingMode="Display">
- <ScrollViewer Background="{StaticResource Ink}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+<UserControl x:Class="ZecClient.Wallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TextOptions.TextFormattingMode="Display">
+ <ScrollViewer Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <Grid x:Name="Surface" MaxWidth="1240" Margin="32,0" VerticalAlignment="Top">
    <Grid.RowDefinitions>
     <RowDefinition Height="82"/><RowDefinition Height="202"/><RowDefinition Height="18"/>
@@ -18,20 +14,18 @@
      <Border Width="40" Height="40" CornerRadius="7">
       <Border.Background><ImageBrush ImageSource="{StaticResource GhostImage}" RenderOptions.BitmapScalingMode="HighQuality"/></Border.Background>
      </Border>
-     <TextBlock Text="ZEC Client" FontWeight="Bold" FontSize="24" Margin="12,0"/>
+     <TextBlock Text="Offline lab" FontWeight="Bold" FontSize="24" Margin="12,0"/>
      <TextBlock Text="BETA 9" Foreground="{StaticResource Gold}" Style="{StaticResource Label}"/>
     </StackPanel>
     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Orientation="Horizontal">
-     <Button Content="Testnet  ↗" Margin="0,0,8,0" Click="LaunchTestnet" ToolTip="Open a testnet wallet in another process"/>
-     <Button Content="Terminal  ↗" Margin="0,0,12,0" Click="LaunchTerminal" ToolTip="Open read-only public tools in another process"/>
-     <TextBlock Text="OFFLINE LAB" Style="{StaticResource Label}" Margin="0,0,12,0"/>
+     <TextBlock Text="SIMULATED ZEC" Style="{StaticResource Label}" Margin="0,0,12,0"/>
      <Button x:Name="Sessions" Content="Session 01   ▾" Click="ChooseSession"/>
      <Button Content="+   New session" x:Name="New" Margin="10,0,0,0" Click="NewSession"/>
     </StackPanel>
    </Grid>
-   <Border Grid.Row="1" CornerRadius="10">
+   <Border Grid.Row="1" CornerRadius="26">
     <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom" AlignmentX="Right"/></Border.Background>
-    <Border CornerRadius="10">
+    <Border CornerRadius="26">
      <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
        <GradientStop Color="#FFD043" Offset="0"/><GradientStop Color="#FEFED045" Offset=".59"/>
@@ -159,4 +153,4 @@
    </Grid>
   </Grid>
  </ScrollViewer>
-</Window>
+</UserControl>

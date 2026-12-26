@@ -8,7 +8,6 @@ namespace ZecClient;
 // Authentication and the private order lookup code stay in the checkout process.
 internal sealed record InvoiceTerms(int Item, long Listing, long Amount, string Address, DateTimeOffset Expires)
 {
-    internal const byte Accepted = 1, Refused = 0;
 
     internal string Coins => (Amount / 100000000m).ToString("0.########", CultureInfo.InvariantCulture);
 

@@ -13,12 +13,10 @@ public partial class Wallet
 {
     void Capture(string name) => Capture(this, name);
 
-    internal static void Capture(Window window, string name)
+    internal static void Capture(FrameworkElement window, string name, int width = 1096, int height = 752)
     {
-        // Creating the native window exercises icon decoding, which layout alone skips.
-        _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
-        var surface = (FrameworkElement)window.Content;
-        var size = new Size(1096, 752);
+        var surface = window is Window outer ? (FrameworkElement)outer.Content : window;
+        var size = new Size(width, height);
         surface.Measure(size);
         surface.Arrange(new Rect(size));
         surface.UpdateLayout();
@@ -26,7 +24,7 @@ public partial class Wallet
         var picture = new DrawingVisual();
         using (var ctx = picture.RenderOpen())
         {
-            ctx.DrawRectangle(window.Background, null, new Rect(size));
+            ctx.DrawRectangle((window as System.Windows.Controls.Control)?.Background, null, new Rect(size));
             ctx.DrawRectangle(new VisualBrush(surface), null, new Rect(size));
         }
         bmp.Render(picture);

@@ -18,19 +18,23 @@ public partial class ChainWallet
     InvoiceTerms? invoice;
     DateTimeOffset? pendingDeadline;
 
+    internal bool CanTakeInvoice => main && invoice == null && running == null && pendingId == null && !InReview;
+
     internal void PrepareCheckout(InvoiceTerms terms)
     {
-        if (!main || opened || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        if (!CanTakeInvoice || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
         invoice = terms;
-        Title = $"ZEC Client   /   Mainnet   /   zkSNARK #{terms.Item}";
-        Notice.Text = $"Open your payment profile for zkSNARK #{terms.Item}. Confirm the order in checkout before paying.";
+        if (opened) { FillOrder(); Buttons(); }
+        else ChooseMode("Open");
+        CancelInvoice.Visibility = Visibility.Visible;
+        Notice.Text = $"zkSNARK #{terms.Item}   /   {terms.Coins} ZEC. Check the order in Checkout before paying.";
     }
 
     void ForgetOrder()
     {
         if (invoice == null) return;
         invoice = null;
-        Title = "ZEC Client   /   " + Network;
+        CancelInvoice.Visibility = Visibility.Collapsed;
         Destination.IsReadOnly = ValueInput.IsReadOnly = false;
         DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
         Destination.Clear();
@@ -67,18 +71,6 @@ public partial class ChainWallet
     }
     bool retry, refresh;
     Button? page;
-
-    void Lab(object sender, RoutedEventArgs args) => Launch("--lab");
-    void Inspect(object sender, RoutedEventArgs args) => Launch("--terminal");
-    void Launch(string mode)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), mode)
-                { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
-        }
-        catch (Exception) { Notice.Text = "Could not open the selected tool."; }
-    }
 
     string Coins(decimal zats) => (zats / 100000000m).ToString("F8", CultureInfo.InvariantCulture) + " " + Unit;
     string Amount(JsonElement value) => Coins(value.GetUInt64());

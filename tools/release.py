@@ -60,6 +60,7 @@ def release(destination):
             rebuilt=desktop.build(lab,package)
             require_matching(expected,rebuilt)
             desktop.run(package,root,"smoke")
+            desktop.suite_test(package,root)
             desktop.terminal_test(package,root)
             desktop.testnet_test(package,root)
             desktop.mainnet_test(package,root)

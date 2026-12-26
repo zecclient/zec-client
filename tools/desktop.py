@@ -117,6 +117,7 @@ def verify(lab, cache, head, prev, git):
     frames.mkdir(exist_ok=True)
     _,peak,values=run(package,frames,"smoke")
     ticks,stall=map(int,values.split())
+    suite=suite_test(package,frames)
     terminal=terminal_test(package,frames)
     testnet=testnet_test(package,frames)
     mainnet=mainnet_test(package,frames)
@@ -132,8 +133,15 @@ def verify(lab, cache, head, prev, git):
                 raise ValueError("missing or changed desktop baseline")
         trials[ref]=measure(ref_dir,package,frames)
         print("Desktop",ref[:9],trials[ref],flush=True)
-    return dict(files=hashes,references=refs,trials=trials,ui_ticks=ticks,terminal=terminal,testnet=testnet,mainnet=mainnet,
+    return dict(files=hashes,references=refs,trials=trials,ui_ticks=ticks,suite=suite,terminal=terminal,testnet=testnet,mainnet=mainnet,
                 peak_during_smoke=peak,max_ui_stall_ms=stall,verdict="pass")
+
+
+def suite_test(package, folder):
+    elapsed, peak, value = run(package, folder, "suite-test")
+    if value != "verified" or elapsed > 6500 or peak > 190*1024*1024:
+        raise ValueError("suite workflow failed or exceeded budget")
+    return dict(peak_bytes=peak, workflow_ms=round(elapsed, 2), verdict="pass")
 
 
 def terminal_test(package,folder):

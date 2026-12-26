@@ -47,7 +47,7 @@ public partial class Terminal
             checkedItem = selected;
             checkedAt = Environment.TickCount64;
             Checkout.Content = "Review in ZEC Client";
-            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. Verify your Zilk Road account in a separate client window. No automatic payment.";
+            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. Verify your Zilk Road account in Checkout. No automatic payment.";
             return "Listing checked. Open checkout within 30 seconds. No payment has been made.";
         });
     }
@@ -77,20 +77,11 @@ public partial class Terminal
             await RefreshCollection(item);
             return;
         }
-        try
+        if (Window.GetWindow(this) is Suite suite)
         {
-            var app = new ProcessStartInfo(System.IO.Path.Combine(AppContext.BaseDirectory, "ZecCheckout.exe"))
-            {
-                UseShellExecute = false,
-                WorkingDirectory = AppContext.BaseDirectory
-            };
-            app.ArgumentList.Add(checkedListing.Id.ToString(Inv));
-            app.ArgumentList.Add(checkedListing.Listing!.Value.ToString(Inv));
-            app.ArgumentList.Add(checkedListing.Ask!.Value.ToString(Inv));
-            using var child = Process.Start(app) ?? throw new System.IO.IOException();
-            Status.Text = "Checkout opened in ZEC Client. No order or payment yet.";
+            Status.Text = "Checkout ready. No payment has been sent.";
+            suite.BeginCheckout(checkedListing);
         }
-        catch (Exception) { Status.Text = "Checkout is unavailable. Check the installed package. No payment made."; }
     }
 
     void ChangeFilter(object sender, RoutedEventArgs e)

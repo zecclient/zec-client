@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace ZecClient;
 
-public partial class ChainWallet : Window
+public partial class ChainWallet : System.Windows.Controls.UserControl
 {
     readonly bool main;
     string Network => main ? "mainnet" : "testnet";
@@ -28,7 +28,6 @@ public partial class ChainWallet : Window
     {
         main = mainnet;
         InitializeComponent();
-        Title = "ZEC Client   /   " + Network;
         Badge.Text = main ? "MAINNET   /   REAL ZEC" : "TESTNET   /   TEST COINS";
         MinedLabel.Text = main ? "MINED   /   MAINNET" : "MINED   /   TEST COINS";
         ReceiverTitle.Text = "Receive " + Unit;
@@ -38,9 +37,9 @@ public partial class ChainWallet : Window
         ServerName.Text = PublicHost;
         Warning.Text = main ? "Unaudited developer build. Mainnet transactions spend real ZEC. Use an isolated wallet." : "Testnet only. No real ZEC.";
         Notice.Text = "Offline. Open an existing profile or choose a source to create one.";
-        MaxHeight = SystemParameters.WorkArea.Height;
         WatchSession();
-        Profile.TextChanged += (_, _) => Reset();
+        Profile.TextChanged += (_, _) => { Reset(); Prompt(); };
+        ChooseMode(Wallets(main).Length == 0 ? "Create" : "Open");
     }
 
     void Reset()
@@ -71,30 +70,32 @@ public partial class ChainWallet : Window
 
     void Buttons()
     {
-        bool active = opened || running != null;
-        NewButton.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
-        LockButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-        Setup.Visibility = opened ? Visibility.Collapsed : Visibility.Visible;
+        static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
+        WalletTitle.Text = opened ? Profile.Text : main ? "Zcash wallet" : "Testnet wallet";
+        WalletTitle.MaxWidth = 330;
+        WalletTitle.TextTrimming = TextTrimming.CharacterEllipsis;
+        Picker.Visibility = Setup.Visibility = Show(!opened);
+        WalletCard.Visibility = Checkpoint.Visibility = Show(opened);
+        LockButton.Visibility = Show(opened || running != null);
+        GuidePanel.Visibility = Show(!opened && mode != "Create");
+        if (consent == null && submission == null) Sources.Visibility = Show(opened || mode == "Create");
         UpdatePayment();
-        Local.Content = ActionName + " locally";
+        SourceTitle.Text = opened ? "Sync wallet" : "2   Choose a server";
+        SourceDetail.Text = opened ? "Get the latest blocks and check your balance. Each choice applies once." :
+            "New here? The public server needs no setup. Use local only if you already run lightwalletd on this PC.";
+        Local.Content = ActionName + " with my node";
         Remote.Content = ActionName + " via public server once";
+        CancelInvoice.IsEnabled = !InReview;
         Picker.IsEnabled = Sources.IsEnabled = BackupButton.IsEnabled = running == null;
         Account.IsEnabled = running == null || syncing;
         ShowSend.IsEnabled = Compose.IsEnabled = running == null;
         Stop.Visibility = running == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    void NewProfile(object sender, RoutedEventArgs args)
-    {
-        Profile.Clear();
-        Reset();
-        Profile.Focus();
-    }
-
     void Cancel(object sender, RoutedEventArgs args) => running?.Cancel();
-    async void OpenProfile(object sender, RoutedEventArgs args) => await Send(opened ? "status" : "open");
-    async void UseLocal(object sender, RoutedEventArgs args) => await Send(ActionName.ToLowerInvariant());
-    async void UsePublic(object sender, RoutedEventArgs args) => await Send(ActionName.ToLowerInvariant(), true);
+    async void OpenProfile(object sender, RoutedEventArgs args) { if (ValidForm()) await Send("open"); }
+    async void UseLocal(object sender, RoutedEventArgs args) { if (ValidForm()) await Send(ActionName.ToLowerInvariant()); }
+    async void UsePublic(object sender, RoutedEventArgs args) { if (ValidForm()) await Send(ActionName.ToLowerInvariant(), true); }
     void CopyAddress(object sender, RoutedEventArgs args)
     {
         try
@@ -108,8 +109,9 @@ public partial class ChainWallet : Window
     async void Restore(object sender, RoutedEventArgs args)
     {
         int generation = lockGeneration;
+        if (!ValidForm()) return;
         var dialog = new OpenFileDialog { Filter = $"Encrypted {Network} backup|*.age", CheckFileExists = true };
-        if (dialog.ShowDialog(this) != true || generation != lockGeneration) return;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true || generation != lockGeneration) return;
         try
         {
             using var file = dialog.OpenFile();
@@ -125,7 +127,7 @@ public partial class ChainWallet : Window
     {
         int generation = lockGeneration;
         var dialog = new SaveFileDialog { Filter = $"Encrypted {Network} backup|*.age", FileName = Network + "-" + Profile.Text + ".age" };
-        if (dialog.ShowDialog(this) != true || generation != lockGeneration || !opened) return;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true || generation != lockGeneration || !opened) return;
         var data = await Send("export");
         if (data == null) return;
         try
@@ -234,6 +236,8 @@ public partial class ChainWallet : Window
                     ? "Chain mismatch. Repair rescans from a recent shared checkpoint. Open reloads the saved view."
                     : error == "local source unavailable"
                     ? "Local server unavailable. Wait and retry, or approve the named public server once. No switch occurred."
+                    : error == "profile unavailable" ? "No wallet found with this name. Choose a saved wallet on Home or select Create."
+                    : error == "profile already exists" ? "This name is taken. Choose Open to unlock the wallet or use a different name."
                     : "Stopped. " + error + "." + (refresh ? " Open the saved view and sync before another attempt." : "");
                 return null;
             }
@@ -255,6 +259,11 @@ public partial class ChainWallet : Window
             {
                 if (pendingId != null || op == "review") ForgetOrder();
                 else FillOrder();
+            }
+            if (op is "open" or "create" or "restore" && intent.Length > 0 && invoice == null && pendingId == null)
+            {
+                page = intent == "Send" ? ShowSend : intent == "Activity" ? ShowHistory : ShowReceive;
+                intent = "";
             }
             Address.Text = w.GetProperty("address").GetString()!;
             var birth = w.GetProperty("birthday").GetUInt32();
@@ -295,6 +304,7 @@ public partial class ChainWallet : Window
             running = null;
             if (!opened) idle.Stop();
             Buttons();
+            (Window.GetWindow(this) as Suite)?.WalletChanged();
         }
         return null;
     }

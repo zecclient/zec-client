@@ -12,21 +12,9 @@ using System.Windows.Media;
 
 namespace ZecClient;
 
-public partial class Wallet : Window
+public partial class Wallet : UserControl
 {
-    const string Privacy = "The lab stays offline. Testnet and Terminal open separately.";
-    void LaunchTestnet(object sender, RoutedEventArgs args) => Launch("--testnet");
-    void LaunchTerminal(object sender, RoutedEventArgs args) => Launch("--terminal");
-    void Launch(string mode)
-    {
-        try
-        {
-            var exe = Path.Combine(AppContext.BaseDirectory, "ZecClient.exe");
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, mode)
-            { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
-        }
-        catch (Exception) { Foot.Text = "Could not open the window. The lab is still offline."; }
-    }
+    const string Privacy = "Offline lab   /   Synthetic funds only. Your wallet stays separate.";
     readonly Engine engine = new();
     readonly Task<JsonElement> initial;
     string state = "starting", source = "Local", recipient = "", reviewId = "";
@@ -43,7 +31,6 @@ public partial class Wallet : Window
         {
             InitializeComponent();
             Surface.IsEnabled = false;
-            MaxHeight = SystemParameters.WorkArea.Height;
         }
         catch
         {
@@ -61,21 +48,11 @@ public partial class Wallet : Window
 
     internal Task Connect() => Send("status", initial);
 
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        if (signing)
-        {
-            Foot.Text = "Finishing the transfer. Close the window after it has been saved.";
-            e.Cancel = true;
-        }
-        base.OnClosing(e);
-    }
-
-    protected override void OnClosed(EventArgs e)
+    internal bool Signing => signing;
+    internal void Close()
     {
         closed = true;
         engine.Dispose();
-        base.OnClosed(e);
     }
 
     static Visibility ShowIf(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;

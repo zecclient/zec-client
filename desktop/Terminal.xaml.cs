@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 
 namespace ZecClient;
 
-public partial class Terminal : Window
+public partial class Terminal : UserControl
 {
     readonly PublicData data;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -30,11 +30,10 @@ public partial class Terminal : Window
     {
         data = new PublicData(test);
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
         UpdatePair();
     }
 
-    protected override void OnClosed(EventArgs e)
+    internal void Close()
     {
         closed = true;
         StopGallery();
@@ -42,7 +41,23 @@ public partial class Terminal : Window
         Partner.Clear();
         Cookie.Clear();
         data.Dispose();
-        base.OnClosed(e);
+    }
+
+    internal void SwitchTo(int page)
+    {
+        var buttons = Navigation.Children.OfType<RadioButton>();
+        if (page < 0 && !buttons.Any(b => b.IsChecked == true && (string)b.Tag == "6")) return;
+        buttons.Single(b => (string)b.Tag == Math.Max(0, page).ToString(Inv)).IsChecked = true;
+        if (page == 6 && book != null && artJob == null && visible.Any(x => x.Art == null)) ShowGallery();
+    }
+
+    internal void LeaveTool()
+    {
+        pending?.Cancel();
+        StopGallery();
+        ClearCheckout();
+        Partner.Clear();
+        Cookie.Clear();
     }
 
     void SelectPage(object sender, RoutedEventArgs e)
@@ -50,6 +65,7 @@ public partial class Terminal : Window
         if (Pages == null) return;
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
+        (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
         if (selected == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
         if(selected!=2 && Tracking!=null) Tracking.IsExpanded=false;

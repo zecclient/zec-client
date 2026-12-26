@@ -1,8 +1,6 @@
-<Window x:Class="ZecClient.ChainWallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ZEC Client   /   Testnet" Width="1112" Height="792" MinWidth="996" MinHeight="620"
- Background="{StaticResource Ink}" FontFamily="Segoe UI" UseLayoutRounding="True" WindowStartupLocation="CenterScreen" Icon="{StaticResource GhostImage}">
- <Window.Resources>
+<UserControl x:Class="ZecClient.ChainWallet" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
   <Style x:Key="Entry" TargetType="Control">
    <Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="16"/>
    <Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="#111216"/>
@@ -15,33 +13,34 @@
   <Style TargetType="PasswordBox" BasedOn="{StaticResource Entry}">
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
   </Style>
- </Window.Resources>
+ </UserControl.Resources>
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource Ink}">
-  <Grid Margin="32,0" MaxWidth="1220" VerticalAlignment="Top">
+  <Grid Margin="18,0" MaxWidth="1220" VerticalAlignment="Top">
    <Grid.RowDefinitions>
-    <RowDefinition Height="76"/><RowDefinition Height="188"/><RowDefinition Height="16"/>
-    <RowDefinition Height="Auto" MinHeight="373"/><RowDefinition Height="Auto" MinHeight="48"/>
+    <RowDefinition Height="68"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto" MinHeight="64"/>
+    <RowDefinition Height="Auto" MinHeight="373"/><RowDefinition Height="14"/>
     <RowDefinition Height="Auto"/>
    </Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="1.13*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <StackPanel Orientation="Horizontal" Grid.ColumnSpan="3">
-    <Image Source="{StaticResource GhostImage}" Height="40" Width="40" RenderOptions.BitmapScalingMode="HighQuality"/>
-    <TextBlock Text="ZEC Client" FontSize="24" FontWeight="Bold" Margin="12,0,22,0"/>
-    <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Gold}" x:Name="Badge"/>
+    <TextBlock x:Name="WalletTitle" Text="Wallet" FontSize="30" FontWeight="SemiBold" Margin="5,0,18,0"/>
+    <Border Background="#10FFD34D" Padding="13,7" CornerRadius="18" VerticalAlignment="Center">
+     <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Gold}" x:Name="Badge"/>
+    </Border>
    </StackPanel>
    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <Button x:Name="CancelInvoice" Content="Clear invoice" Click="DiscardInvoice" Margin="0,0,8,0" Visibility="Collapsed"/>
     <StackPanel Orientation="Horizontal" x:Name="Picker">
-     <TextBlock Text="PROFILE" Style="{StaticResource Label}" Margin="0,0,12,0"/>
-     <TextBox x:Name="Profile" Text="first" MaxLength="32" Width="140" ToolTip="Local profile name" Margin="0,0,8,0"/>
-     <Button Content="Open" Click="OpenProfile"/>
+     <Button x:Name="OpenMode" Content="Open" Click="ModeClick" Tag="Open"/>
+     <Button x:Name="NewButton" Content="Create" Click="ModeClick" Tag="Create" Margin="8,0"/>
+     <Button x:Name="RestoreMode" Content="Restore" Click="ModeClick" Tag="Restore"/>
     </StackPanel>
-    <Button x:Name="NewButton" Content="+ New" Click="NewProfile" Margin="8,0,0,0"/>
-    <Button x:Name="LockButton" Content="Lock" Click="LockProfile" Margin="8,0,0,0" Visibility="Collapsed"
-            ToolTip="Lock the wallet view (Ctrl+L). Automatic after five minutes of inactivity."/>
+    <Button x:Name="LockButton" Content="Lock wallet" Click="LockProfile" Margin="8,0,0,0" Visibility="Collapsed"
+            ToolTip="Lock this wallet. It also locks after five minutes idle."/>
    </StackPanel>
-   <Border Grid.Row="1" CornerRadius="10">
+   <Border Grid.Row="1" x:Name="WalletCard" Height="166" CornerRadius="26">
     <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Bottom"/></Border.Background>
-    <Border CornerRadius="10">
+    <Border CornerRadius="26">
      <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
        <GradientStop Color="#FFD043" Offset="0"/><GradientStop Color="#FFFED045" Offset=".55"/>
@@ -58,7 +57,7 @@
      </StackPanel>
     </Border>
    </Border>
-   <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Panel}">
+   <Border Grid.Row="1" x:Name="Checkpoint" Grid.Column="2" Style="{StaticResource Panel}">
     <StackPanel>
      <DockPanel><TextBlock Text="SAVED CHECKPOINT" Style="{StaticResource Label}"/><TextBlock HorizontalAlignment="Right" x:Name="Status" Text="OFFLINE" Style="{StaticResource Label}" Foreground="{StaticResource Gold}"/></DockPanel>
      <TextBlock x:Name="Scanned" FontSize="27" FontWeight="Bold" Style="{StaticResource Mono}" Margin="0,11,0,7" Text="No blocks scanned"/>
@@ -75,14 +74,20 @@
       <Button x:Name="ShowHistory" Click="ShowPage" Style="{StaticResource Small}" Content="Activity"/>
      </StackPanel>
      <StackPanel x:Name="Setup">
-      <TextBlock Text="Open, create or recover" Style="{StaticResource Title}"/>
-      <TextBlock Style="{StaticResource Detail}" Margin="0,8,0,14" Text="Enter your backup passphrase and choose Open. For a new profile, use at least 12 characters. There is no password reset."/>
+      <TextBlock x:Name="FormTitle" Style="{StaticResource Title}"/>
+      <TextBlock x:Name="FormHelp" Style="{StaticResource Detail}" Margin="0,8,0,20"/>
+      <TextBlock Text="WALLET NAME" Style="{StaticResource Label}"/>
+      <TextBox x:Name="Profile" MaxLength="32" Margin="0,7,0,6" AutomationProperties.Name="Wallet name"/>
+      <TextBlock x:Name="NameHint" Style="{StaticResource Detail}" FontSize="13" Margin="0,0,0,16"/>
       <TextBlock Text="BACKUP PASSPHRASE" Style="{StaticResource Label}"/>
-      <PasswordBox x:Name="Pass" MaxLength="256" Margin="0,6,0,10"/>
-      <TextBlock Text="REPEAT FOR NEW WALLETS" Style="{StaticResource Label}"/>
-      <PasswordBox x:Name="Repeat" MaxLength="256" Margin="0,6,0,13"/>
-      <TextBlock Style="{StaticResource Detail}" Text="Choose a source to create, or restore an encrypted file offline."/>
-      <Button Content="Restore from .age file" Margin="0,12,0,0" HorizontalAlignment="Left" Click="Restore"/>
+      <PasswordBox x:Name="Pass" AutomationProperties.Name="Backup passphrase" MaxLength="256" Margin="0,7,0,14"/>
+      <StackPanel x:Name="RepeatBox">
+       <TextBlock Text="CONFIRM PASSPHRASE" Style="{StaticResource Label}"/>
+       <PasswordBox x:Name="Repeat" AutomationProperties.Name="Repeat passphrase" MaxLength="256" Margin="0,7,0,10"/>
+       <TextBlock Style="{StaticResource Detail}" Text="At least 12 characters. Keep it somewhere safe. There is no password reset."/>
+      </StackPanel>
+      <Button x:Name="OpenWallet" Content="Unlock wallet" Style="{StaticResource Primary}" Click="OpenProfile" Margin="0,10,0,0"/>
+      <Button x:Name="RestoreBackup" Content="Choose .age backup and restore" Style="{StaticResource Primary}" Click="Restore" Margin="0,10,0,0"/>
      </StackPanel>
      <StackPanel x:Name="Receive" Visibility="Collapsed">
       <TextBlock x:Name="ReceiverTitle" Style="{StaticResource Title}"/>
@@ -123,20 +128,32 @@
      </StackPanel>
     </StackPanel>
    </Border>
+   <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="GuidePanel">
+    <StackPanel>
+     <Border Height="144" CornerRadius="20" Margin="0,0,0,19">
+      <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
+     </Border>
+     <TextBlock Text="Your keys stay here" Style="{StaticResource Title}"/>
+     <TextBlock Style="{StaticResource Detail}" x:Name="GuideText" Margin="0,9,0,20"/>
+     <TextBlock Text="No connection needed" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Open or restore offline. Choose a server later to check incoming payments."/>
+    </StackPanel>
+   </Border>
    <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="Sources">
     <StackPanel>
-     <TextBlock Text="Chain source" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Label}" Text="LOCAL LIGHTWALLETD" Margin="0,14,0,8"/>
+     <TextBlock x:Name="SourceTitle" Text="Choose a sync source" Style="{StaticResource Title}"/>
+     <TextBlock x:Name="SourceDetail" Style="{StaticResource Detail}" Margin="0,8,0,5"/>
+     <TextBlock Style="{StaticResource Label}" Text="MY COMPUTER   /   LIGHTWALLETD" Margin="0,14,0,8"/>
      <DockPanel>
       <TextBlock Style="{StaticResource Mono}" FontSize="17" Text="127.0.0.1" Margin="0,0,10,0"/>
       <TextBox x:Name="Port" Text="9067" Width="78" MaxLength="5" Margin="0,0,10,0" ToolTip="Local gRPC port"/>
-      <Button x:Name="Local" Content="Create locally" Click="UseLocal"/>
+      <Button x:Name="Local" Content="Use local server" Click="UseLocal"/>
      </DockPanel>
      <Border Background="{StaticResource Rule}" Height="1" Margin="0,20,0,17"/>
      <TextBlock Text="PUBLIC   /   ONE ACTION" Style="{StaticResource Label}"/>
      <TextBlock Style="{StaticResource Mono}" x:Name="ServerName" FontSize="18" Margin="0,6,0,6"/>
      <TextBlock Style="{StaticResource Detail}" Text="The server sees your IP and requested block range. Permission ends after one action."/>
-     <Button x:Name="Remote" Content="Create via public server once" Click="UsePublic" Margin="0,13,0,0"/>
+     <Button x:Name="Remote" Content="Use public server once" Click="UsePublic" Margin="0,13,0,0"/>
      <StackPanel x:Name="BroadcastButtons" Visibility="Collapsed" Margin="0,16,0,0">
       <TextBlock Style="{StaticResource Label}" Text="SUBMIT THE REVIEWED TRANSACTION"/>
       <Button x:Name="BroadcastLocal" Margin="0,8,0,8" Click="SubmitLocal"/>
@@ -174,15 +191,16 @@
      </StackPanel>
     </Grid>
    </Border>
-   <DockPanel Grid.Row="4" Grid.ColumnSpan="3">
+   <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10" BorderBrush="#38FFD34D" BorderThickness="1" CornerRadius="18" Background="#12FFD34D" Padding="16,8">
+   <DockPanel>
+    <Ellipse Fill="{StaticResource Gold}" Width="7" Height="7" Margin="0,0,12,0"/>
     <Button x:Name="Stop" Content="Cancel" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Click="Cancel"/>
-    <TextBlock x:Name="Notice" Style="{StaticResource Detail}" Text="Offline. Open a saved profile by name or choose a source to create your first wallet."/>
+    <TextBlock x:Name="Notice" Style="{StaticResource Detail}" Foreground="#FFF0B9" AutomationProperties.LiveSetting="Polite"/>
    </DockPanel>
+   </Border>
    <DockPanel Grid.Row="5" Grid.ColumnSpan="3" Margin="0,0,0,14">
-    <Button Content="Offline lab" Click="Lab" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="8,0,0,0"/>
-    <Button Content="Terminal" Click="Inspect" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="8,0,0,0"/>
     <TextBlock x:Name="Warning" Style="{StaticResource Detail}"/>
    </DockPanel>
   </Grid>
  </ScrollViewer>
-</Window>
+</UserControl>

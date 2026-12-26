@@ -29,12 +29,13 @@ public partial class ChainWallet
         PreviewTouchDown += (_, _) => ObserveInput();
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.PowerModeChanged += OnPowerChange;
-        Closed += (_, _) =>
-        {
-            SystemEvents.SessionSwitch -= OnSessionSwitch;
-            SystemEvents.PowerModeChanged -= OnPowerChange;
-            LockView();
-        };
+    }
+
+    internal void Close()
+    {
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerChange;
+        LockView();
     }
 
     void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
@@ -69,7 +70,7 @@ public partial class ChainWallet
 
     void LockProfile(object sender, RoutedEventArgs e) => LockView();
 
-    void LockView()
+    internal void LockView()
     {
         lockGeneration++;
         running?.Cancel();
@@ -79,6 +80,8 @@ public partial class ChainWallet
         Profile.Clear();
         Reset();
         Status.Text = "LOCKED";
-        Notice.Text = "View locked. Enter the profile name and backup passphrase to open offline.";
+        ChooseMode("Open");
+        Notice.Text = "Wallet locked. Choose your wallet and enter its passphrase to unlock.";
+        (Window.GetWindow(this) as Suite)?.WalletChanged();
     }
 }
