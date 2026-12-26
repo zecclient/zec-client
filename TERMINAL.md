@@ -13,6 +13,8 @@ Home, Wallet, Terminal, NFTs, Lab and Testnet share one Windows application. Che
 | ZEC perpetual | [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals) | Public perpetual market contexts, no account ID |
 | Solana pools | [GeckoTerminal](https://www.geckoterminal.com/dex-api) | Bridged ZEC mint and requested results page |
 | Pool detail | GeckoTerminal | Selected pool address for hourly candles and trades |
+| Bridged supply or token precision | [Solana mainnet RPC](https://solana.com/docs/rpc/http/gettokensupply) | Public mint and finalized commitment |
+| Solana estimate | [Jupiter Swap](https://developers.jup.ag/docs/swap) | Both Solana mints, exact input amount and 1% slippage. No wallet address or signing key. |
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
 | Request deposit terms | NEAR 1Click | Actual receiving and refund addresses, pair, exact amount, deadline, tolerance and optional partner key, after consent |
 | Existing route status | [NEAR 1Click](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api) | Deposit address and optional deposit memo in the HTTPS request URL, after one-time consent |
@@ -23,7 +25,7 @@ Home, Wallet, Terminal, NFTs, Lab and Testnet share one Windows application. Che
 | Read an incoming memo | Selected lightwalletd server | One transaction ID and the connection IP |
 | Address or invoice | Local process only | No remote data |
 
-Network and Markets can refresh the selected source once a minute after an explicit request. Changing views, stopping updates or a failed refresh ends polling. Requests are bounded and cancellable. The terminal's HTTP data client bypasses proxies and follows no redirects. Embedded sign-in uses WebView2 networking and the merchant's own page resources. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
+Network, Markets and the selected pool under Venues can refresh once a minute after an explicit request. For a pool, only its prices and trades refresh. Switching pools or opening a Jupiter quote stops that watch. Changing views, stopping updates or a failed refresh ends polling. Requests are bounded and cancellable. The terminal's HTTP data client bypasses proxies and follows no redirects. Embedded sign-in uses WebView2 networking and the merchant's own page resources. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
 
 ## Collectibles
 
@@ -50,7 +52,13 @@ After checking the unified address locally, the terminal shows ZEC for mainnet, 
 
 Load the perpetual and pool list independently. The mark, oracle, hourly funding rate and open interest come from one market context. These are perpetual contract readings, separate from the spot conversion under Markets.
 
-Each Solana page contains up to 20 pools. The terminal checks that one token matches the exact bridged mint, shows both mint addresses and sorts by volume within the page. A matching mint does not establish the value or safety of the other asset. Select a pool and load the detail to request up to 24 hourly closing prices in USD and the latest five matching trades in the past day. Buy and sell refer to the first token shown. Switching pools clears the previous chart. This panel does not place orders.
+Each Solana page contains up to 20 pools. The terminal checks that one token matches the exact bridged mint, shows both mint addresses and sorts by volume within the page. A matching mint does not establish the value or safety of the other asset. Select a pool and load the detail to request up to 24 hourly closing prices in USD and the latest five matching trades in the past day. Buy and sell refer to the first token shown. Drag between prices to measure a move, Shift-click to mark a price level or right-click to clear all marks. Each snapshot resets the annotations. Switching pools clears the previous chart. This panel does not place orders.
+
+**Load ZEC supply** reads the raw amount from the finalized Solana mint and shows the slot and retrieval time. It does not add bridged units to native Zcash supply.
+
+**Quote** uses the paired token from the selected row. Compare it against bridged ZEC, SOL or USDC. Reverse the direction to sell the paired token. Check the full mint addresses before requesting a price. For tokens outside those three fixed mints, the client first compares the decimal count with Solana RPC. It stops if the mint has no supply or the decimals differ.
+
+Jupiter can route through other pools. The estimate checks the mints, exact input, minimum output, slippage and absence of a taker or transaction. Changing the amount or selection clears the result. A price is a snapshot. No order is submitted.
 
 ## Quote checks
 

@@ -10,7 +10,7 @@ namespace ZecClient;
 sealed record ExternalSwap(Route Route, string Refund, string Recipient)
 {
     const string BridgedMint = PublicData.SolZec;
-    const string UsdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    const string UsdcMint = PublicData.UsdcMint;
 
     internal static bool Supported(Asset asset) => (asset.Id, asset.Symbol, asset.Decimals) is
         ("nep141:sol.omft.near", "SOL", 9) or

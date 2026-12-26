@@ -23,9 +23,9 @@ public partial class Terminal
         return "Perpetual market snapshot. No position or account data.";
     });
 
-    async void LoadPools(object sender,RoutedEventArgs e)=>await RefreshPools(1);
-    async void PreviousPools(object sender,RoutedEventArgs e)=>await RefreshPools(poolPage-1);
-    async void MorePools(object sender,RoutedEventArgs e)=>await RefreshPools(poolPage+1);
+    async void LoadPools(object sender,RoutedEventArgs e) { StopWatching(); await RefreshPools(1); }
+    async void PreviousPools(object sender,RoutedEventArgs e) { StopWatching(); await RefreshPools(poolPage-1); }
+    async void MorePools(object sender,RoutedEventArgs e) { StopWatching(); await RefreshPools(poolPage+1); }
     Task RefreshPools(int page)=>Run("Reading Solana pools from GeckoTerminal…","No usable pool response.",async token=>
     {
         var rows=await data.ReadPools(page,token);
@@ -42,7 +42,11 @@ public partial class Terminal
 
     void PoolChanged(object sender,SelectionChangedEventArgs e)
     {
+        if (watching == "pool") StopWatching();
         var p=PoolList.SelectedItem as Pool;
+        ResetPoolQuote();
+        PoolWatch.IsEnabled = false;
+        PoolQuoteButton.IsEnabled=p?.Paired!=null;
         LoadTapeButton.IsEnabled=p!=null;
         TapePair.Text=p?.Label??"Select a pool";
         PoolKeys.Text=p==null?"":$"Pool    {p.Address}\nBase    {p.Base}\nQuote   {p.Quote}";
@@ -54,7 +58,11 @@ public partial class Terminal
         TapeAge.Text="";
     }
 
-    async void LoadTape(object sender,RoutedEventArgs e)=>await RefreshTape();
+    async void LoadTape(object sender,RoutedEventArgs e)
+    {
+        StopWatching();
+        await RefreshTape();
+    }
     Task RefreshTape()=>Run("Reading hourly candles and recent trades…","Chart or trades unavailable.",async token=>
     {
         if(PoolList.SelectedItem is not Pool p) return "Select a pool first.";
@@ -68,11 +76,12 @@ public partial class Terminal
             range==0?45:87-84*(double)((v-low)/range))));
         points.Freeze();
         PoolLine.Points=points;
+        PoolWatch.IsEnabled=true;
         TapeHint.Visibility=Visibility.Collapsed;
         PoolMeasure.Bind(prices);
-        PoolPrice.Text=prices[^1].ToString("$0.00##########",Inv)+$"   /   {prices.Length} hourly bars";
+        PoolPrice.Text=prices[^1].ToString(prices[^1] >= 1 ? "$#,0.00##" : "$0.00##########",Inv)+$"   /   {prices.Length} hourly bars";
         PoolTrades.Text=tape.Trades.Length==0?"No matching trades in 24h.":string.Join("\n",tape.Trades);
         TapeAge.Text=$"Retrieved {DateTime.UtcNow:HH:mm:ss} UTC   /   base token";
-        return "GeckoTerminal snapshot. Side and price refer to the first token in the pair.";
+        return "First token in USD. Drag to measure, Shift-click to mark a price, right-click to clear.";
     });
 }

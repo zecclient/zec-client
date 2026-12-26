@@ -47,17 +47,17 @@ The build fetches both locked Rust dependency sets and assembles the desktop, ch
 | `ZecClient.exe --mainnet` | [Shielded wallet](PAYMENTS.md) on Zcash mainnet | Local or single-use public sync and broadcast |
 | `ZecClient.exe --lab` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
 | `ZecClient.exe --testnet` | [Testnet wallet](PAYMENTS.md) with separate accounts and test coins | Local or single-use public sync and broadcast |
-| `ZecClient.exe --terminal` | [Terminal](TERMINAL.md) with address inspection, QR requests, public chain data and external swaps | Local tools work offline. Provider requests are manual. |
+| `ZecClient.exe --terminal` | [Terminal](TERMINAL.md) with address inspection, QR requests, public chain data and external swaps | Local tools work offline. Live data is opt-in. |
 
 ## Explore the terminal
 
-Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --terminal` from the repository root. The terminal opens offline without loading a wallet. Each data provider is contacted only when you request an update.
+Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --terminal` from the repository root. The terminal opens offline without loading a wallet. Load a snapshot on demand. On Network, Markets and Venues, you can also enable one-minute updates for the current data source. On Venues this refreshes only the selected pool's chart and trades.
 
 | View | What you can do | Source |
 | --- | --- | --- |
 | Network | Inspect a mainnet block, compare pool balances and check the shielded share of supply | Local Zebra RPC or one-time ZecBlock access |
 | Markets | Chart ZEC/USD and convert a ZEC amount using the latest snapshot | Coinbase Exchange |
-| Venues | Inspect bridged ZEC pools, hourly prices, recent trades and perpetual funding | GeckoTerminal and Hyperliquid |
+| Venues | Check bridged ZEC supply, pool charts, recent trades and perpetual funding. Compare Solana swap estimates. | Solana RPC, GeckoTerminal, Hyperliquid and Jupiter |
 | Swap / Bridge | Preview prices, review signed external deposit instructions and track a deposit | NEAR Intents 1Click |
 | Privacy | Inspect the receiver types in an address | Local |
 | NFTs | Browse zkSNARKs, inspect traits and fixed asks, open the [experimental checkout](TERMINAL.md#collectibles) | Zilk Road |
@@ -161,7 +161,7 @@ The wallet runs Rust. These checks run in development. They cover the modeled ru
 | Sync | The server sees the requesting IP and block range. The client checks network, upgrade, hash links and shielded tree frontiers, then commits each scan atomically. |
 | Broadcast | The server receives the signed transaction and can link it to the connection. A retry resends the same bytes. |
 | Trust | A light client relies on its selected server for the chain it sees. Use an indexer backed by your own validating node for independent consensus verification. |
-| Terminal | Public data and previews are optional. External deposits disclose the receiving and refund addresses, amount and pair. Artwork requests reveal visible token numbers to Zilk Road. Select **Text only** before loading to omit those requests. |
+| Terminal | Public data and previews are optional. Jupiter receives the selected token pair and amount. External deposits disclose the receiving and refund addresses, amount and pair. Artwork requests reveal visible token numbers to Zilk Road. Select **Text only** before loading to omit those requests. |
 | Checkout | Zilk Road sees the delivery account and order. The wallet receives an invoice through a local pipe. The order code and web session stay outside the wallet. |
 | Incoming memos | A manual lookup discloses one transaction ID to your selected server. The wallet decrypts the message locally. |
 

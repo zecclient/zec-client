@@ -18,6 +18,52 @@
   <RadialGradientBrush x:Key="Haze" Center=".34,.12" GradientOrigin=".34,.12" RadiusX=".72" RadiusY=".97">
    <GradientStop Color="#37332D"/><GradientStop Color="#212328" Offset=".46"/><GradientStop Color="#121317" Offset="1"/>
   </RadialGradientBrush>
+  <Style x:Key="ScrollPage" TargetType="RepeatButton">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="12"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ScrollBar">
+     <Border Background="#16000000" CornerRadius="6">
+      <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+       <Track.DecreaseRepeatButton>
+        <RepeatButton x:Name="Previous" Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}"/>
+       </Track.DecreaseRepeatButton>
+       <Track.Thumb>
+        <Thumb>
+         <Thumb.Template><ControlTemplate TargetType="Thumb">
+          <Border x:Name="Grip" CornerRadius="5" Background="#81838C" Margin="2"/>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="{StaticResource Gold}"/></Trigger>
+           <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="{StaticResource Gold}"/></Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate></Thumb.Template>
+        </Thumb>
+       </Track.Thumb>
+       <Track.IncreaseRepeatButton>
+        <RepeatButton x:Name="Next" Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPage}"/>
+       </Track.IncreaseRepeatButton>
+      </Track>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="Orientation" Value="Horizontal">
+       <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+       <Setter TargetName="Previous" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+       <Setter TargetName="Next" Property="Command" Value="ScrollBar.PageRightCommand"/>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+   <Style.Triggers>
+    <Trigger Property="Orientation" Value="Horizontal">
+     <Setter Property="Height" Value="12"/><Setter Property="Width" Value="Auto"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
   <ControlTemplate x:Key="Field" TargetType="Control">
    <Border CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" x:Name="Outline">
     <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>

@@ -302,26 +302,32 @@
     </StackPanel>
     <StackPanel Visibility="Collapsed">
      <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Load ZEC perp" Click="LoadPerp" Style="{StaticResource Small}"/>
-      <TextBlock Style="{StaticResource Title}" Text="ZEC perpetual   /   Hyperliquid" FontSize="26"/>
+      <Button DockPanel.Dock="Right" Content="Load ZEC supply" Click="LoadSupply" Style="{StaticResource Small}" ToolTip="Read the bridged ZEC mint from Solana mainnet RPC"/>
+      <Button DockPanel.Dock="Right" Content="Load perpetual" Click="LoadPerp" Style="{StaticResource Small}" Margin="0,0,8,0"/>
+      <TextBlock Style="{StaticResource Title}" Text="ZEC markets" FontSize="26"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Each venue sees your IP when you load its prices."/>
-     <local:Plate Tone="Honey" Lines="True" Padding="18,13"><DockPanel><local:Sculpture Model="Pulse" Width="112" Height="66" Margin="0,0,16,0"/><UniformGrid Columns="4">
+     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Hyperliquid provides perpetuals. Solana RPC reports bridged supply. Each sees your IP on request."/>
+     <local:Plate Tone="Honey" Lines="True" Padding="18,13"><DockPanel><local:Sculpture Model="Pulse" Width="86" Height="60" Margin="0,0,16,0"/><UniformGrid Columns="5">
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="MARK   /   USD"/><TextBlock x:Name="PerpMark" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Foreground="{StaticResource Gold}" Text="· · ·"/></StackPanel>
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="ORACLE   /   USD"/><TextBlock x:Name="PerpOracle" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="FUNDING   /   1H"/><TextBlock x:Name="PerpRate" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
       <StackPanel><TextBlock Style="{StaticResource Label}" Text="OPEN INTEREST   /   ZEC"/><TextBlock x:Name="PerpSize" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="ZEC ON SOLANA"/><Viewbox Height="26" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,6,0,0"><TextBlock x:Name="SolSupply" Style="{StaticResource Mono}" FontSize="21" Text="· · ·" Foreground="{StaticResource Gold}"/></Viewbox></StackPanel>
      </UniformGrid></DockPanel></local:Plate>
-     <TextBlock x:Name="PerpAge" Style="{StaticResource Detail}" Margin="0,6,0,16" Text="No market snapshot yet."/>
+     <DockPanel Margin="0,6,0,12">
+      <TextBlock x:Name="SupplyAge" HorizontalAlignment="Right" DockPanel.Dock="Right" Style="{StaticResource Detail}" Text="No supply snapshot yet."/>
+      <TextBlock x:Name="PerpAge" Style="{StaticResource Detail}" Text="No perpetual snapshot yet."/>
+     </DockPanel>
      <DockPanel>
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+       <Button x:Name="PoolWatch" Click="WatchClick" Content="Update every minute" Style="{StaticResource Small}" IsEnabled="False" Margin="0,0,10,0" ToolTip="Load pool detail first. Updates cover only this pool's chart and trades."/>
        <Button Content="Load pools" Click="LoadPools" Style="{StaticResource Small}"/>
        <Button Content="←" AutomationProperties.Name="Previous pools" x:Name="PrevPools" IsEnabled="False" Click="PreviousPools" Style="{StaticResource Small}" Margin="8,0"/>
        <Button Content="→" AutomationProperties.Name="Next pools" x:Name="NextPools" IsEnabled="False" Click="MorePools" Style="{StaticResource Small}"/>
       </StackPanel>
       <TextBlock Style="{StaticResource Title}" Text="Solana pools   /   GeckoTerminal" FontSize="24"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Bridged ZEC. Check the mint. GeckoTerminal sees which pool you open."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Check the mint before quoting. GeckoTerminal sees which pool you open."/>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.36*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <local:Plate Tone="Glass" Padding="16">
@@ -338,14 +344,15 @@
           </TextBlock>
          </Grid>
         </DockPanel>
-        <TextBlock Style="{StaticResource Label}" Text="PAIR + VENUE                  24H USD        LIQUIDITY" FontFamily="Consolas" Margin="5,0,0,9"/>
+        <TextBlock Style="{StaticResource Label}" Text="PAIR + VENUE                        24H USD         LIQUIDITY" FontFamily="Consolas" Margin="5,0,0,9"/>
         <Grid>
-        <ListBox x:Name="PoolList" SelectionChanged="PoolChanged" Height="165" FontFamily="Consolas" FontSize="13"
+        <ListBox x:Name="PoolList" SelectionChanged="PoolChanged" Height="150" Padding="0" FontFamily="Consolas" FontSize="13"
           Background="Transparent" Foreground="{StaticResource Text}" DisplayMemberPath="Row" BorderThickness="0"
           AutomationProperties.Name="Bridged ZEC pools" ScrollViewer.HorizontalScrollBarVisibility="Auto">
          <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem">
            <Setter Property="Padding" Value="6,5"/>
+           <Setter Property="Height" Value="25"/>
            <Setter Property="ToolTip" Value="{Binding Address}"/>
            <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="ListBoxItem">
@@ -373,23 +380,50 @@
         <Expander Header="Pool and mint addresses" Margin="0,7,0,0" Foreground="{StaticResource Muted}"><TextBlock x:Name="PoolKeys" Style="{StaticResource Mono}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/></Expander>
        </StackPanel>
       </local:Plate>
-      <local:Plate Tone="Pearl" Grid.Column="2" Padding="16">
+      <local:Plate Tone="Pearl" Grid.Column="2" Padding="16,13">
        <StackPanel>
-        <DockPanel>
+        <DockPanel Margin="0,0,0,8">
+         <Button x:Name="PoolQuoteButton" ToolTip="Switch between chart and Jupiter quote" DockPanel.Dock="Right" Click="TogglePoolQuote" Content="Quote" Style="{StaticResource Small}" IsEnabled="False" Margin="6,0,0,0"/>
          <Button x:Name="LoadTapeButton" DockPanel.Dock="Right" Click="LoadTape" IsEnabled="False" Style="{StaticResource Small}" Content="Load detail"/>
          <TextBlock x:Name="TapePair" Text="Select a pool" TextTrimming="CharacterEllipsis" Style="{StaticResource Label}"/>
         </DockPanel>
-        <TextBlock x:Name="PoolPrice" Style="{StaticResource Mono}" FontSize="17" Foreground="{StaticResource Gold}" Margin="0,8" Text="Base token   /   USD"/>
-        <Border Background="#65131519" CornerRadius="18" Height="95" Padding="8">
-         <Grid>
-          <Viewbox Stretch="Fill"><Canvas Height="90" Width="420"><Polyline Stroke="{StaticResource Gold}" StrokeThickness="2" x:Name="PoolLine"/></Canvas></Viewbox>
-          <TextBlock x:Name="TapeHint" Style="{StaticResource Detail}" Text="Load detail for prices and trades" HorizontalAlignment="Center"/>
-          <local:ChartMeasure x:Name="PoolMeasure" Edge="0.0333333333" AutomationProperties.Name="Measure pool price changes"/>
-         </Grid>
-        </Border>
-        <TextBlock Text="UTC           SIDE         VOLUME USD" FontFamily="Consolas" Margin="0,12,0,5" Style="{StaticResource Label}"/>
-        <TextBlock x:Name="PoolTrades" FontSize="14" Style="{StaticResource Mono}" LineHeight="18" Text="No trades loaded."/>
-        <TextBlock x:Name="TapeAge" Style="{StaticResource Detail}" Margin="0,7,0,0"/>
+        <StackPanel x:Name="PoolChart">
+         <TextBlock x:Name="PoolPrice" Style="{StaticResource Mono}" FontSize="17" Foreground="{StaticResource Gold}" Margin="0,0,0,6" Text="Base token   /   USD"/>
+         <Border Background="#65131519" CornerRadius="18" Height="87" Padding="8">
+          <Grid>
+           <Viewbox Stretch="Fill"><Canvas Height="90" Width="420"><Polyline Stroke="{StaticResource Gold}" StrokeThickness="2" x:Name="PoolLine"/></Canvas></Viewbox>
+           <TextBlock x:Name="TapeHint" Style="{StaticResource Detail}" Text="Load detail for prices and trades" HorizontalAlignment="Center"/>
+           <local:ChartMeasure x:Name="PoolMeasure" Edge="0.0333333333" AutomationProperties.Name="Measure pool price changes"/>
+          </Grid>
+         </Border>
+         <TextBlock Text="UTC           SIDE         VOLUME USD" FontFamily="Consolas" Margin="0,8,0,3" Style="{StaticResource Label}"/>
+         <TextBlock x:Name="PoolTrades" FontSize="14" Style="{StaticResource Mono}" LineHeight="18" Text="No trades loaded."/>
+         <TextBlock x:Name="TapeAge" Style="{StaticResource Detail}" Margin="0,7,0,0"/>
+        </StackPanel>
+        <StackPanel x:Name="PoolSwap" Visibility="Collapsed">
+         <DockPanel>
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" x:Name="SettleOptions">
+           <Button x:Name="PayZec" Content="ZEC" Click="PickSettlement" Style="{StaticResource Small}"/>
+           <Button x:Name="PaySol" Content="SOL" Click="PickSettlement" Style="{StaticResource Small}" Margin="5,0"/>
+           <Button x:Name="PayUsdc" Content="USDC" Click="PickSettlement" Style="{StaticResource Small}"/>
+          </StackPanel>
+          <TextBlock x:Name="PairedIdentity" TextTrimming="CharacterEllipsis" Style="{StaticResource Detail}"/>
+         </DockPanel>
+         <DockPanel Margin="0,10,0,8">
+          <Button DockPanel.Dock="Right" Click="FlipPoolQuote" Content="⇄" Style="{StaticResource Small}" Margin="8,0,0,0" ToolTip="Reverse direction" AutomationProperties.Name="Reverse Jupiter quote"/>
+          <TextBlock DockPanel.Dock="Right" x:Name="PoolFrom" FontWeight="SemiBold" Margin="8,0,0,0"/>
+          <TextBox x:Name="PoolInput" MaxLength="35" AutomationProperties.Name="Jupiter input amount" TextChanged="EditPoolQuote"/>
+         </DockPanel>
+         <Border Background="#6612151A" CornerRadius="16" Padding="13,9">
+          <StackPanel>
+           <TextBlock x:Name="PoolOutput" FontWeight="SemiBold" FontSize="21" Foreground="{StaticResource Gold}" TextWrapping="Wrap"/>
+           <TextBlock x:Name="PoolFloor" Style="{StaticResource Detail}" FontSize="13" Margin="0,3,0,0"/>
+           <TextBlock x:Name="PoolSources" Style="{StaticResource Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontSize="13" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+          </StackPanel>
+         </Border>
+         <Button Content="Get Jupiter quote" Style="{StaticResource Primary}" Click="RequestPoolQuote" Margin="0,9,0,6"/>
+         <TextBlock x:Name="PoolDisclosure" Style="{StaticResource Detail}" FontSize="13"/>
+        </StackPanel>
        </StackPanel>
       </local:Plate>
      </Grid>

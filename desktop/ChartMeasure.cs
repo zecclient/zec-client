@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace ZecClient;
 
-// A measurement always uses two actual closes from the same snapshot.
+// Anchor ranges and horizontal levels to actual closes from the current snapshot.
 public sealed class ChartMeasure : FrameworkElement
 {
     readonly List<(int A,int B)> marks = new();
@@ -25,7 +25,7 @@ public sealed class ChartMeasure : FrameworkElement
         Focusable = true;
         ClipToBounds = true;
         Cursor = Cursors.Cross;
-        ToolTip = "Drag between prices to measure. Right-click or press Delete to clear.";
+        ToolTip = "Drag between prices. Shift-click for a level. Right-click or press Delete to clear.";
     }
 
     internal void Bind(decimal[] data)
@@ -45,6 +45,16 @@ public sealed class ChartMeasure : FrameworkElement
     internal void MeasureRange(int a, int b)
     {
         if (a == b || a < 0 || b < 0 || a >= prices.Length || b >= prices.Length) return;
+        Mark(a,b);
+    }
+
+    internal void MeasureLevel(int i)
+    {
+        if (i >= 0 && i < prices.Length) Mark(i,i);
+    }
+
+    void Mark(int a, int b)
+    {
         if (marks.Count == 8) marks.RemoveAt(0);
         marks.Add((a,b));
         InvalidateVisual();
@@ -62,6 +72,12 @@ public sealed class ChartMeasure : FrameworkElement
     {
         if (prices.Length < 2) return;
         Focus();
+        if (Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            MeasureLevel(Index(e));
+            e.Handled = true;
+            return;
+        }
         if (!CaptureMouse()) return;
         start = end = Index(e);
         InvalidateVisual();
@@ -108,6 +124,12 @@ public sealed class ChartMeasure : FrameworkElement
     void Trace(DrawingContext dc, int a, int b)
     {
         var first = At(a);
+        if (a == b)
+        {
+            dc.DrawLine(guide, new Point(0,first.Y), new Point(ActualWidth,first.Y));
+            dc.DrawEllipse(ink,mark,first,3,3);
+            return;
+        }
         var last = At(b);
         dc.DrawLine(mark, first, last);
         dc.DrawEllipse(ink,mark,first,3,3);
@@ -130,7 +152,7 @@ public sealed class ChartMeasure : FrameworkElement
             if (start >= 0) Trace(dc,start,end);
         }
         string text = "USD " + prices[to].ToString("0.00##########", CultureInfo.InvariantCulture);
-        if (from >= 0 && prices[from] > 0)
+        if (from >= 0 && from != to && prices[from] > 0)
             text += "   " + ((double)prices[to]/(double)prices[from]-1).ToString("+0.00%;-0.00%;0.00%", CultureInfo.InvariantCulture);
         var label = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), 13, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);

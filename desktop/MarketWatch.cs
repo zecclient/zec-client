@@ -31,6 +31,12 @@ public partial class Terminal
             PriceWatch.Content = "Stop updates";
             Status.Text = "Checking Coinbase every minute while Markets is open.";
         }
+        else if (target == "pool" && PoolWatch.IsEnabled && PoolChart.Visibility == Visibility.Visible &&
+            PoolList.SelectedItem is Pool p && PoolLine.Points?.Count > 1)
+        {
+            PoolWatch.Content = "Stop updates";
+            Status.Text = $"Checking {p.Label} prices and trades on GeckoTerminal every minute.";
+        }
         else return;
         watching = target;
         watch.Start();
@@ -41,7 +47,7 @@ public partial class Terminal
         if (watching == "node" && !publicSource) StopWatching();
     }
 
-    void WatchClick(object sender, RoutedEventArgs e) => SetWatch(sender == NodeWatch ? "node" : "market");
+    void WatchClick(object sender, RoutedEventArgs e) => SetWatch(sender == NodeWatch ? "node" : sender == PoolWatch ? "pool" : "market");
 
     void StopWatching()
     {
@@ -51,6 +57,7 @@ public partial class Terminal
         pending?.Cancel();
         watching = "";
         NodeWatch.Content = PriceWatch.Content = "Update every minute";
+        PoolWatch.Content = "Update every minute";
         Status.Text = "Automatic updates stopped.";
     }
 
@@ -66,10 +73,13 @@ public partial class Terminal
         int version = watchVersion;
         var previousTip = tip;
         var previousMarket = market;
+        var previousPool = PoolLine.Points;
         if (watching == "node") await ReadNode(publicSource);
+        else if (watching == "pool") await RefreshTape();
         else await ReadMarket(dailyChart);
         if (version != watchVersion) return;
-        if (ReferenceEquals(previousTip,tip) && ReferenceEquals(previousMarket,market))
+        if (ReferenceEquals(previousTip,tip) && ReferenceEquals(previousMarket,market) &&
+            ReferenceEquals(previousPool,PoolLine.Points))
         {
             string error = Status.Text;
             StopWatching();

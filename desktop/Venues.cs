@@ -9,9 +9,11 @@ using System.Threading.Tasks;
 
 namespace ZecClient;
 
-sealed record Pool(string Address,string Base,string Quote,string Label,decimal Volume,decimal Liquidity)
+sealed record Pool(string Address,string Base,string Quote,string Label,decimal Volume,decimal Liquidity,Asset? Paired)
 {
     public string Row => FormattableString.Invariant($"{Label,-27}  ${Volume,13:N0}   ${Liquidity,13:N0}");
+    public override string ToString() => FormattableString.Invariant(
+        $"{Label}, 24 hour volume {Volume:N0} USD, liquidity {Liquidity:N0} USD");
 }
 
 sealed record Perpetual(decimal Mark,decimal Oracle,decimal Funding,decimal Interest);
@@ -80,9 +82,10 @@ sealed partial class PublicData
                 }
                 string Label(string mint)
                 {
-                    if(mint==SolZec) return "ZEC";
+                    var known=Settlement.SingleOrDefault(token=>token.Id==mint);
+                    if(known!=null) return known.Symbol;
                     var ticker=tokens["solana_"+mint].GetProperty("symbol").GetString();
-                    if(string.IsNullOrEmpty(ticker) || ticker.Length>10 || ticker.Equals("ZEC",StringComparison.OrdinalIgnoreCase)
+                    if(string.IsNullOrEmpty(ticker) || ticker.Length>10 || Settlement.Any(token=>token.Symbol.Equals(ticker,StringComparison.OrdinalIgnoreCase))
                         || !ticker.All(c=>char.IsAsciiLetterOrDigit(c)||c is '$' or '.' or '-')) return mint[..6]+"…";
                     return ticker;
                 }
@@ -92,9 +95,14 @@ sealed partial class PublicData
                 var dex=Id("dex");
                 if((a==SolZec)==(b==SolZec) || item.GetProperty("id").GetString()!="solana_"+address ||
                     dex.Length is 0 or >32 || !dex.All(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_')) continue;
+                var other=a==SolZec?b:a;
+                Asset? paired=Settlement.SingleOrDefault(t=>t.Id==other);
+                if(paired==null && tokens["solana_"+other].TryGetProperty("decimals",out var scale) &&
+                    scale.ValueKind==JsonValueKind.Number && scale.TryGetInt32(out int digits) && digits is >=0 and <=18)
+                    paired=new Asset(Label(other),Label(other),other,digits,"");
                 var venue=dex.Length>11?dex[..10]+"…":dex;
                 result.Add(new Pool(address,a,b,$"{Label(a)}/{Label(b)}  {venue}",
-                    Metric(attrs.GetProperty("volume_usd").GetProperty("h24")),Metric(attrs.GetProperty("reserve_in_usd"))));
+                    Metric(attrs.GetProperty("volume_usd").GetProperty("h24")),Metric(attrs.GetProperty("reserve_in_usd")),paired));
             }
             catch(Exception ex) when(ex is KeyNotFoundException or InvalidOperationException or InvalidDataException
                 or ArgumentNullException) { continue; }

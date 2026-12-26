@@ -45,6 +45,9 @@ public partial class Terminal
         internal int WithKey;
         internal ExternalSwap? Order;
         internal string State="PROCESSING", Memo="123";
+        internal int JupiterCase;
+        internal int SupplyDigits=6;
+        internal int SupplySlot=123456;
         internal const string DepositId="11111111111111111111111111111111";
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
@@ -107,6 +110,32 @@ public partial class Terminal
                     quoteResponse = new { quote = new { depositAddress = new string('1', 31) + "3" },
                     quoteRequest = new { dry = false, originAsset = Asset.Others[0].Id, destinationAsset = Asset.Native.Id } } };
             }
+            else if (u.AbsoluteUri == PublicData.SolanaRpc)
+            {
+                using var doc = JsonDocument.Parse(body);
+                var root = doc.RootElement;
+                var args = root.GetProperty("params");
+                string? mint = args[0].GetString();
+                if (request.Method != HttpMethod.Post || root.GetProperty("method").GetString() != "getTokenSupply" ||
+                    root.GetProperty("id").GetInt32() != 1 || root.GetProperty("jsonrpc").GetString() != "2.0" ||
+                    args.GetArrayLength() != 2 || args[1].GetProperty("commitment").GetString() != "finalized" ||
+                    (mint != PublicData.SolZec && mint != new string('A',44))) Bad = true;
+                obj = new { jsonrpc = "2.0", id = 1, result = new { context = new {slot = SupplySlot},
+                    value = new {amount = "123400000001", decimals = mint == PublicData.SolZec ? 8 : SupplyDigits} } };
+            }
+            else if (u.AbsoluteUri.StartsWith(PublicData.Jupiter, StringComparison.Ordinal))
+            {
+                string input = PublicData.SolZec, output = new string('A',44);
+                if (request.Method != HttpMethod.Get || body.Length != 0 ||
+                    u.AbsoluteUri != PublicData.Jupiter + "inputMint=" + input + "&outputMint=" + output +
+                        "&amount=1000000&slippageBps=100") Bad = true;
+                obj = new { inputMint = input, outputMint = JupiterCase == 1 ? input : output,
+                    swapMode = "ExactIn", inAmount = JupiterCase == 2 ? "999999" : "1000000",
+                    outAmount = "7500000", otherAmountThreshold = JupiterCase == 3 ? "6700000" : "7425000",
+                    taker = JupiterCase == 4 ? input : null, transaction = JupiterCase == 5 ? "transaction" : null,
+                    slippageBps = 100, feeBps = 10, routePlan = new[] { new { swapInfo = new {
+                        inputMint = input, outputMint = output, label = "Orca" } } } };
+            }
             else if(u.AbsoluteUri==PublicData.Perps)
             {
                 if(request.Method!=HttpMethod.Post || body!="{\"type\":\"metaAndAssetCtxs\"}") Bad=true;
@@ -151,7 +180,7 @@ public partial class Terminal
         var y=new string('B',44);
         var z=PublicData.SolZec;
         var now=DateTimeOffset.UtcNow;
-        object Token(string id,string symbol)=>new{id="solana_"+id,type="token",attributes=new{address=id,symbol}};
+        object Token(string id,string symbol)=>new{id="solana_"+id,type="token",attributes=new{address=id,symbol,decimals=6}};
         object Ref(string id)=>new{data=new{id="solana_"+id}};
         object Pair(string a,string b,char id,string volume)=>new{
             id="solana_"+new string(id,44),attributes=new{address=new string(id,44),reserve_in_usd="125000",volume_usd=new{h24=volume}},
@@ -215,7 +244,8 @@ public partial class Terminal
             app.Holding.Text="2";
             Check(app.Chart.Points.Count==24 && app.Valuation.Text=="1,512.36","watch value");
             app.PriceMeasure.MeasureRange(0,3);
-            Check(app.PriceMeasure.Count == 1, "chart drawing");
+            app.PriceMeasure.MeasureLevel(5);
+            Check(app.PriceMeasure.Count == 2, "price level and chart range");
             Capture("markets");
             await app.ReadMarket(true);
             Check(app.Chart.Points.Count==30 && app.PriceMeasure.Count==0,"daily chart resets marks");
@@ -353,8 +383,15 @@ public partial class Terminal
             Check(replay.Seen.Count==calls,"no venue call on navigation");
             await app.RefreshPerp();
             Check(app.PerpMark.Text=="74.10" && app.PerpRate.Text=="-0.003000%","perp mapped by symbol");
+            await app.RefreshSupply();
+            Check(app.SolSupply.Text == "1,234.00000001" && app.supplySlot == 123456, "exact mint supply");
+            replay.SupplySlot--;
+            await app.RefreshSupply();
+            Check(app.supplySlot == 123456 && app.Status.Text.Contains("verify"), "no stale supply");
             await app.RefreshPools(1);
             Check(app.PoolList.Items.Count==2 && app.PoolKeys.Text.Contains(PublicData.SolZec),"pool membership");
+            Check(app.PoolList.SelectedItem?.ToString() == "SAMPLE/ZEC  example, 24 hour volume 50,000 USD, liquidity 125,000 USD",
+                "readable pool summary");
             var beforeFilter = replay.Seen.Count;
             app.PoolQuery.Text = "sample";
             Check(app.PoolList.Items.Count==1 && replay.Seen.Count==beforeFilter, "local pool filter");
@@ -363,10 +400,45 @@ public partial class Terminal
             Check(app.TapeHint.Visibility==System.Windows.Visibility.Collapsed && app.PoolLine.Points.Count==3 && app.PoolTrades.Text.Contains("BUY") &&
                 !app.PoolTrades.Text.Contains("SELL"),"chart and matching trades");
             app.PoolMeasure.MeasureRange(0,2);
+            app.PoolMeasure.MeasureLevel(1);
+            Check(app.PoolMeasure.Count == 2, "pool price level and chart range");
+            app.PoolWatch.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+            Check(app.watch.IsEnabled && app.watching == "pool", "opt in to one pool");
             Capture("venues");
+            void Click(Button button) => button.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+            int priorQuotes = replay.Seen.Count;
+            Click(app.PoolQuoteButton);
+            Check(!app.watch.IsEnabled && !app.PoolWatch.IsEnabled, "no watching during quote");
+            app.PoolInput.Text = "0.000000001";
+            await app.RefreshPoolQuote();
+            Check(replay.Seen.Count == priorQuotes, "precision checked locally");
+            app.PoolInput.Text = "0.01";
+            replay.SupplyDigits = 5;
+            await app.RefreshPoolQuote();
+            Check(replay.Seen.Count == priorQuotes + 1 && replay.Seen.Last().AbsoluteUri == PublicData.SolanaRpc,
+                "reject inconsistent mint precision before Jupiter");
+            replay.SupplyDigits = 6;
+            for (int i = 5; i >= 0; i--)
+            {
+                replay.JupiterCase = i;
+                app.nextQuote = 0;
+                await app.RefreshPoolQuote();
+                if (i != 0) Check(app.PoolOutput.Text == "Receive SAMPLE" && app.PoolSources.Text == "", "reject quote " + i);
+            }
+            Check(app.PoolOutput.Text == "7.5 SAMPLE" && app.PoolFloor.Text.Contains("7.425 SAMPLE") &&
+                app.PoolSources.Text.Contains("Orca"), "Jupiter quote and minimum");
+            Capture("quote");
+            app.PoolInput.Text = "1";
+            Check(app.PoolSources.Text == "" && !app.PoolOutput.Text.Contains("7.5"), "edit clears estimate");
+            Click(app.PayUsdc);
+            Check(app.PoolFrom.Text == "USDC" && app.PoolInput.Text == "", "change settlement token");
+            app.FlipPoolQuote(app, new System.Windows.RoutedEventArgs());
+            Check(app.PoolFrom.Text == "SAMPLE" && app.PoolOutput.Text == "Receive USDC", "reverse quote");
+            app.PoolInput.Text = "1";
             app.PoolList.SelectedIndex=1;
-            Check(app.TapeHint.Visibility==System.Windows.Visibility.Visible && app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
+            Check(!app.PoolWatch.IsEnabled && app.TapeHint.Visibility==System.Windows.Visibility.Visible && app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
             Page(6);
+            Check(app.PoolSwap.Visibility == System.Windows.Visibility.Collapsed && app.PoolInput.Text == "", "clear previous quote");
             int beforeBook = replay.Seen.Count;
             Check(!app.Checkout.IsEnabled && !app.LoadArt.IsEnabled, "empty collection");
             await app.RefreshCollection();

@@ -60,6 +60,7 @@ public partial class Terminal : UserControl
     {
         StopWatching();
         pending?.Cancel();
+        ResetPoolQuote();
         StopGallery();
         ClearOrder();
         Tracking.IsExpanded=false;
@@ -76,6 +77,7 @@ public partial class Terminal : UserControl
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
         ToolTitle.Text = selected == 6 ? "NFT market" : "Terminal";
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
+        if (selected != 5 && PoolInput != null) ResetPoolQuote();
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
         if (selected == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
         if (selected != 2 && Tracking != null) { ClearOrder(); Tracking.IsExpanded = false; }
@@ -212,7 +214,7 @@ public partial class Terminal : UserControl
         ChartHint.Visibility=Visibility.Collapsed;
         ChartSpan.Text=$"{(daily?"DAILY":"HOURLY")}    /    {m.Candles[0].Time:MMM dd HH:mm} - {m.Candles[^1].Time:MMM dd HH:mm} UTC    /    AS OF {m.At:HH:mm:ss}";
         ShowValue();
-        return "Drag on the chart to measure a move. Right-click to clear. The latest candle is still open.";
+        return "Drag to measure. Shift-click to mark a price. Right-click to clear. The latest candle is still open.";
     });
 
     void WatchChanged(object sender,TextChangedEventArgs e) => ShowValue();
@@ -366,7 +368,9 @@ public partial class Terminal : UserControl
 
     internal void ClearWalletData()
     {
+        StopWatching();
         pending?.Cancel();
+        ResetPoolQuote();
         ClearOrder();
         foreach (var field in new[] { Holding, Quantity, AddressInput, InvoiceTo, Due })
             field.Clear();
