@@ -12,7 +12,7 @@ import time
 
 import grpc
 
-from replay import Replay, TIP, block_id, block_range, serve
+from replay import Replay, TIP, block_id, block_range, serve, varint
 
 
 def require(condition, step):
@@ -51,6 +51,11 @@ class PaymentChain(Replay):
                 return
         context.abort(grpc.StatusCode.OUT_OF_RANGE, "unexpected range")
 
+    def transaction(self, request, context):
+        if request != b"\x1a\x20" + bytes.fromhex(self.expected_id)[::-1]:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "wrong transaction")
+        return self.received[0] + b"\x10" + varint(self.reply_height)
+
     def submit(self, request, context):
         self.received.append(request)
         if len(self.received) == 1:
@@ -71,14 +76,17 @@ def session(command, env, request, password, target, alter=False):
             require(review["network"] == "main" and review["recipient"] == request["recipient"] and
                     review["amount"] == 2_000_000 and review["fee"] == 2_000 and
                     review["change"] == 2_998_000 and review["target"] == target, "review")
-            if alter:
+            require(review.get("purchase") == request.get("purchase"), "checkout context")
+            if alter == "deadline":
+                review["purchase"]["expires"] += 1
+            elif alter:
                 review["fee"] += 1
             approval = dict(op="approve", review=review, password=password)
             out, err = proc.communicate(json.dumps(approval).encode() + b"\n")
             require(proc.returncode == 0 and password.encode() not in out + err, "session output")
             response = json.loads(out)
             if alter:
-                require(not response["ok"] and response["error"] == "approval changed", "changed fee")
+                require(not response["ok"] and response["error"] == "approval changed", "changed review")
             else:
                 require(response["ok"] and response["payment"]["state"] == "signed" and
                         response["payment"]["review"] == review, "signed approval")
@@ -130,6 +138,9 @@ def exercise(package, generator):
 
         payer = call("payer", "create", password=password)["wallet"]["address"]
         payee = call("payee", "create", password=secrets.token_hex(24))["wallet"]["address"]
+        # Exercise the packaged checkout-to-wallet pipe without opening a profile.
+        sp.run([package / "ZecCheckout.exe", "--checkout-test"], check=True, timeout=35,
+               env=dict(env, ZEC_DESKTOP_TEST="1", ZEC_TEST_RECEIVER=payee))
         chain.advance(payer)
         require(call("payer", "sync")["wallet"]["spendable"] == 5_000_000, "funding")
         require(call("payee", "sync")["wallet"]["total"] == 0, "empty recipient")
@@ -138,6 +149,13 @@ def exercise(package, generator):
         before = chain.calls
         session(command, env, request, password, chain.tip + 1, alter=True)
         require(call("payer", "status")["payment"] is None, "no reservation on refusal")
+        order = dict(item=42, listing=12, expires=int(time.time()) - 30)
+        call("payer", "review", "invalid order or too little time left to pay",
+             recipient=payee, amount=2_000_000, purchase=order)
+        order["expires"] += 1800
+        request["purchase"] = order
+        session(command, env, request, password, chain.tip + 1, alter="deadline")
+        require(call("payer", "status")["payment"] is None, "changed order refused")
         txid = session(command, env, request, password, chain.tip + 1)
         require(call("payer", "status")["payment"]["state"] == "signed", "restart")
         call("payer", "broadcast", "wrong payment ID", txid="0" * 64)
@@ -169,6 +187,12 @@ def exercise(package, generator):
                     and item["confirmations"] == 1, "mined activity")
             if not incoming:
                 require(result["payment"]["state"] == "mined", "settlement")
+        chain.expected_id = txid
+        call("payer", "memo", "choose a recent incoming transaction", txid=txid)
+        chain.reply_height = chain.tip - 1
+        call("payee", "memo", "transaction does not match the scan", txid=txid)
+        chain.reply_height = chain.tip
+        require(call("payee", "memo", txid=txid)["memos"] == [], "empty memo")
         call("payer", "retry", duplicate, txid=txid)
         require(len(chain.received) == 2 and not (root / "test").exists(), "finality and isolation")
     elapsed = round((time.monotonic() - start) * 1000, 2)

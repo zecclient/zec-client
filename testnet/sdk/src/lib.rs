@@ -14,10 +14,22 @@ pub use zec_core::review::{Intent, Output, Refusal, Request};
 /// Maximum fee in zatoshis, even if the caller supplies a higher limit.
 pub const MAX_FEE: u64 = 2000;
 
+/// Local checkout context. The merchant deadline is distinct from chain expiry.
+/// This data is never included in the transaction or its memo.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Purchase {
+    pub item: u32,
+    pub listing: u64,
+    pub expires: u64,
+}
+
 /// Payment details for display. An approval must still bind all these fields.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Review {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purchase: Option<Purchase>,
     pub network: String,
     pub txid: String,
     pub recipient: String,
@@ -146,6 +158,7 @@ impl Expected<'_> {
         }
         let effects = self.intent.check(fee, &outputs)?;
         Ok(Review {
+            purchase: None,
             network: chain(self.network).into(),
             txid: proposal
                 .txid()

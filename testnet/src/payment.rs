@@ -34,7 +34,7 @@ use zcash_protocol::{
     value::Zatoshis,
 };
 use zec_client_sdk::{Expected, Intent, Request, receiver};
-pub use zec_client_sdk::{MAX_FEE, Review};
+pub use zec_client_sdk::{MAX_FEE, Purchase, Review};
 
 #[cfg(test)]
 #[path = "../tests/support/review.rs"]
@@ -45,7 +45,25 @@ const FUNDS: &str = "insufficient confirmed Ironwood funds for payment, fee and 
 const WITNESS: &str = "missing note witness, sync or recover before spending";
 const DB: &str = "wallet data unavailable";
 
+pub(crate) fn check_deadline(network: Network, purchase: Option<Purchase>) -> Result<()> {
+    if let Some(order) = purchase {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| "check system clock")?
+            .as_secs();
+        if network != Network::MainNetwork
+            || !(1..=999999).contains(&order.item)
+            || order.listing == 0
+            || !(91..=7200).contains(&order.expires.saturating_sub(now))
+        {
+            return Err("invalid order or too little time left to pay");
+        }
+    }
+    Ok(())
+}
+
 pub struct Plan {
+    pub(crate) purchase: Option<Purchase>,
     pczt: Pczt,
     network: Network,
     intent: Intent,
@@ -195,6 +213,7 @@ impl Ledger {
                 .finalize_io(UnwrapErr(SysRng))
                 .map_err(|_| INVALID)?;
         let plan = Plan {
+            purchase: None,
             pczt,
             network: net,
             intent,
@@ -223,7 +242,10 @@ impl Plan {
     }
 
     pub fn review(&self) -> Result<Review> {
-        self.expected().review(&self.pczt).map_err(|_| INVALID)
+        check_deadline(self.network, self.purchase)?;
+        let mut review = self.expected().review(&self.pczt).map_err(|_| INVALID)?;
+        review.purchase = self.purchase;
+        Ok(review)
     }
 
     pub(crate) fn sign(
@@ -238,13 +260,7 @@ impl Plan {
         {
             return Err("approval changed");
         }
-        let ids = ledger.db.get_account_ids().map_err(|_| DB)?;
-        let [account] = ids.as_slice() else {
-            return Err(DB);
-        };
-        if !ledger.db.validate_seed(*account, seed).map_err(|_| DB)? {
-            return Err("wrong wallet backup");
-        }
+        ledger.verify_seed(seed)?;
         let usk = UnifiedSpendingKey::from_seed(
             &self.network,
             seed.expose_secret(),

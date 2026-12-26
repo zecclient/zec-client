@@ -119,6 +119,17 @@ impl Ledger {
         Ok(ledger)
     }
 
+    pub(crate) fn verify_seed(&self, seed: &SecretVec<u8>) -> Result<()> {
+        let ids = self.db.get_account_ids().map_err(|_| DB)?;
+        let [account] = ids.as_slice() else {
+            return Err(DB);
+        };
+        if !self.db.validate_seed(*account, seed).map_err(|_| DB)? {
+            return Err("wrong wallet backup");
+        }
+        Ok(())
+    }
+
     pub(crate) fn checked_height(&self) -> Result<u32> {
         let prior = state_on(&self.checkpoint, self.network)?;
         let height = prior.block_height();
@@ -193,6 +204,46 @@ impl Ledger {
             spendable,
             last_source: self.last_source.clone(),
         })
+    }
+
+    // Fetch a full transaction only for a receipt selected from local history.
+    // Decrypt in memory. No memo content is written to the history database.
+    pub(crate) async fn read_memo(
+        &self,
+        folder: &Path,
+        txid: &str,
+        port: u16,
+        allow: Option<&str>,
+    ) -> Result<Vec<String>> {
+        use zcash_client_backend::{TransferType, decrypt_transaction};
+        use zcash_protocol::memo::Memo;
+        let receipt = self
+            .recent(folder)?
+            .into_iter()
+            .find(|row| row.txid == txid && row.delta > 0)
+            .ok_or("choose a recent incoming transaction")?;
+        let tip = self.checked_height()?;
+        let mut source = Source::connect_on(self.network, port, allow).await?;
+        let tx = source.transaction(txid, receipt.height).await?;
+        let keys = self.db.get_unified_full_viewing_keys().map_err(|_| DB)?;
+        let decrypted = decrypt_transaction(
+            &self.network,
+            Some(receipt.height.into()),
+            Some(tip.into()),
+            &tx,
+            &keys,
+        );
+        Ok(decrypted
+            .orchard_outputs()
+            .iter()
+            .chain(decrypted.ironwood_outputs())
+            .filter(|note| note.transfer_type() == TransferType::Incoming)
+            .filter_map(|note| match Memo::try_from(note.memo()) {
+                Ok(Memo::Text(text)) => Some(text.to_string()),
+                _ => None,
+            })
+            .take(8)
+            .collect())
     }
 
     pub(crate) fn recent(&self, folder: &Path) -> Result<Vec<Activity>> {

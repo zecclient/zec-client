@@ -13,6 +13,16 @@ pub fn handle(buf: &[u8]) -> Option<Value> {
     }
     let request: Value = serde_json::from_slice(buf).ok()?;
     match request.get("op")?.as_str()? {
+        "purchase" => {
+            let original = request.get("address")?.as_str()?;
+            let dest = purchase_receiver(original)?;
+            let mut info = inspect(&dest)?;
+            let (uri, matrix) = invoice(&dest, &info, request.get("zats")?.as_u64()?)?;
+            info["receiver"] = json!(dest);
+            info["uri"] = json!(uri);
+            info["matrix"] = json!(matrix);
+            Some(info)
+        }
         "verify" => quote::verify(request.get("response")?),
         op @ ("inspect" | "invoice") => {
             let address = request.get("address")?.as_str()?;
@@ -27,6 +37,26 @@ pub fn handle(buf: &[u8]) -> Option<Value> {
         }
         _ => None,
     }
+}
+
+/// Select the original Orchard receiver without a transparent fallback.
+/// Refuse extensions or expiry metadata we cannot preserve.
+fn purchase_receiver(address: &str) -> Option<String> {
+    use zcash_keys::address::UnifiedAddress;
+    use zcash_protocol::consensus::Network::MainNetwork;
+    if address.len() > 512 || !address.starts_with("u1") {
+        return None;
+    }
+    let ua = UnifiedAddress::decode(&MainNetwork, address).ok()?;
+    if ua.encode(&MainNetwork) != address
+        || !ua.unknown().is_empty()
+        || ua.expiry_height().is_some()
+        || ua.expiry_time().is_some()
+    {
+        return None;
+    }
+    let result = UnifiedAddress::from_receivers(Some(*ua.orchard()?), None, None, None, None)?;
+    Some(result.encode(&MainNetwork))
 }
 
 /// Decode every recognized receiver locally. A UA prefix alone is insufficient.
@@ -93,6 +123,14 @@ mod tests {
     const UA: &str = "u1ddnjsdcpm36r6aq79n3s68shjweksnmwtdltrh046s8m6xcws9ygyawalxx8n6hg6vegk0wh8zjnafxgh6msppjsljvyt0ynece3lvm0";
     const MIXED: &str = "u1l8xunezsvhq8fgzfl7404m450nwnd76zshscn6nfys7vyz2ywyh4cc5daaq0c7q2su5lqfh23sp7fkf3kt27ve5948mzpfdvckzaect2jtte308mkwlycj2u0eac077wu70vqcetkxf";
     const PUBLIC: &str = "t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs";
+    #[test]
+    fn checkout_is_orchard_only() {
+        assert_eq!(purchase_receiver(UA).as_deref(), Some(UA));
+        assert_eq!(purchase_receiver(MIXED), None);
+        assert_eq!(purchase_receiver(PUBLIC), None);
+        assert_eq!(purchase_receiver(&UA.to_uppercase()), None);
+    }
+
     #[test]
     fn receiver_selection() {
         let details = inspect(UA).unwrap();

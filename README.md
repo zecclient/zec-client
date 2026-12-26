@@ -28,7 +28,7 @@ ZEC Client downloads compact blocks and checks them for payments on your machine
 
 ## Build and run
 
-Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) **10.0.405**. The SDK version is pinned in [global.json](desktop/global.json).
+Install [Git](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/) 3.9 or newer, [Rust](https://rustup.rs/) 1.100.1 with the x64 MSVC toolchain, the [Windows SDK and MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), and the [x64 .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) **10.0.405**. The SDK version is pinned for the [desktop](desktop/global.json) and [checkout](checkout/global.json) projects. Embedded sign-in requires the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The build restores its pinned SDK through NuGet.
 
 Run these commands in PowerShell. The last line opens the offline lab with synthetic funds. To start the mainnet wallet instead, omit `--lab`.
 
@@ -39,14 +39,14 @@ python tools/build.py
 .\target\ZecClient\ZecClient.exe --lab
 ```
 
-The build fetches both locked Rust dependency sets and assembles the desktop app and all three Rust executables in `target\ZecClient`. Keep this directory together. To run the unsigned build on another Windows x64 machine, install the .NET 10 Desktop Runtime there. No node, API key or theorem prover is required to run the lab.
+The build fetches both locked Rust dependency sets and assembles the desktop, checkout and all three Rust executables in `target\ZecClient`. Keep this directory together. To run the unsigned build on another Windows x64 machine, install the .NET 10 Desktop Runtime there. No node, API key or theorem prover is required to run the lab.
 
 | Start from the build directory | What opens | Network activity |
 | --- | --- | --- |
 | `ZecClient.exe` or `ZecClient.exe --mainnet` | [Shielded wallet](PAYMENTS.md) on Zcash mainnet | Local or single-use public sync and broadcast |
 | `ZecClient.exe --lab` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
 | `ZecClient.exe --testnet` | [Testnet wallet](PAYMENTS.md) with separate accounts and test coins | Local or single-use public sync and broadcast |
-| `ZecClient.exe --terminal` | [Read-only terminal](TERMINAL.md) with address inspection, QR requests, public chain data and signed swap previews | Local tools work offline. Provider requests are manual. |
+| `ZecClient.exe --terminal` | [Terminal](TERMINAL.md) with address inspection, QR requests, public chain data and signed swap previews | Local tools work offline. Provider requests are manual. |
 
 ## Explore the terminal
 
@@ -59,11 +59,14 @@ Choose **Terminal** in the wallet or run `.\target\ZecClient\ZecClient.exe --ter
 | Venues | Inspect bridged ZEC pools, hourly prices, recent trades and perpetual funding | GeckoTerminal and Hyperliquid |
 | Swap / Bridge | Check signed estimates and look up an existing deposit with explicit consent | NEAR Intents 1Click |
 | Privacy | Inspect the receiver types in an address | Local |
+| NFTs | Browse zkSNARKs, inspect traits and fixed asks, open the [experimental checkout](TERMINAL.md#collectibles) | Zilk Road |
 | Payments | Generate a ZIP 321 payment request and QR code | Local |
 
 Invoices show ZEC on mainnet, TAZ on testnet and synthetic ZEC on regtest. Verify the network, amount and recipient before sharing a request.
 
-Search 218 external assets by name, network or ID, including four bridged versions of ZEC. Quotes use example addresses. Tracking a deposit sends its address and optional memo to 1Click once. The provider report alone cannot confirm settlement. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or access the wallet's signing interface. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+Search 218 external assets by name, network or ID, including four bridged versions of ZEC. Quotes use example addresses. Tracking a deposit sends its address and optional memo to 1Click once. The provider report alone cannot confirm settlement. The terminal validates each response when it arrives. A failed check clears the price. A displayed quote is a snapshot and can expire. The terminal cannot submit a swap or sign payments. See [provider requests and privacy boundaries](TERMINAL.md) for details.
+
+**Collectibles** opens a separate checkout window inside ZEC Client. Sign in with Zilk Road, confirm the delivery account and review a fixed-price order. The wallet asks for approval to sign, then asks again before broadcast. This integration uses the marketplace’s web contract. Live order creation, deposit and delivery still need verification. A confirmed transaction alone does not prove ownership.
 
 <details>
 <summary>View the offline terminal</summary>
@@ -73,6 +76,8 @@ Search 218 external assets by name, network or ID, including four bridged versio
 </details>
 
 ## How a payment works
+
+Open a saved profile offline with the backup passphrase. **Lock** or **Ctrl+L** clears the desktop view, including pending confirmations. The view also locks after five minutes without input or when the Windows session locks. [Local storage and recovery](PAYMENTS.md#wallet-and-recovery) describes what remains on disk.
 
 1. **Scan locally.** The wallet checks compact blocks and derives balances from the saved chain. A restored account needs a scan before spending.
 2. **Review offline.** Check the network, full address, amount, fee, total, change, transaction ID and expiry.
@@ -155,7 +160,9 @@ The wallet runs Rust. These checks run in development. They cover the modeled ru
 | Sync | The server sees the requesting IP and block range. The client checks network, upgrade, hash links and shielded tree frontiers, then commits each scan atomically. |
 | Broadcast | The server receives the signed transaction and can link it to the connection. A retry resends the same bytes. |
 | Trust | A light client relies on its selected server for the chain it sees. Use an indexer backed by your own validating node for independent consensus verification. |
-| Terminal | A separate process handles public data and sample swap quotes. It cannot access the wallet through the application interface or execute trades. |
+| Terminal | Public data and sample swap quotes run separately. Artwork requests reveal visible token numbers to Zilk Road. Select **Text only** before loading to omit those requests. |
+| Checkout | Zilk Road sees the delivery account and order. The wallet receives an invoice through a local pipe. The order code and web session stay outside the wallet. |
+| Incoming memos | A manual lookup discloses one transaction ID to your selected server. The wallet decrypts the message locally. |
 
 See [chain checks and recovery limits](PAYMENTS.md) and [provider disclosures](TERMINAL.md) before using a public service.
 
@@ -194,6 +201,7 @@ These local measurements exclude network latency, block production and confirmat
 | [lab](lab/src) | Drive the offline CLI, sessions and simulated outages |
 | [testnet](testnet/src) | Scan, recover, sign, submit and reconcile on both networks |
 | [desktop](desktop) | Windows interface and process boundaries |
+| [checkout](checkout) | Embedded account verification and fixed-price Zilk Road orders |
 | [terminal](terminal/src) | Decode receivers, build ZIP 321 requests and verify signed quotes |
 | [playground](playground/README.md) | Edit, test and inspect custom proof models in a separate application |
 | [proofs](proofs) | Lean payment model and Rattle arithmetic obligations |

@@ -131,6 +131,7 @@ impl Outbox {
     }
 
     pub fn save(&mut self, review: &Review, bytes: &[u8]) -> Result<()> {
+        crate::payment::check_deadline(self.network, review.purchase)?;
         validate(review, bytes, self.network)?;
         let json = serde_json::to_string(review).map_err(|_| IO)?;
         let tx = self
@@ -199,6 +200,7 @@ impl Outbox {
         if checksum(&serde_json::to_string(review).map_err(|_| IO)?, &bytes) != digest {
             return Err(MISMATCH);
         }
+        crate::payment::check_deadline(self.network, review.purchase)?;
         validate(review, &bytes, self.network)?;
         // The state is durable before writing to the network. An interrupted request
         // can only be retried explicitly with the same transaction bytes.

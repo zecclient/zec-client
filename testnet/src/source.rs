@@ -126,6 +126,38 @@ impl Source {
         }
         Ok(tree)
     }
+    pub(crate) async fn transaction(
+        &mut self,
+        id: &str,
+        height: u32,
+    ) -> Result<zcash_primitives::transaction::Transaction> {
+        const INVALID: &str = "transaction does not match the scan";
+        let mut hash = hex::decode(id).map_err(|_| INVALID)?;
+        if hash.len() != 32 || height > self.tip {
+            return Err(INVALID);
+        }
+        hash.reverse();
+        let raw = self
+            .client
+            .get_transaction(zcash_client_backend::proto::service::TxFilter {
+                hash,
+                ..Default::default()
+            })
+            .await
+            .map_err(|_| "cannot fetch transaction")?
+            .into_inner();
+        let mut input = raw.data.as_slice();
+        let tx = zcash_primitives::transaction::Transaction::read(
+            &mut input,
+            BranchId::for_height(&self.network, height.into()),
+        )
+        .map_err(|_| INVALID)?;
+        if !input.is_empty() || raw.height != u64::from(height) || tx.txid().to_string() != id {
+            return Err(INVALID);
+        }
+        Ok(tx)
+    }
+
     pub(crate) async fn submit(&mut self, bytes: Vec<u8>) -> Result<()> {
         let accepted = self
             .client

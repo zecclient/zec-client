@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     fs::{self, File},
-    io::Write,
+    io::{Read, Write},
     path::Path,
 };
 use zcash_protocol::consensus::Network;
@@ -25,6 +25,7 @@ struct Request {
     password: Option<String>,
     backup: Option<String>,
     recipient: Option<String>,
+    purchase: Option<crate::payment::Purchase>,
     amount: Option<u64>,
     txid: Option<String>,
 }
@@ -36,6 +37,18 @@ impl Drop for Request {
 }
 const IO: &str = "profile storage unavailable";
 const BACKUP: &str = "recovery.age";
+
+fn read_backup(dir: &Path) -> Result<Vec<u8>> {
+    let file = File::open(dir.join(BACKUP)).map_err(|_| IO)?;
+    let mut bytes = Vec::new();
+    file.take(recovery::LIMIT as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| IO)?;
+    if bytes.len() > recovery::LIMIT || !bytes.starts_with(b"age-encryption.org/v1\n") {
+        return Err(IO);
+    }
+    Ok(bytes)
+}
 
 #[cfg(windows)]
 fn storage_root(root: &Path) -> Result<std::path::PathBuf> {
@@ -87,18 +100,24 @@ pub async fn execute_on(
         "sync"
             | "repair"
             | "status"
+            | "open"
             | "export"
+            | "memo"
             | "create"
             | "restore"
             | "review"
             | "broadcast"
             | "retry"
-    ) || (!new && request.password.is_some())
+    ) || (!new && op != "open" && request.password.is_some())
         || (op != "restore" && request.backup.is_some())
-        || (!matches!(op, "create" | "sync" | "repair" | "broadcast" | "retry") && allow.is_some())
+        || (!matches!(
+            op,
+            "create" | "sync" | "repair" | "broadcast" | "retry" | "memo"
+        ) && allow.is_some())
         || (op == "review") != request.amount.is_some()
         || (op == "review") != request.recipient.is_some()
-        || send != request.txid.is_some()
+        || (op != "review" && request.purchase.is_some())
+        || (send || op == "memo") != request.txid.is_some()
     {
         return Err("invalid operation");
     }
@@ -157,6 +176,16 @@ pub async fn execute_on(
         fs::rename(stage.path(), &dir).map_err(|_| IO)?;
     } else {
         let mut ledger = Ledger::open_on(&dir, network)?;
+        if op == "open" {
+            let pass = recovery::password(request.password.take().ok_or("passphrase required")?)?;
+            let (seed, _) = recovery::open(&read_backup(&dir)?, pass, network)?;
+            ledger.verify_seed(&seed)?;
+        }
+        if op == "memo" {
+            let id = request.txid.as_deref().ok_or("payment ID required")?;
+            result["memos"] = json!(ledger.read_memo(&dir, id, port, allow).await?);
+            return Ok(result);
+        }
         let initial = ledger.snapshot()?;
         let mut outbox = Outbox::open(root, network, &initial.address)?;
         if op == "sync" || op == "repair" || send {
@@ -181,10 +210,12 @@ pub async fn execute_on(
             result["source"] = source.name.into();
         } else if op == "review" {
             outbox.available(&ledger)?;
-            let plan = ledger.plan(
+            crate::payment::check_deadline(network, request.purchase)?;
+            let mut plan = ledger.plan(
                 request.recipient.as_deref().ok_or("address required")?,
                 request.amount.ok_or("amount required")?,
             )?;
+            plan.purchase = request.purchase;
             let review = plan.review()?;
             let Some(confirm) = approval else {
                 return Ok(json!({"ok":true,"review":review}));
@@ -194,24 +225,16 @@ pub async fn execute_on(
             if approved != review {
                 return Err("approval changed");
             }
-            let encrypted = fs::read(dir.join(BACKUP)).map_err(|_| IO)?;
+            let encrypted = read_backup(&dir)?;
             let (seed, _) = recovery::open(&encrypted, password, network)?;
             outbox.available(&ledger)?;
             let bytes = plan.sign(&ledger, &approved, &seed)?;
             drop(seed);
             outbox.save(&approved, &bytes)?;
         } else if op == "export" {
-            let path = dir.join(BACKUP);
-            if path.metadata().map_err(|_| IO)?.len() > recovery::LIMIT as u64 {
-                return Err(IO);
-            }
-            let bytes = fs::read(path).map_err(|_| IO)?;
-            if !bytes.starts_with(b"age-encryption.org/v1\n") {
-                return Err(IO);
-            }
-            result["backup"] = hex::encode(bytes).into();
+            result["backup"] = hex::encode(read_backup(&dir)?).into();
         }
-        let mut snapshot = if matches!(op, "status" | "export" | "review") {
+        let mut snapshot = if matches!(op, "open" | "status" | "export" | "review") {
             initial
         } else {
             ledger.snapshot()?

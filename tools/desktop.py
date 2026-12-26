@@ -8,11 +8,15 @@ import shutil
 import statistics
 import subprocess as sp
 import time
+import tempfile
 import zipfile
 
 from perf import ROUNDS
 
-FILES = ("ZecClient.exe","ZecClient.dll","ZecClient.deps.json","ZecClient.runtimeconfig.json",
+CHECKOUT = ("ZecCheckout.exe", "ZecCheckout.dll", "ZecCheckout.deps.json", "ZecCheckout.runtimeconfig.json",
+            "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll",
+            "WebView2Loader.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt")
+FILES = CHECKOUT + ("ZecClient.exe","ZecClient.dll","ZecClient.deps.json","ZecClient.runtimeconfig.json",
          "zec-lab.exe","zec-inspect.exe","zec-wallet.exe","FIRST-RUN.md")
 VERSION = "0.1.0-beta.9"
 WALLET_VERSION = "0.1.0-beta.9"
@@ -29,6 +33,12 @@ def build(lab, package):
              DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="true")
     sp.run(["dotnet","build","-c","Release","--nologo","-v","quiet","-o",package],
            cwd="desktop",env=env,check=True,timeout=180)
+    with tempfile.TemporaryDirectory() as output:
+        sp.run(["dotnet", "build", "-c", "Release", "--nologo", "-v", "quiet", "-o", output,
+                "-p:RestoreLockedMode=true", "-p:NuGetAudit=false", "-p:RestoreSources=" + output],
+               cwd="checkout", env=env, check=True, timeout=120)
+        for name in CHECKOUT:
+            shutil.copyfile(Path(output) / name, package / name)
     shutil.copyfile(lab,package/"zec-lab.exe")
     shutil.copyfile(lab.with_name("zec-inspect.exe"),package/"zec-inspect.exe")
     shutil.copyfile(lab.with_name("zec-wallet.exe"),package/"zec-wallet.exe")
@@ -128,6 +138,8 @@ def verify(lab, cache, head, prev, git):
 
 def terminal_test(package,folder):
     shutil.copyfile("fixtures/dry.json",folder/"dry.json")
+    sp.run([package / "ZecCheckout.exe", "--checkout-test"], cwd=folder,
+           env=dict(os.environ, ZEC_DESKTOP_TEST="1"), timeout=8, check=True)
     elapsed,peak,value=run(package,folder,"terminal-test")
     if value!="verified" or elapsed>8000 or peak>170*1024*1024:
         raise ValueError("terminal workflow failed or exceeded budget")

@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Text.Json;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Threading.Tasks;
@@ -8,7 +10,6 @@ namespace ZecClient;
 
 public partial class App : Application
 {
-    readonly Task<BitmapFrame> ghost = Task.Run(() => Image("Ghost"));
     readonly Task<BitmapFrame>? skyline = Environment.GetCommandLineArgs() is [_, "--terminal" or "--terminal-test"]
         ? null : Task.Run(() => Image("Skyline"));
 
@@ -21,14 +22,64 @@ public partial class App : Application
         return image;
     }
 
+    internal static async Task<InvoiceTerms> ReadInvoice(Stream pipe)
+    {
+        var bytes = new byte[2049];
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        int size = await pipe.ReadAtLeastAsync(bytes, bytes.Length, false, limit.Token);
+        if (size == 0 || size >= bytes.Length) throw new InvalidDataException();
+        var invoice = JsonSerializer.Deserialize<InvoiceTerms>(bytes.AsSpan(0, size), new JsonSerializerOptions
+        {
+            AllowDuplicateProperties = false,
+            UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+        });
+        if (invoice == null || !invoice.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        var info = await Inspector.Ask(new { op = "purchase", address = invoice.Address, zats = invoice.Amount }, limit.Token);
+        if (info.GetProperty("network").GetString() != "mainnet" || !info.GetProperty("canRequest").GetBoolean())
+            throw new InvalidDataException();
+        return invoice with { Address = info.GetProperty("receiver").GetString()! };
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        Resources.Add("GhostImage", await ghost);
+        // WPF reads the icon's decoder on the UI thread even for a frozen frame.
+        Resources.Add("GhostImage", Image("Ghost"));
         if (skyline != null) Resources.Add("SkylineImage", await skyline);
         if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
         {
             new ChainWallet(e.Args is not ["--testnet"]).Show();
+            return;
+        }
+        if (e.Args is ["--purchase"])
+        {
+            // Only acknowledge an invoice after the native wallet accepted it.
+            // The reply contains no profile, balance or payment information.
+            bool test = Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") == "1";
+            ChainWallet? wallet = null;
+            bool ready = false;
+            try
+            {
+                var invoice = await ReadInvoice(Console.OpenStandardInput());
+                wallet = new ChainWallet(true);
+                wallet.PrepareCheckout(invoice);
+                if (test) wallet.Measure(new Size(1096, 752));
+                else wallet.Show();
+                ready = true;
+            }
+            catch (Exception) { }
+            try
+            {
+                using var output = Console.OpenStandardOutput();
+                output.WriteByte(ready ? InvoiceTerms.Accepted : InvoiceTerms.Refused);
+                output.Flush();
+            }
+            catch (IOException) { } // Checkout may have closed during startup.
+            if (test || !ready)
+            {
+                wallet?.Close();
+                Shutdown(ready ? 0 : 2);
+            }
             return;
         }
         if (e.Args is ["--terminal"])

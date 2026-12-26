@@ -15,6 +15,8 @@ public partial class Wallet
 
     internal static void Capture(Window window, string name)
     {
+        // Creating the native window exercises icon decoding, which layout alone skips.
+        _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
         var surface = (FrameworkElement)window.Content;
         var size = new Size(1096, 752);
         surface.Measure(size);
