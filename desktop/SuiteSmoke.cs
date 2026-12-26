@@ -95,8 +95,13 @@ public partial class Suite
             Check(tools.InvoiceTo.Text == "sample" && tools.Due.Text.Length == 0, "wallet to payment request");
             tools.Holding.Text = "2";
             tools.Due.Text = "1";
-            s.Go("NFTs");
-            Check(tools.ToolTitle.Text == "NFT market", "market navigation");
+            var market = (RadioButton)s.RailItems.Children[3];
+            market.IsChecked = true;
+            Check(tools.ToolTitle.Text == "NFT market" && s.LocationName == "NFTs", "market selection");
+            ((RadioButton)s.RailItems.Children[0]).IsChecked = true;
+            Check(s.current == s.overview && !market.IsChecked.GetValueOrDefault(), "home selection");
+            market.IsChecked = true;
+            Check(s.current == tools && s.LocationName == "NFTs", "return to gallery");
             Wallet.Capture(s, "suite-nfts", 1236, 812);
             s.Width = 920;
             s.Height = 635;

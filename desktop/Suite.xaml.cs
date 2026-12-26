@@ -62,7 +62,13 @@ public partial class Suite : Window
     internal static bool Motion => SystemParameters.ClientAreaAnimation &&
         Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1";
 
-    void NavClick(object sender, RoutedEventArgs e) => Go((string)((RadioButton)sender).Tag);
+    void NavSelected(object sender, RoutedEventArgs e)
+    {
+        // Keyboard and accessibility selection can change a radio button without a click.
+        var page = (string)((RadioButton)sender).Tag;
+        if (location != page) Go(page);
+    }
+
     void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void MaximizeClick(object sender, RoutedEventArgs e) => WindowState =
         WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -72,7 +78,7 @@ public partial class Suite : Window
     void SelectRail()
     {
         foreach (var item in RailItems.Children.OfType<RadioButton>().Append(TestNav))
-            item.IsChecked = (string)item.Tag == (location == "Checkout" ? "NFTs" : location);
+            item.IsChecked = (string)item.Tag == location;
     }
 
     internal void Go(string page, int tool = -1)

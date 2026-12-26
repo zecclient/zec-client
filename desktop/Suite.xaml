@@ -65,13 +65,13 @@
     <Border CornerRadius="36" Background="#830C0D10" BorderThickness="1" BorderBrush="{StaticResource Rim}" Padding="0,8">
      <DockPanel LastChildFill="False">
       <StackPanel x:Name="RailItems" DockPanel.Dock="Top">
-       <RadioButton Tag="Home" Content="M2 2 H9 V9 H2 Z M15 2 H22 V9 H15 Z M2 15 H9 V22 H2 Z M15 15 H22 V22 H15 Z" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Home"/>
-       <RadioButton Tag="Wallet" Content="M21 9 V6 H5 A2 2 0 0 1 5 2 H18 V6 M3 4 V19 Q3 22 6 22 H21 V17 M22 10 H16 A3.5 3.5 0 0 0 16 17 H22 Z M16 13 H17" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Wallet"/>
-       <RadioButton Tag="Terminal" Content="M3 2 H21 Q23 2 23 4 V20 Q23 22 21 22 H3 Q1 22 1 20 V4 Q1 2 3 2 Z M5 7 L10 12 5 17 M13 17 H19" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Terminal"/>
-       <RadioButton Tag="NFTs" Content="M12 1 L22 6.5 V17.5 L12 23 2 17.5 V6.5 Z M2 6.5 L12 12 22 6.5 M12 12 V23 M7 4 L17 9" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="NFT marketplace"/>
-       <RadioButton Tag="Lab" Content="M8 1 H16 M10 1 V9 L3 20 Q2 23 6 23 H18 Q22 23 21 20 L14 9 V1 M7 15 Q10 12 13 15 T18 15" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Offline lab"/>
+       <RadioButton Tag="Home" Content="M2 2 H9 V9 H2 Z M15 2 H22 V9 H15 Z M2 15 H9 V22 H2 Z M15 15 H22 V22 H15 Z" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="Home"/>
+       <RadioButton Tag="Wallet" Content="M21 9 V6 H5 A2 2 0 0 1 5 2 H18 V6 M3 4 V19 Q3 22 6 22 H21 V17 M22 10 H16 A3.5 3.5 0 0 0 16 17 H22 Z M16 13 H17" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="Wallet"/>
+       <RadioButton Tag="Terminal" Content="M3 2 H21 Q23 2 23 4 V20 Q23 22 21 22 H3 Q1 22 1 20 V4 Q1 2 3 2 Z M5 7 L10 12 5 17 M13 17 H19" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="Terminal"/>
+       <RadioButton Tag="NFTs" Content="M12 1 L22 6.5 V17.5 L12 23 2 17.5 V6.5 Z M2 6.5 L12 12 22 6.5 M12 12 V23 M7 4 L17 9" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="NFT marketplace"/>
+       <RadioButton Tag="Lab" Content="M8 1 H16 M10 1 V9 L3 20 Q2 23 6 23 H18 Q22 23 21 20 L14 9 V1 M7 15 Q10 12 13 15 T18 15" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="Offline lab"/>
       </StackPanel>
-      <RadioButton x:Name="TestNav" DockPanel.Dock="Bottom" Tag="Testnet" Content="M12 1 L22 6 V17 L12 23 2 17 V6 Z M7 8 H17 M12 8 V17" Style="{StaticResource Rail}" Click="NavClick" GroupName="Suite" AutomationProperties.Name="Testnet wallet"/>
+      <RadioButton x:Name="TestNav" DockPanel.Dock="Bottom" Tag="Testnet" Content="M12 1 L22 6 V17 L12 23 2 17 V6 Z M7 8 H17 M12 8 V17" Style="{StaticResource Rail}" Checked="NavSelected" GroupName="Suite" AutomationProperties.Name="Testnet wallet"/>
      </DockPanel>
     </Border>
     <Grid Grid.Column="2" x:Name="Views" ClipToBounds="True"/>
