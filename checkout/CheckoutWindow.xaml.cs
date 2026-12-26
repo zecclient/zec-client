@@ -215,16 +215,37 @@ public partial class CheckoutWindow : Window
         }
         else
         {
-            using var child = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), "--purchase")
+            Status.Text = "Waiting for the wallet to verify the invoice…";
+            if (!await OpenWallet(invoice))
             {
-                UseShellExecute = false, RedirectStandardInput = true, WorkingDirectory = AppContext.BaseDirectory
-            }) ?? throw new IOException();
-            await child.StandardInput.BaseStream.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(invoice));
-            child.StandardInput.Close();
+                issued = false;
+                Status.Text = "Wallet rejected the invoice. No payment started. Check the order again.";
+                return;
+            }
         }
         Guide.Text = "Complete payment only once in your chosen wallet. Check confirmation and delivery separately. Do not resend if a status update is delayed.";
         Status.Text = qr ? "Check the amount and fee in your wallet. The QR cannot enforce the deadline."
-            : "Invoice passed to the wallet for review. No automatic signing or broadcast.";
+            : "Wallet accepted the invoice for review. Sign and broadcast separately.";
+    }
+
+    internal static async Task<bool> OpenWallet(InvoiceTerms invoice)
+    {
+        using var child = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), "--purchase")
+        {
+            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
+            WorkingDirectory = AppContext.BaseDirectory
+        }) ?? throw new IOException();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await child.StandardInput.BaseStream.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(invoice), timeout.Token);
+        child.StandardInput.Close();
+        var reply = new byte[1];
+        await child.StandardOutput.BaseStream.ReadExactlyAsync(reply, timeout.Token);
+        return reply[0] switch
+        {
+            InvoiceTerms.Accepted => true,
+            InvoiceTerms.Refused => false,
+            _ => throw new InvalidDataException()
+        };
     }
 
     const string Unavailable = "Could not verify the order or shielded receiver. Check status. Do not send again.";

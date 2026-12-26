@@ -53,17 +53,32 @@ public partial class App : Application
         }
         if (e.Args is ["--purchase"])
         {
+            // Only acknowledge an invoice after the native wallet accepted it.
+            // The reply contains no profile, balance or payment information.
+            bool test = Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") == "1";
+            ChainWallet? wallet = null;
+            bool ready = false;
             try
             {
                 var invoice = await ReadInvoice(Console.OpenStandardInput());
-                var wallet = new ChainWallet(true);
+                wallet = new ChainWallet(true);
                 wallet.PrepareCheckout(invoice);
-                wallet.Show();
+                if (test) wallet.Measure(new Size(1096, 752));
+                else wallet.Show();
+                ready = true;
             }
-            catch (Exception)
+            catch (Exception) { }
+            try
             {
-                MessageBox.Show("Invoice invalid, expired or unsupported. No payment made.", "ZEC Client");
-                Shutdown(2);
+                using var output = Console.OpenStandardOutput();
+                output.WriteByte(ready ? InvoiceTerms.Accepted : InvoiceTerms.Refused);
+                output.Flush();
+            }
+            catch (IOException) { } // Checkout may have closed during startup.
+            if (test || !ready)
+            {
+                wallet?.Close();
+                Shutdown(ready ? 0 : 2);
             }
             return;
         }

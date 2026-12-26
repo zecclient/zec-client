@@ -52,6 +52,14 @@ internal static class CheckoutTests
             "http://zilkroad.com/account", "https://zilkroad.com.example.org/account", "file:///account" })
             Require(!MarketSession.Allowed(invalid));
         Require(!order.Invoice.Fresh(now.AddMinutes(19)));
+        if (Environment.GetEnvironmentVariable("ZEC_TEST_RECEIVER") is string address)
+        {
+            // Only the loopback payment replay supplies a disposable receiver.
+            var invoice = Read(raw with { depositAddress = address }).Invoice;
+            Require(CheckoutWindow.OpenWallet(invoice).GetAwaiter().GetResult());
+            Require(!CheckoutWindow.OpenWallet(invoice with { Address = address + "x" }).GetAwaiter().GetResult());
+            Require(!CheckoutWindow.OpenWallet(invoice with { Expires = now }).GetAwaiter().GetResult());
+        }
         return 0;
     }
 }
