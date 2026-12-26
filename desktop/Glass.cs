@@ -293,6 +293,24 @@ public sealed class Sculpture : FrameworkElement
                 d.DrawRoundedRectangle(ink,null,new Rect(-39,49,78,6),3,3);
                 d.Pop(); d.Pop();
                 break;
+            case "Restore":
+                Move(138,98); Tilt(-9);
+                const string disk = "M-68 -77 H51 L76 -52 V67 Q76 77 66 77 H-68 Q-78 77 -78 67 V-67 Q-78 -77 -68 -77Z";
+                Move(7,5); Shape(disk,dark,hair); d.Pop();
+                Shape(disk,gold,rim);
+                Shape("M-53 -77 H45 V-31 Q45 -25 39 -25 H-47 Q-53 -25 -53 -31Z",ink,hair);
+                Shape("M-37 -77 H44 V-31 Q44 -26 39 -26 H-32 Q-37 -26 -37 -31Z",silver,hair);
+                d.DrawRoundedRectangle(ink,null,new Rect(16,-71,14,39),2,2);
+                Shape("M-57 77 V0 Q-57 -10 -47 -10 H46 Q56 -10 56 0 V77Z",silver,hair);
+                for(int i=0;i<6;i++) d.DrawLine(hair,new Point(-47,6+i*11),new Point(47,6+i*11));
+                d.DrawRectangle(dark,hair,new Rect(-57,63,113,14));
+                Move(-16,28); d.PushTransform(new ScaleTransform(.65,.65)); Zed(ink); d.Pop(); d.Pop();
+                d.Pop(); d.Pop();
+                d.DrawEllipse(shade,null,new Point(213,146),45,45);
+                d.DrawEllipse(ink,rim,new Point(214,141),44,44);
+                var returnArrow = new Pen(gold,6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                Shape("M195 134 A21 21 0 1 1 195 152 M194 120 V135 H209",null,returnArrow);
+                break;
             case "Shield":
                 Move(147,100); Tilt(-9);
                 for (int i=10;i>=0;i--)

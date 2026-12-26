@@ -87,16 +87,20 @@ public partial class Suite
             s.Height = 635;
             s.UpdateLayout();
             Wallet.Capture(s,"suite-local-compact",920,635);
+            Check(wallet.ActualWidth is > 760 and < 940 && wallet.Local.IsVisible &&
+                wallet.Local.TranslatePoint(new Point(wallet.Local.ActualWidth, wallet.Local.ActualHeight), wallet).Y <= wallet.ActualHeight,
+                "compact wallet setup");
+            Check(s.WorkArea.LayoutTransform.Value.M11 * wallet.LayoutTransform.Value.M11 >= .9, "compact wallet scale");
             s.Width = 1236;
             s.Height = 812;
             s.UpdateLayout();
             s.WalletAction("Restore");
             s.UpdateLayout();
             Wallet.Capture(s, "suite-restore", 1236, 812);
-            Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible, "restore");
+            Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible && wallet.GuideArt.Model == "Restore", "restore");
             s.WalletAction("Open");
             s.UpdateLayout();
-            Check(wallet.OpenWallet.IsVisible, "open");
+            Check(wallet.OpenWallet.IsVisible && wallet.GuideArt.Model == "Shield", "open");
             Wallet.Capture(s, "suite-open", 1236, 812);
             Click(wallet.SavedButton);
             Check(wallet.Notice.Text.Contains("No saved wallets"), "empty picker");

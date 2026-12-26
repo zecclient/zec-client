@@ -179,11 +179,11 @@ public partial class ChainWallet
             !ParseAmount(ValueInput.Text, out var zats) || amount != zats)
             throw new InvalidDataException();
         ReviewTitle.Text = "Review   /   " + Network.ToUpperInvariant();
-        if (invoice != null) ReviewTitle.Text = $"zkSNARK #{invoice.Item}   /   MAINNET";
+        if (invoice != null) ReviewTitle.Text = $"zkSNARK #{invoice.Item}";
         PayTo.Text = Destination.Text;
         PaymentId.Text = review.GetProperty("txid").GetString();
         Validity.Text = $"Target block {review.GetProperty("target")}    /    Expiry {review.GetProperty("expiry")}";
-        if (invoice != null) Validity.Text += $"   /   Pay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC";
+        if (invoice != null) Validity.Text += $"\nPay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC on mainnet";
         ReviewAmount.Text = Coins(amount);
         ReviewFee.Text = Coins(fee);
         ReviewTotal.Text = Coins(amount + fee);

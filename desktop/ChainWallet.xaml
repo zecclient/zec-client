@@ -155,11 +155,11 @@
    </local:Plate>
    <local:Plate Tone="Pearl" Lines="True" Grid.Row="3" Grid.Column="2" x:Name="GuidePanel">
     <StackPanel VerticalAlignment="Center">
-     <local:Sculpture Model="Shield" Height="213" Margin="0,0,0,16"/>
-     <TextBlock Text="Your keys stay on this device" Style="{StaticResource Title}"/>
+     <local:Sculpture x:Name="GuideArt" Model="Shield" Height="213" Margin="0,0,0,16"/>
+     <TextBlock x:Name="GuideTitle" TextWrapping="Wrap" Style="{StaticResource Title}"/>
      <TextBlock Style="{StaticResource Detail}" x:Name="GuideText" Margin="0,9,0,20"/>
      <TextBlock Text="Works offline" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Sync to check for new payments."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" x:Name="NextAfterSetup"/>
     </StackPanel>
    </local:Plate>
    <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2" x:Name="Sources">

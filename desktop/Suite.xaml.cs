@@ -57,7 +57,18 @@ public partial class Suite : Window
     void Fit()
     {
         double scale = Math.Min(1, Math.Min((ActualWidth - 48) / 1194, (ActualHeight - 95) / 732));
-        if (scale > .4) WorkArea.LayoutTransform = scale < .998 ? new ScaleTransform(scale, scale) : Transform.Identity;
+        if (scale <= .4) return;
+        WorkArea.LayoutTransform = scale < .998 ? new ScaleTransform(scale, scale) : Transform.Identity;
+        FitWallet();
+    }
+
+    void FitWallet()
+    {
+        if (current is not ChainWallet wallet) return;
+        // Keep the rail in place and let wallet panels reflow before scaling down their labels.
+        double scale = WorkArea.LayoutTransform.Value.M11;
+        double factor = Math.Min(1.25, 1 / scale);
+        wallet.LayoutTransform = factor > 1.002 ? new ScaleTransform(factor, factor) : Transform.Identity;
     }
 
     internal static bool Motion => SystemParameters.ClientAreaAnimation &&
@@ -127,6 +138,7 @@ public partial class Suite : Window
             if (current != null) current.Visibility = Visibility.Collapsed;
             current = next;
             if (!Views.Children.Contains(next)) Views.Children.Add(next);
+            FitWallet();
             next.Visibility = Visibility.Visible;
             if (Motion && next != checkout)
                 next.BeginAnimation(OpacityProperty, new DoubleAnimation(.4, 1, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
