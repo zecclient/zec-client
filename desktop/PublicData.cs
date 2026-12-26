@@ -57,7 +57,7 @@ sealed partial class PublicData : IDisposable
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
         if (url == Near && bytes.Length > 30000) throw new InvalidDataException();
-        using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 18 });
+        using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 18, AllowDuplicateProperties = false });
         return doc.RootElement.Clone();
     }
 

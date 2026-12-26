@@ -1,0 +1,159 @@
+<UserControl x:Class="ZecClient.Dashboard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <Style x:Key="Glass" TargetType="Border" BasedOn="{StaticResource Panel}">
+   <Setter Property="Padding" Value="0"/><Setter Property="CornerRadius" Value="32"/>
+   <Setter Property="Background" Value="#1BFFFFFF"/>
+  </Style>
+  <Style x:Key="Pill" TargetType="Button" BasedOn="{StaticResource Small}">
+   <Setter Property="Padding" Value="16,9"/><Setter Property="MinHeight" Value="36"/>
+  </Style>
+  <Style x:Key="Bright" TargetType="Button" BasedOn="{StaticResource Pill}">
+   <Setter Property="Background" Value="{StaticResource Sun}"/><Setter Property="Foreground" Value="#1C190C"/>
+   <Setter Property="BorderBrush" Value="#FFFFDB72"/>
+  </Style>
+  <Style x:Key="Dim" TargetType="TextBlock" BasedOn="{StaticResource Detail}">
+   <Setter Property="Foreground" Value="#D0CED0"/><Setter Property="FontSize" Value="14"/>
+  </Style>
+  <Style x:Key="Value" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="FontSize" Value="23"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+  </Style>
+  <Style x:Key="Disc" TargetType="Button" BasedOn="{StaticResource Bare}">
+   <Setter Property="Background" Value="#27FFFFFF"/>
+   <Setter Property="Height" Value="44"/><Setter Property="Width" Value="44"/>
+   <Setter Property="FontSize" Value="19"/>
+  </Style>
+ </UserControl.Resources>
+ <Viewbox Stretch="Uniform">
+  <Canvas Width="1100" Height="728">
+   <Path Stroke="{StaticResource Rim}" StrokeThickness="1.4" Data="M42 1 H181 C237 1 208 66 284 66 H404 C473 66 451 1 507 1 H639 Q681 1 681 43 V681 Q681 727 639 727 H268 Q224 727 224 685 V594 C224 542 205 526 168 522 C93 514 1 480 1 399 V45 Q1 1 42 1Z">
+    <Path.Fill>
+     <RadialGradientBrush Center=".46,.39" GradientOrigin=".44,.42" RadiusX=".79" RadiusY=".66">
+      <GradientStop Color="#B3904B"/><GradientStop Color="#625540" Offset=".29"/><GradientStop Color="#3F3D3C" Offset=".49"/><GradientStop Color="#26272E" Offset=".78"/><GradientStop Color="#1E1F25" Offset="1"/>
+     </RadialGradientBrush>
+    </Path.Fill>
+   </Path>
+   <Path IsHitTestVisible="False" Data="M2 48 Q2 2 45 2 H182 Q203 2 212 21 C169 217 41 212 2 350Z">
+    <Path.Fill><RadialGradientBrush Center=".1,0" RadiusX="1" RadiusY=".87" GradientOrigin=".06,0"><GradientStop Color="#2BFFFFFF"/><GradientStop Offset="1" Color="#00FFFFFF"/></RadialGradientBrush></Path.Fill>
+   </Path>
+   <StackPanel Orientation="Horizontal" Canvas.Left="18" Canvas.Top="18">
+    <Button Content="Overview" Style="{StaticResource Bright}" Click="OverviewClick"/>
+    <Button Content="Activity" Style="{StaticResource Pill}" Tag="Activity" Click="WalletClick" Margin="7,0,0,0"/>
+   </StackPanel>
+   <Border Canvas.Left="231" Canvas.Top="6" Width="220" Height="47" CornerRadius="24" Background="#B2090A0D" BorderThickness="1" BorderBrush="{StaticResource Rim}">
+    <DockPanel Margin="7,5">
+     <Border Background="#EEEDE8" Width="35" Height="35" CornerRadius="20">
+      <Path Stroke="#23252A" Data="M13 7 A6 6 0 1 1 1 7 A6 6 0 0 1 13 7 M12 12 L17 17" StrokeThickness="2" Height="17" Width="17" Stretch="Uniform"/>
+     </Border>
+     <Grid Margin="10,0">
+      <TextBlock x:Name="SearchHint" Text="Find a wallet" FontSize="14" Foreground="#A6A8B1"/>
+      <TextBox x:Name="Search" Background="Transparent" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" Foreground="White" CaretBrush="White" AutomationProperties.Name="Search saved wallets on this computer" IsUndoEnabled="False" MaxLength="32" TextChanged="SearchChanged" KeyDown="SearchKey"/>
+     </Grid>
+    </DockPanel>
+   </Border>
+   <Button x:Name="HideValues" Canvas.Right="437" Canvas.Top="18" Click="ToggleValues" Content="Show names" Style="{StaticResource Pill}"/>
+   <StackPanel Canvas.Left="30" Canvas.Top="88" Width="354">
+    <TextBlock Text="Shielded" FontSize="46" FontWeight="SemiBold" LineHeight="48" LineStackingStrategy="BlockLineHeight"/>
+    <TextBlock Text="wallets" FontSize="46" FontWeight="SemiBold" Margin="0,-7,0,0" LineHeight="48" LineStackingStrategy="BlockLineHeight"/>
+    <TextBlock x:Name="Subtitle" Text="Private by default" Style="{StaticResource Dim}" Margin="2,10,0,0" MaxWidth="252" HorizontalAlignment="Left" MaxHeight="40" TextTrimming="CharacterEllipsis"/>
+   </StackPanel>
+   <Border Canvas.Left="409" Canvas.Top="88" Height="113" Width="250" Style="{StaticResource Glass}" CornerRadius="26" Background="#1FFFFFFF">
+    <StackPanel Margin="17,15">
+     <DockPanel>
+      <TextBlock Text="Your wallets" FontWeight="SemiBold" FontSize="16"/>
+      <TextBlock x:Name="Count" HorizontalAlignment="Right" Style="{StaticResource Dim}"/>
+     </DockPanel>
+     <StackPanel Orientation="Horizontal" Margin="0,15,0,0">
+      <Button Style="{StaticResource Bright}" Tag="Create" Content="＋  New" Click="WalletClick" Width="104"/>
+      <Button Style="{StaticResource Pill}" Content="Restore" Tag="Restore" Click="WalletClick" Margin="8,0,0,0" Width="101"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+   <Canvas x:Name="Deck" Canvas.Top="203" Width="682" Height="197" ClipToBounds="True"/>
+   <Button Canvas.Left="10" Canvas.Top="324" x:Name="Previous" Style="{StaticResource Disc}" Content="‹" Click="Step" Tag="-1" Width="34" Height="37" ToolTip="Previous wallet"/>
+   <Button Canvas.Left="638" Canvas.Top="324" x:Name="Next" Style="{StaticResource Disc}" Content="›" Click="Step" Tag="1" Width="34" Height="37" ToolTip="Next wallet"/>
+   <Border Canvas.Top="393" Canvas.Left="2" Width="677" Height="91" CornerRadius="27" BorderThickness="1" BorderBrush="{StaticResource Rim}">
+    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".9,.7">
+     <GradientStop Color="#494A4E"/><GradientStop Color="#655A48" Offset=".44"/><GradientStop Color="#39383A" Offset=".78"/><GradientStop Color="#34353A" Offset="1"/>
+    </LinearGradientBrush></Border.Background>
+    <Grid Margin="20,16">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel><TextBlock Style="{StaticResource Dim}" Text="Last balance"/><TextBlock x:Name="Balance" Style="{StaticResource Value}" Margin="0,4,12,0"/></StackPanel>
+     <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,10,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Available"/><TextBlock x:Name="Free" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
+     <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,10,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Network"/><TextBlock Text="Mainnet" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
+     <Border Grid.Column="3" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,0,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Status"/><TextBlock x:Name="Connection" Foreground="{StaticResource Gold}" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="2" Canvas.Top="540" Width="206" Height="187" Style="{StaticResource Glass}" Background="{StaticResource Card}">
+    <Grid Margin="18,16">
+     <StackPanel>
+      <TextBlock Text="Quick send" FontSize="20" FontWeight="SemiBold"/>
+      <TextBlock Text="Shielded ZEC" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
+     </StackPanel>
+     <Path StrokeThickness="1" Stroke="#5CFFD34D" Data="M1 118 Q78 32 164 101 M0 125 Q81 40 164 109 M0 132 Q86 48 164 117 M0 139 Q91 56 164 125 M0 146 Q94 64 164 133"/>
+     <Button Style="{StaticResource Bright}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Content="Send    ↗" Tag="Send" Click="WalletClick"/>
+     <Button Style="{StaticResource Disc}" Content="↙" AutomationProperties.Name="Receive ZEC" VerticalAlignment="Bottom" HorizontalAlignment="Right" ToolTip="Receive ZEC" Tag="Receive" Click="WalletClick"/>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="236" Canvas.Top="501" Width="247" Height="214" Style="{StaticResource Glass}" CornerRadius="27">
+    <Grid Margin="16,13">
+     <DockPanel VerticalAlignment="Top">
+      <TextBlock Text="Wallet sync" FontSize="18" FontWeight="SemiBold"/>
+      <Button Style="{StaticResource Small}" Content="View" HorizontalAlignment="Right" Tag="Open" Click="WalletClick"/>
+     </DockPanel>
+     <Canvas Canvas.Top="0" Width="207" Height="106" Margin="0,27,0,0" x:Name="Dial"/>
+     <TextBlock Text="·" TextAlignment="Center" FontSize="35" FontWeight="SemiBold" x:Name="Percent" Margin="0,71,0,0"/>
+     <TextBlock x:Name="HeightLabel" TextAlignment="Center" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="495" Canvas.Top="501" Width="172" Height="102" Style="{StaticResource Glass}" CornerRadius="26">
+    <Grid Margin="16,13">
+     <TextBlock Text="Receive" VerticalAlignment="Top" Style="{StaticResource Dim}"/>
+     <TextBlock Text="Shielded" FontSize="18" VerticalAlignment="Bottom" FontWeight="SemiBold"/>
+     <Path Data="M12 1 L22 5 V12 Q22 20 12 24 Q2 20 2 12 V5 Z M7 12 L11 16 17 9" Stroke="#FFD34D" StrokeThickness="2" Stretch="Uniform" Height="22" Width="22" VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="495" Canvas.Top="613" Width="172" Height="102" Style="{StaticResource Glass}" CornerRadius="26">
+    <Grid Margin="16,13">
+     <TextBlock Text="Backup" FontSize="17" VerticalAlignment="Top" FontWeight="SemiBold"/>
+     <TextBlock Text="Encrypted" Style="{StaticResource Dim}" FontSize="13" VerticalAlignment="Bottom"/>
+     <Button Style="{StaticResource Disc}" Content="↗" Tag="Receive" ToolTip="Open the receive page to save a backup" Click="WalletClick" VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="698" Canvas.Top="1" Width="401" Height="263" Style="{StaticResource Glass}" CornerRadius="36" Background="{StaticResource Card}">
+    <Grid Margin="22,18">
+     <StackPanel>
+      <DockPanel>
+       <TextBlock Text="ZEC / USD" FontWeight="SemiBold" FontSize="23"/>
+       <Button Tag="1" Style="{StaticResource Disc}" ToolTip="Markets" Content="↗" Click="ToolClick" HorizontalAlignment="Right" Width="38" Height="38"/>
+      </DockPanel>
+      <TextBlock x:Name="Price" Text="Price history" FontSize="26" FontWeight="SemiBold" Margin="0,5,0,0"/>
+      <Canvas x:Name="Bars" Width="354" Height="85" Margin="0,8,0,12"/>
+      <DockPanel>
+       <Button x:Name="LoadPrice" Content="Load Coinbase" Style="{StaticResource Bright}" Click="ReadPrice" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+       <TextBlock x:Name="PriceNote" Text="Coinbase sees your IP on load" Style="{StaticResource Dim}" FontSize="13"/>
+      </DockPanel>
+     </StackPanel>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="698" Canvas.Top="277" Width="401" Height="116" Style="{StaticResource Glass}">
+    <Grid Margin="20,17">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <StackPanel><TextBlock Text="Send &amp; receive" Style="{StaticResource Dim}"/><TextBlock Text="Payment QR" FontWeight="SemiBold" FontSize="18" Margin="0,7,0,0"/></StackPanel>
+     <Button Content="↗" Style="{StaticResource Disc}" Margin="0,0,14,0" HorizontalAlignment="Right" VerticalAlignment="Top" Tag="4" Click="ToolClick" ToolTip="Create a payment request"/>
+     <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#26FFFFFF" Padding="14,0">
+      <StackPanel><TextBlock Text="Check locally" Style="{StaticResource Dim}"/><TextBlock Text="Address" FontWeight="SemiBold" FontSize="18" Margin="0,7,0,0"/></StackPanel>
+     </Border>
+     <Button Grid.Column="1" Content="↗" Style="{StaticResource Disc}" HorizontalAlignment="Right" VerticalAlignment="Top" Tag="3" Click="ToolClick" ToolTip="Inspect address privacy"/>
+     <Border Grid.ColumnSpan="2" Height="5" CornerRadius="3" Background="{StaticResource Rim}" VerticalAlignment="Bottom"/>
+    </Grid>
+   </Border>
+   <Border Canvas.Left="698" Canvas.Top="407" Width="401" Height="320" Style="{StaticResource Glass}" Background="#121418" CornerRadius="35">
+    <StackPanel Margin="15,15">
+     <TextBlock Text="Explore" FontWeight="SemiBold" FontSize="22" Margin="10,0,0,12"/>
+     <StackPanel x:Name="Tools"/>
+    </StackPanel>
+   </Border>
+  </Canvas>
+ </Viewbox>
+</UserControl>

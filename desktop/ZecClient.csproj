@@ -13,7 +13,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Assets/*.png" LogicalName="%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="Assets/Ghost.png" LogicalName="%(Filename)%(Extension)"/>
     <EmbeddedResource Include="RouteAssets.json" LogicalName="RouteAssets.json"/>
   </ItemGroup>
 </Project>

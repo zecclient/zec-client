@@ -19,6 +19,7 @@ sealed class Collectible(int id, int? rank, string lineage, string traits, long?
     long? ask, long? bid, long? last, bool auction, bool pending) : INotifyPropertyChanged
 {
     internal int Id => id;
+    internal DateTimeOffset? ListedAt { get; init; }
     internal string Traits => traits;
     internal long? Listing => listing;
     internal long? Ask => ask;
@@ -36,6 +37,7 @@ sealed class Collectible(int id, int? rank, string lineage, string traits, long?
     internal bool Available => Ask.HasValue && Listing.HasValue && !auction && !pending;
     internal static string Price(long? amount) => amount is long value
         ? (value / 100000000m).ToString("0.########", CultureInfo.InvariantCulture) : "·";
+    public string Caption => $"zkSNARK {Number}   /   {Lineage}   /   {Offer}" + (Available ? " ZEC" : "");
     public string Number => "#" + Id.ToString(CultureInfo.InvariantCulture);
     public string Rarity => rank?.ToString("N0", CultureInfo.InvariantCulture) ?? "·";
     public string Offer => pending ? "Pending" : auction ? "Auction" : Available ? Price(Ask) : "Off market";
@@ -43,6 +45,8 @@ sealed class Collectible(int id, int? rank, string lineage, string traits, long?
 
 sealed record CollectionBook(DateTimeOffset At, Collectible[] Items, int Listed)
 {
+    internal Collectible[] Recent { get; } = Items.OrderByDescending(i => i.Available)
+        .ThenByDescending(i => i.ListedAt).ThenByDescending(i => i.Listing).ToArray();
     internal bool Current(DateTimeOffset now) => At >= now.AddMinutes(-3) && At <= now.AddMinutes(1);
     internal bool Matches(Collectible item, DateTimeOffset now) => Current(now) && item.Available &&
         Items.Any(v => v.Id == item.Id && v.Available && v.Listing == item.Listing && v.Ask == item.Ask);
@@ -99,7 +103,11 @@ sealed partial class PublicData
             string attributes = $"{lineage}   /   {Trait(traits, "Skin")}   /   {Trait(traits, "Eyes")}\n" +
                 $"{Trait(traits, "Head")}   /   {Trait(traits, "Accessory")}";
             var item = new Collectible(id, rank, lineage, attributes, listing, ask, Price(row, "bid"),
-                Price(row, "last"), row.GetProperty("auction").GetBoolean(), row.GetProperty("buying").GetBoolean());
+                Price(row, "last"), row.GetProperty("auction").GetBoolean(), row.GetProperty("buying").GetBoolean()) {
+                ListedAt = sale && row.TryGetProperty("listedAt", out var stamp) &&
+                    stamp.ValueKind == JsonValueKind.String && stamp.TryGetDateTimeOffset(out var time) &&
+                    time > DateTimeOffset.UnixEpoch && time <= at ? time : null
+            };
             if (item.Available) listed++;
             items.Add(item);
         }

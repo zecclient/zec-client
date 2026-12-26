@@ -24,6 +24,16 @@ pub fn handle(buf: &[u8]) -> Option<Value> {
             Some(info)
         }
         "verify" => quote::verify(request.get("response")?),
+        "order" => quote::verify_order(request.get("response")?),
+        "external" => {
+            let address = request.get("address")?.as_str()?;
+            let network = request.get("network")?.as_str()?;
+            if external_address(network, address) {
+                Some(json!({ "network": network }))
+            } else {
+                None
+            }
+        }
         op @ ("inspect" | "invoice") => {
             let address = request.get("address")?.as_str()?;
             let mut info = inspect(address)?;
@@ -36,6 +46,22 @@ pub fn handle(buf: &[u8]) -> Option<Value> {
             Some(info)
         }
         _ => None,
+    }
+}
+
+// Only accept explicit, external accounts for the supported transparent handoff.
+// Shape and network checks do not establish ownership.
+fn external_address(network: &str, address: &str) -> bool {
+    match network {
+        "zcash" => inspect(address)
+            .is_some_and(|info| info["network"] == "mainnet" && info["kind"] == "Transparent"),
+        "solana" if (32..=44).contains(&address.len()) => {
+            let mut bytes = [0_u8; 32];
+            bs58::decode(address).onto(&mut bytes) == Ok(32)
+                && bytes != [0; 32]
+                && bs58::encode(bytes).into_string() == address
+        }
+        _ => false,
     }
 }
 
@@ -120,6 +146,16 @@ fn invoice(address: &str, info: &Value, zats: u64) -> Option<(String, Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_networks_are_explicit() {
+        let sample = bs58::encode([7_u8; 32]).into_string();
+        assert!(external_address("solana", &sample));
+        assert!(!external_address("zcash", &sample));
+        assert!(!external_address("other", &sample));
+        assert!(!external_address("solana", &"1".repeat(32)));
+        assert!(!external_address("solana", &sample[1..]));
+    }
     const UA: &str = "u1ddnjsdcpm36r6aq79n3s68shjweksnmwtdltrh046s8m6xcws9ygyawalxx8n6hg6vegk0wh8zjnafxgh6msppjsljvyt0ynece3lvm0";
     const MIXED: &str = "u1l8xunezsvhq8fgzfl7404m450nwnd76zshscn6nfys7vyz2ywyh4cc5daaq0c7q2su5lqfh23sp7fkf3kt27ve5948mzpfdvckzaect2jtte308mkwlycj2u0eac077wu70vqcetkxf";
     const PUBLIC: &str = "t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs";

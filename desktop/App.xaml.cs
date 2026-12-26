@@ -10,10 +10,13 @@ namespace ZecClient;
 
 public partial class App : Application
 {
-    readonly Task<BitmapFrame>? skyline = Environment.GetCommandLineArgs() is [_, "--terminal" or "--terminal-test"]
-        ? null : Task.Run(() => Image("Skyline"));
+    internal static void LoadBrand()
+    {
+        var resources = Current.Resources;
+        if (!resources.Contains("GhostImage")) resources.Add("GhostImage", Image("Ghost"));
+    }
 
-    static BitmapFrame Image(string name)
+    internal static BitmapFrame Image(string name)
     {
         using var stream = typeof(App).Assembly.GetManifestResourceStream(name + ".png")
             ?? throw new InvalidDataException(name);
@@ -28,7 +31,14 @@ public partial class App : Application
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         int size = await pipe.ReadAtLeastAsync(bytes, bytes.Length, false, limit.Token);
         if (size == 0 || size >= bytes.Length) throw new InvalidDataException();
-        var invoice = JsonSerializer.Deserialize<InvoiceTerms>(bytes.AsSpan(0, size), new JsonSerializerOptions
+        return await ValidateInvoice(bytes.AsMemory(0, size));
+    }
+
+    internal static async Task<InvoiceTerms> ValidateInvoice(ReadOnlyMemory<byte> data)
+    {
+        if (data.Length is 0 or > 2048) throw new InvalidDataException();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var invoice = JsonSerializer.Deserialize<InvoiceTerms>(data.Span, new JsonSerializerOptions
         {
             AllowDuplicateProperties = false,
             UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
@@ -43,58 +53,16 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // WPF reads the icon's decoder on the UI thread even for a frozen frame.
-        Resources.Add("GhostImage", Image("Ghost"));
-        if (skyline != null) Resources.Add("SkylineImage", await skyline);
-        if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
+        if (e.Args.Length == 0 || e.Args is ["--mainnet" or "--testnet" or "--lab" or "--terminal"])
         {
-            new ChainWallet(e.Args is not ["--testnet"]).Show();
-            return;
-        }
-        if (e.Args is ["--purchase"])
-        {
-            // Only acknowledge an invoice after the native wallet accepted it.
-            // The reply contains no profile, balance or payment information.
-            bool test = Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") == "1";
-            ChainWallet? wallet = null;
-            bool ready = false;
-            try
+            string page = e.Args.Length == 0 ? "Home" : e.Args[0] switch
             {
-                var invoice = await ReadInvoice(Console.OpenStandardInput());
-                wallet = new ChainWallet(true);
-                wallet.PrepareCheckout(invoice);
-                if (test) wallet.Measure(new Size(1096, 752));
-                else wallet.Show();
-                ready = true;
-            }
-            catch (Exception) { }
-            try
-            {
-                using var output = Console.OpenStandardOutput();
-                output.WriteByte(ready ? InvoiceTerms.Accepted : InvoiceTerms.Refused);
-                output.Flush();
-            }
-            catch (IOException) { } // Checkout may have closed during startup.
-            if (test || !ready)
-            {
-                wallet?.Close();
-                Shutdown(ready ? 0 : 2);
-            }
+                "--testnet" => "Testnet", "--terminal" => "Terminal", "--lab" => "Lab", _ => "Wallet"
+            };
+            new Suite(page).Show();
             return;
         }
-        if (e.Args is ["--terminal"])
-        {
-            new Terminal().Show();
-            return;
-        }
-        if (e.Args is ["--lab"])
-        {
-            var wallet = new Wallet();
-            wallet.Show();
-            await wallet.Connect();
-            return;
-        }
-        if (e.Args is not (["--smoke"] or ["--probe"] or ["--terminal-test"] or ["--testnet-test"] or ["--mainnet-test"] or ["--mainnet-probe"]) ||
+        if (e.Args is not (["--smoke"] or ["--probe"] or ["--terminal-test"] or ["--testnet-test"] or ["--mainnet-test"] or ["--mainnet-probe"] or ["--suite-test"]) ||
             Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1")
         {
             Shutdown(2);
@@ -107,7 +75,13 @@ public partial class App : Application
         int result = 0;
         try
         {
-            if (e.Args[0] is "--testnet-test" or "--mainnet-test" or "--mainnet-probe")
+            if (e.Args[0] == "--suite-test")
+            {
+                foreach (string key in new[] { "ZEC_LAB_HOME", "ZEC_MAINNET_HOME", "ZEC_TESTNET_HOME" })
+                    Environment.SetEnvironmentVariable(key, Path.Combine(dir.FullName, key));
+                await Suite.Test();
+            }
+            else if (e.Args[0] is "--testnet-test" or "--mainnet-test" or "--mainnet-probe")
             {
                 Environment.SetEnvironmentVariable("ZEC_TESTNET_HOME", dir.FullName);
                 Environment.SetEnvironmentVariable("ZEC_MAINNET_HOME", dir.FullName);

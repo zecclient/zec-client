@@ -2,6 +2,12 @@
 
 ## 0.1.0-beta.9 (candidate)
 
+- Bring Home, Wallet, Terminal, NFTs, Lab and Testnet together in one window. Keep Zilk Road checkout inside the same workspace.
+- Preview the wallet name during setup and show the next sync source before connecting.
+- Display shielded supply and the 24-hour price range alongside the charts. Keep the selected pool in view when navigating the list.
+- Let users opt in to minute updates for network, price and pool data. Mark price levels, measure moves and filter Solana pools locally.
+- Read finalized ZEC supply on Solana and request a Jupiter estimate for the selected pool's token without connecting a wallet.
+- Review signed 1Click deposit instructions for SOL, USDC and bridged ZEC on Solana against native ZEC. Require a transparent Zcash wallet and a separate external transfer.
 - Browse zkSNARKs with on-demand thumbnails, local search and a text-only option.
 - Add experimental Zilk Road sign-in, native fixed-price order review and a shielded payment handoff.
 - Read incoming text memos on request. Require separate permission to disclose a transaction ID to a public server.

@@ -17,6 +17,17 @@ public partial class Terminal
     const int PageSize = 6;
     Collectible[] results = [], visible = [];
     int itemFilter, offset;
+    bool newest;
+
+    void SortItems(object sender, RoutedEventArgs e)
+    {
+        newest = !newest;
+        SortListings.Content = newest ? "Lowest ask" : "Newest";
+        SortListings.ToolTip = newest ? "Sort by price, lowest first" : "Sort by listing time, most recent first";
+        SortHint.Text = newest ? "Newest listings first. Undated items follow dated listings." :
+            "Lowest asking price first.";
+        FilterItems(true);
+    }
     Task gallery = Task.CompletedTask;
     CancellationTokenSource? artJob;
     readonly Dictionary<int, BitmapSource> artCache = new();
@@ -39,7 +50,7 @@ public partial class Terminal
             book = fresh;
             FloorPrice.Text = "FLOOR    " + (book.Listed == 0 ? "·" : Collectible.Price(book.Items[0].Ask) + " ZEC");
             CollectionStats.Text = $"{book.Listed:N0} for sale   /   {book.Items.Length:N0} active";
-            FilterItems();
+            FilterItems(newest && check == null);
             if (check == null) return "Zilk Road snapshot. Prices can change. No wallet connected.";
             if (!fresh.Matches(check, DateTimeOffset.UtcNow) ||
                 Collectibles.SelectedItem is not Collectible selected || selected.Id != check.Id)
@@ -47,7 +58,7 @@ public partial class Terminal
             checkedItem = selected;
             checkedAt = Environment.TickCount64;
             Checkout.Content = "Review in ZEC Client";
-            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. Verify your Zilk Road account in a separate client window. No automatic payment.";
+            CheckoutHelp.Text = $"Review {selected.Number} at {selected.Offer} ZEC. You’ll sign in before placing an order.";
             return "Listing checked. Open checkout within 30 seconds. No payment has been made.";
         });
     }
@@ -57,7 +68,7 @@ public partial class Terminal
         checkedItem = null;
         Checkout.Content = "Check listing";
         Checkout.IsEnabled = Collectibles.SelectedItem is Collectible { Available: true };
-        CheckoutHelp.Text = "Check the ask, then review in ZEC Client. Zilk Road sends sign-in codes by shielded memo. Read them in your receiving wallet’s Activity tab.";
+        CheckoutHelp.Text = "Check the price first. Your sign-in memo arrives in Wallet › Activity.";
     }
 
     internal Collectible? TakeCheckout(DateTimeOffset now, long tick)
@@ -77,20 +88,11 @@ public partial class Terminal
             await RefreshCollection(item);
             return;
         }
-        try
+        if (Window.GetWindow(this) is Suite suite)
         {
-            var app = new ProcessStartInfo(System.IO.Path.Combine(AppContext.BaseDirectory, "ZecCheckout.exe"))
-            {
-                UseShellExecute = false,
-                WorkingDirectory = AppContext.BaseDirectory
-            };
-            app.ArgumentList.Add(checkedListing.Id.ToString(Inv));
-            app.ArgumentList.Add(checkedListing.Listing!.Value.ToString(Inv));
-            app.ArgumentList.Add(checkedListing.Ask!.Value.ToString(Inv));
-            using var child = Process.Start(app) ?? throw new System.IO.IOException();
-            Status.Text = "Checkout opened in ZEC Client. No order or payment yet.";
+            Status.Text = "Checkout ready. No payment has been sent.";
+            suite.BeginCheckout(checkedListing);
         }
-        catch (Exception) { Status.Text = "Checkout is unavailable. Check the installed package. No payment made."; }
     }
 
     void ChangeFilter(object sender, RoutedEventArgs e)
@@ -102,19 +104,19 @@ public partial class Terminal
 
     void FindCollectible(object sender, TextChangedEventArgs e) => FilterItems();
 
-    void FilterItems()
+    void FilterItems(bool start = false)
     {
         if (book == null) return;
         var query = CollectibleSearch.Text.Trim();
         if (query.StartsWith('#')) query = query[1..];
         bool exact = int.TryParse(query, System.Globalization.NumberStyles.None, Inv, out int id);
         int? previous = (Collectibles.SelectedItem as Collectible)?.Id;
-        var items = book.Items.Where(v => (itemFilter switch
+        var items = (newest ? book.Recent : book.Items).Where(v => (itemFilter switch
         {
             1 => true, 2 => v.Bid.HasValue, 3 => savedItems.Contains(v.Id), _ => v.Available
         }) && (query.Length == 0 || (exact ? v.Id == id : v.Traits.Contains(query, StringComparison.OrdinalIgnoreCase)))).ToArray();
         results = items;
-        int selected = Math.Max(0, Array.FindIndex(results, v => v.Id == previous));
+        int selected = start ? 0 : Math.Max(0, Array.FindIndex(results, v => v.Id == previous));
         offset = selected / PageSize * PageSize;
         ShowItems(selected - offset);
     }
@@ -161,7 +163,12 @@ public partial class Terminal
         SaveItem.Content = item != null && savedItems.Contains(item.Id) ? "Saved" : "Save";
         ItemAsk.Text = item?.Offer ?? "·";
         ItemStats.Text = $"Bid    {Collectible.Price(item?.Bid)}\nLast   {Collectible.Price(item?.Last)}";
-        ItemTraits.Text = item?.Traits ?? "Traits appear here.";
+        ListingTime.Text = item?.ListedAt is DateTimeOffset stamp ? $"Listed {stamp.UtcDateTime:dd MMM yyyy HH:mm} UTC" :
+            item?.Available == true ? "Listing time unavailable" : "";
+        System.Windows.Automation.AutomationProperties.SetName(Portrait, item == null ? "Artwork" : $"zkSNARK {item.Number} artwork");
+        RankLabel.Text = item == null ? "" : "Rank   " + item.Rarity;
+        ItemTraits.Text = item?.Traits ?? "Select a piece to inspect its traits.";
+        if (item != null) Finish.Rise(Portrait,0,10);
     }
 
     void ShowPortrait(Collectible? item)

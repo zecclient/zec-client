@@ -12,21 +12,9 @@ using System.Windows.Media;
 
 namespace ZecClient;
 
-public partial class Wallet : Window
+public partial class Wallet : UserControl
 {
-    const string Privacy = "The lab stays offline. Testnet and Terminal open separately.";
-    void LaunchTestnet(object sender, RoutedEventArgs args) => Launch("--testnet");
-    void LaunchTerminal(object sender, RoutedEventArgs args) => Launch("--terminal");
-    void Launch(string mode)
-    {
-        try
-        {
-            var exe = Path.Combine(AppContext.BaseDirectory, "ZecClient.exe");
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, mode)
-            { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
-        }
-        catch (Exception) { Foot.Text = "Could not open the window. The lab is still offline."; }
-    }
+    const string Privacy = "Practice here without affecting your wallet.";
     readonly Engine engine = new();
     readonly Task<JsonElement> initial;
     string state = "starting", source = "Local", recipient = "", reviewId = "";
@@ -38,44 +26,39 @@ public partial class Wallet : Window
     public Wallet()
     {
         // Let the offline worker restore its session while WPF builds the lab.
-        initial = OpenLab();
+        initial = Task.Run(OpenLab);
         try
         {
             InitializeComponent();
             Surface.IsEnabled = false;
-            MaxHeight = SystemParameters.WorkArea.Height;
         }
         catch
         {
-            engine.Dispose();
+            Close();
             throw;
         }
     }
 
-    async Task<JsonElement> OpenLab()
+    Task<JsonElement> OpenLab()
     {
-        engine.Open();
-        return await Task.Run(() => engine.Run("status", _ => throw new InvalidDataException()))
-            .ConfigureAwait(false);
+        lock (engine)
+        {
+            if (closed) throw new OperationCanceledException();
+            engine.Open();
+            return engine.Run("status", _ => throw new InvalidDataException());
+        }
     }
 
     internal Task Connect() => Send("status", initial);
 
-    protected override void OnClosing(CancelEventArgs e)
+    internal bool Signing => signing;
+    internal void Close()
     {
-        if (signing)
+        lock (engine)
         {
-            Foot.Text = "Finishing the transfer. Close the window after it has been saved.";
-            e.Cancel = true;
+            closed = true;
+            engine.Dispose();
         }
-        base.OnClosing(e);
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        closed = true;
-        engine.Dispose();
-        base.OnClosed(e);
     }
 
     static Visibility ShowIf(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
@@ -92,7 +75,7 @@ public partial class Wallet : Window
         Reserved.Text = "Lab engine offline";
         SourceName.Text = "Disconnected";
         SourceInfo.Text = "Close any other lab window and reopen this app.";
-        Message.Text = "Cannot open the local lab. Check that zec-lab.exe is beside this app.";
+        Message.Text = "The lab could not start. Open ZEC Client from its complete installation folder.";
         Surface.IsEnabled = false;
         engine.Dispose();
     }
@@ -207,7 +190,7 @@ public partial class Wallet : Window
         Reserved.Text = Number(obj, "reserved") > 0 ? Format(obj, "reserved") + " reserved" : "Shielded test balance";
         SourceName.Text = source switch { "Light" => "lab-light", "Waiting" => "Local node offline", _ => "Local node" };
         SourceInfo.Text = waiting ? "Paused. Wait here or approve the simulator." :
-            $"Block {Number(obj, "height"):N0}    /    " + (source == "Light" ? "One outage only" : "Local fixture");
+            $"Block {Number(obj, "height"):N0}    /    " + (source == "Light" ? "One outage only" : "Practice network");
         Indicator.Fill = waiting ? Brushes.Salmon : source == "Light" ? Brushes.Gold : Brushes.LightGreen;
         SourceButton.Content = waiting ? "Allow lab-light" : source == "Light" ? "Return to local" : "Simulate an outage";
         Reconnect.Visibility = ShowIf(waiting);

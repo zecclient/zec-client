@@ -1,0 +1,74 @@
+<UserControl x:Class="ZecClient.SwapPane" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:ZecClient">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <local:Plate Tone="Night" Stamp="swap" Padding="24,20">
+   <StackPanel VerticalAlignment="Center">
+    <TextBlock Text="Your wallets" Style="{StaticResource Title}" Margin="0,0,56,12"/>
+    <StackPanel>
+     <TextBlock x:Name="SendLabel" FontWeight="SemiBold"/>
+     <TextBox x:Name="Amount" MaxLength="35" TextChanged="Edited" Margin="0,6,0,13" FontSize="21" IsUndoEnabled="False" AutomationProperties.Name="Send amount"/>
+     <TextBlock x:Name="DestinationLabel" FontWeight="SemiBold"/>
+     <TextBox x:Name="Payout" TextChanged="Edited" Margin="0,6,0,13" IsUndoEnabled="False" FontSize="15" AutomationProperties.Name="Receive in external wallet"/>
+     <TextBlock x:Name="RefundLabel" FontWeight="SemiBold"/>
+     <TextBox x:Name="Refund" TextChanged="Edited" Margin="0,6,0,13" IsUndoEnabled="False" FontSize="15" AutomationProperties.Name="Refund to external wallet"/>
+     <Expander x:Name="Pricing" Foreground="{StaticResource Muted}" Header="Partner pricing" FontSize="14">
+      <PasswordBox x:Name="Key" MaxLength="4096" PasswordChanged="Edited" Margin="0,6" AutomationProperties.Name="Optional NEAR partner key"/>
+     </Expander>
+    </StackPanel>
+    <CheckBox x:Name="Consent" VerticalContentAlignment="Center" Margin="0,15,0,12">
+     <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Text}" Text="Share both addresses, pair, amount and my IP with NEAR 1Click for this request."/>
+    </CheckBox>
+    <Button x:Name="Request" Style="{StaticResource Primary}" Content="Request deposit terms" IsEnabled="{Binding IsChecked, ElementName=Consent}" Click="RequestClick"/>
+    <TextBlock Text="Use addresses you control. Never enter recovery words." Style="{StaticResource Detail}" Margin="0,12,0,0"/>
+   </StackPanel>
+  </local:Plate>
+  <local:Plate Tone="Mist" Grid.Column="2" Padding="24,20">
+   <StackPanel VerticalAlignment="Center">
+    <StackPanel x:Name="Intro">
+     <local:Plate Tone="Alloy" Lines="True" Layered="True" Padding="12,24,12,5" Margin="0,0,0,8">
+      <local:Sculpture Model="Trade" Height="141"/>
+     </local:Plate>
+     <TextBlock FontWeight="SemiBold" FontSize="21" Margin="0,10,0,8" Text="Public transfer"/>
+     <TextBlock Style="{StaticResource Detail}" Text="You need a transparent Zcash address and a Solana wallet. These addresses may become linked publicly."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Review the rate and fees here. You send the deposit from your own external wallet."/>
+     <DockPanel Margin="0,18,0,0">
+      <Button Content="Copy terms link" Style="{StaticResource Small}" DockPanel.Dock="Right" Click="CopyTerms"/>
+      <TextBlock Foreground="{StaticResource Gold}" Text="NEAR 1Click terms apply" FontWeight="SemiBold"/>
+     </DockPanel>
+    </StackPanel>
+    <StackPanel x:Name="Receipt" Visibility="Collapsed">
+     <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="18,33,18,14" CornerRadius="21">
+      <StackPanel>
+       <TextBlock Foreground="{StaticResource Ink}" Text="Expected in your wallet"/>
+       <TextBlock x:Name="Expected" FontWeight="SemiBold" Foreground="{StaticResource Ink}" FontSize="26" Margin="0,2,0,4" TextWrapping="Wrap"/>
+       <TextBlock x:Name="Least" Foreground="{StaticResource Ink}" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+     </local:Plate>
+     <TextBlock x:Name="Costs" Style="{StaticResource Detail}" Margin="0,11,0,12"/>
+     <TextBlock x:Name="SendAmount" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap"/>
+     <TextBlock x:Name="Cutoff" Style="{StaticResource Detail}" Margin="0,5,0,8"/>
+     <Button x:Name="Reveal" Content="Show deposit address" Click="RevealClick" Style="{StaticResource Primary}"/>
+     <StackPanel x:Name="Instructions" Visibility="Collapsed">
+      <TextBox x:Name="DepositAddress" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" FontSize="15" AutomationProperties.Name="Verified deposit address"/>
+      <TextBlock Text="Send once. Check the address in your sending wallet." Style="{StaticResource Detail}" Margin="0,6,0,9"/>
+      <UniformGrid Columns="2">
+       <Button x:Name="Copy" Content="Copy address" Click="CopyClick" Margin="0,0,5,0" Style="{StaticResource Primary}"/>
+       <Button Content="Track deposit" Click="TrackClick" Margin="5,0,0,0"/>
+      </UniformGrid>
+     </StackPanel>
+    </StackPanel>
+    <StackPanel x:Name="Expired" Visibility="Collapsed">
+     <local:Sculpture Model="Shield" Height="120"/>
+     <TextBlock Text="Deposit window closed" FontSize="21" FontWeight="SemiBold" Margin="0,14,0,8"/>
+     <TextBlock Text="Do not send to this address. If you already sent funds, track the original deposit before you do anything else." Style="{StaticResource Detail}"/>
+     <Button Content="Track original deposit" Margin="0,14,0,0" Click="TrackClick"/>
+    </StackPanel>
+    <StackPanel x:Name="Token" Margin="0,14,0,0">
+     <TextBlock x:Name="MintLabel" Style="{StaticResource Label}" Foreground="{StaticResource Gold}"/>
+     <TextBlock x:Name="Mint" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"/>
+    </StackPanel>
+   </StackPanel>
+  </local:Plate>
+ </Grid>
+</UserControl>

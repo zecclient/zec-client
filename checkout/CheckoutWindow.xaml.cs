@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using System.Windows.Controls;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 namespace ZecClient;
 
-public partial class CheckoutWindow : Window
+public partial class CheckoutWindow : UserControl
 {
     readonly Listing listing;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -29,13 +29,13 @@ public partial class CheckoutWindow : Window
         InitializeComponent();
         using var stream = GetType().Assembly.GetManifestResourceStream("Ghost.png")!;
         Logo.Source = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        Icon = Logo.Source;
         TitleLine.Text = $"zkSNARK #{listing.Item}";
         Price.Text = FormattableString.Invariant($"{listing.Amount / 100000000m:0.########} ZEC");
         Step.Text = "01   Verify your account";
-        Guide.Text = "Sign in with Zilk Road here. Sync your receiving wallet and open Activity to read the verification memo. Your IP and visit are visible to the site and its verification provider.";
+        Guide.Text = "Sync, then read the memo in Wallet › Activity. Zilk Road and its verification service see your IP.";
         Status.Text = "Opening a private session with Zilk Road…";
-        Loaded += async (_, _) => await Run(async () =>
+        if (Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1")
+            Loaded += async (_, _) => await Run(async () =>
         {
             session = new MarketSession(Web);
             await session.StartAsync();
@@ -43,7 +43,14 @@ public partial class CheckoutWindow : Window
             Action.IsEnabled = true;
         }, "Could not open Zilk Road. Check WebView2 and your connection, then reopen checkout.");
         timer.Tick += (_, _) => UpdateTime();
-        Closed += (_, _) => { ended = true; timer.Stop(); session?.Dispose(); };
+    }
+
+    internal void Close()
+    {
+        ended = true;
+        timer.Stop();
+        pending?.TrySetCanceled();
+        session?.Dispose();
     }
 
     async Task Run(Func<Task> operation, string error, bool retryAccount = false)
@@ -70,16 +77,8 @@ public partial class CheckoutWindow : Window
 
     void OpenReceivingWallet(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            using var wallet = Process.Start(new ProcessStartInfo(
-                Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), "--mainnet")
-            {
-                UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory
-            }) ?? throw new IOException();
-            Status.Text = "Sync the receiving wallet. Open Activity and read the incoming memo there.";
-        }
-        catch (Exception) { Status.Text = "Could not start the receiving wallet. Check the installed package."; }
+        Console.WriteLine("receive");
+        Status.Text = "Sync your receiving wallet. Open Activity and read the incoming memo there.";
     }
 
     void ToggleAccount(object sender, RoutedEventArgs e)
@@ -142,7 +141,7 @@ public partial class CheckoutWindow : Window
         SignIn.Visibility = Wallet.Visibility = Visibility.Collapsed;
         Summary.Visibility = Account.Visibility = Visibility.Visible;
         Step.Text = "02   Review order";
-        Guide.Text = "Check the delivery address against your Zilk Road account. Opening this order reserves no funds and does not guarantee delivery.";
+        Guide.Text = "Check the delivery address. Opening an order won’t send funds or guarantee delivery.";
         Status.Text = "Confirm the account, item and price. No payment will be sent.";
         Action.Content = "Open unpaid order";
         Action.IsEnabled = true;
@@ -277,24 +276,15 @@ public partial class CheckoutWindow : Window
             : "Wallet accepted the invoice for review. Sign and broadcast separately.";
     }
 
-    internal static async Task<bool> OpenWallet(InvoiceTerms invoice)
+    TaskCompletionSource<bool>? pending;
+    internal void Reply(bool accepted) => pending?.TrySetResult(accepted);
+
+    async Task<bool> OpenWallet(InvoiceTerms invoice)
     {
-        using var child = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), "--purchase")
-        {
-            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
-            WorkingDirectory = AppContext.BaseDirectory
-        }) ?? throw new IOException();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await child.StandardInput.BaseStream.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(invoice), timeout.Token);
-        child.StandardInput.Close();
-        var reply = new byte[1];
-        await child.StandardOutput.BaseStream.ReadExactlyAsync(reply, timeout.Token);
-        return reply[0] switch
-        {
-            InvoiceTerms.Accepted => true,
-            InvoiceTerms.Refused => false,
-            _ => throw new InvalidDataException()
-        };
+        if (pending != null) throw new InvalidOperationException();
+        pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Console.WriteLine("review " + JsonSerializer.Serialize(invoice));
+        return await pending.Task.WaitAsync(TimeSpan.FromSeconds(12));
     }
 
     const string Unavailable = "Could not verify the order or shielded receiver. Check status. Do not send again.";

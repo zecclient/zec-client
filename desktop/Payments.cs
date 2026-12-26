@@ -18,19 +18,23 @@ public partial class ChainWallet
     InvoiceTerms? invoice;
     DateTimeOffset? pendingDeadline;
 
+    internal bool CanTakeInvoice => main && invoice == null && running == null && pendingId == null && !InReview;
+
     internal void PrepareCheckout(InvoiceTerms terms)
     {
-        if (!main || opened || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        if (!CanTakeInvoice || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
         invoice = terms;
-        Title = $"ZEC Client   /   Mainnet   /   zkSNARK #{terms.Item}";
-        Notice.Text = $"Open your payment profile for zkSNARK #{terms.Item}. Confirm the order in checkout before paying.";
+        if (opened) { FillOrder(); Buttons(); }
+        else ChooseMode("Open");
+        CancelInvoice.Visibility = Visibility.Visible;
+        Notice.Text = $"zkSNARK #{terms.Item}   /   {terms.Coins} ZEC. Check the order in Checkout before paying.";
     }
 
     void ForgetOrder()
     {
         if (invoice == null) return;
         invoice = null;
-        Title = "ZEC Client   /   " + Network;
+        CancelInvoice.Visibility = Visibility.Collapsed;
         Destination.IsReadOnly = ValueInput.IsReadOnly = false;
         DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
         Destination.Clear();
@@ -67,18 +71,6 @@ public partial class ChainWallet
     }
     bool retry, refresh;
     Button? page;
-
-    void Lab(object sender, RoutedEventArgs args) => Launch("--lab");
-    void Inspect(object sender, RoutedEventArgs args) => Launch("--terminal");
-    void Launch(string mode)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), mode)
-                { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory })?.Dispose();
-        }
-        catch (Exception) { Notice.Text = "Could not open the selected tool."; }
-    }
 
     string Coins(decimal zats) => (zats / 100000000m).ToString("F8", CultureInfo.InvariantCulture) + " " + Unit;
     string Amount(JsonElement value) => Coins(value.GetUInt64());
@@ -158,11 +150,24 @@ public partial class ChainWallet
         await Send("review", amount: zats);
     }
 
+    void CancelReview(object sender, RoutedEventArgs args)
+    {
+        if (consent?.TrySetCanceled() != true) return;
+        Sign.IsEnabled = DiscardReview.IsEnabled = false;
+        Unlock.Clear();
+    }
+
     void SignPayment(object sender, RoutedEventArgs args)
     {
-        if (Unlock.SecurePassword.Length == 0) { Unlock.Focus(); return; }
-        Sign.IsEnabled = false;
-        consent?.TrySetResult(true);
+        if (consent == null || consent.Task.IsCompleted) return;
+        if (Unlock.SecurePassword.Length == 0)
+        {
+            Notice.Text = "Enter your backup passphrase to sign this payment.";
+            Unlock.Focus();
+            return;
+        }
+        Sign.IsEnabled = DiscardReview.IsEnabled = false;
+        consent.TrySetResult(true);
     }
 
     async Task<byte[]> Approve(JsonElement review, CancellationToken token)
@@ -174,17 +179,22 @@ public partial class ChainWallet
             !ParseAmount(ValueInput.Text, out var zats) || amount != zats)
             throw new InvalidDataException();
         ReviewTitle.Text = "Review   /   " + Network.ToUpperInvariant();
-        if (invoice != null) ReviewTitle.Text = $"zkSNARK #{invoice.Item}   /   MAINNET";
+        if (invoice != null) ReviewTitle.Text = $"zkSNARK #{invoice.Item}";
         PayTo.Text = Destination.Text;
         PaymentId.Text = review.GetProperty("txid").GetString();
         Validity.Text = $"Target block {review.GetProperty("target")}    /    Expiry {review.GetProperty("expiry")}";
-        if (invoice != null) Validity.Text += $"   /   Pay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC";
-        Breakdown.Text = $"Payment   {Coins(amount)}\nFee       {Coins(fee)}\nTotal     {Coins(amount + fee)}\nChange    {Amount(review.GetProperty("change"))}";
-        Notice.Text = "Offline review. Cancel to discard. This approval expires in five minutes.";
+        if (invoice != null) Validity.Text += $"\nPay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC on mainnet";
+        ReviewAmount.Text = Coins(amount);
+        ReviewFee.Text = Coins(fee);
+        ReviewTotal.Text = Coins(amount + fee);
+        ReviewChange.Text = Amount(review.GetProperty("change"));
+        Notice.Text = "Check the recipient and total. This offline review expires in five minutes.";
         consent = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Account.Visibility = Sources.Visibility = Visibility.Collapsed;
+        Account.Visibility = Sources.Visibility = Stop.Visibility = Visibility.Collapsed;
+        WalletCard.Visibility = Checkpoint.Visibility = Visibility.Collapsed;
         Approval.Visibility = Visibility.Visible;
-        Sign.IsEnabled = true;
+        WalletScroll.ScrollToTop();
+        Sign.IsEnabled = DiscardReview.IsEnabled = true;
         Unlock.Focus();
         await consent.Task.WaitAsync(TimeSpan.FromMinutes(5), token);
         token.ThrowIfCancellationRequested();
@@ -203,8 +213,9 @@ public partial class ChainWallet
         PayTo.Clear();
         PaymentId.Clear();
         Validity.Text = "";
-        Breakdown.Text = "";
+        ReviewTitle.Text = ReviewAmount.Text = ReviewFee.Text = ReviewTotal.Text = ReviewChange.Text = "";
         Approval.Visibility = Visibility.Collapsed;
+        WalletCard.Visibility = Checkpoint.Visibility = opened ? Visibility.Visible : Visibility.Collapsed;
         Account.Visibility = Sources.Visibility = Visibility.Visible;
     }
 

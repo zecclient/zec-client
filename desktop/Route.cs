@@ -99,9 +99,11 @@ sealed record Route(Asset From, Asset To, string Amount, DateTimeOffset Deadline
         return new Route(source,inbound?Asset.Native:other,source.Units(input),
             DateTimeOffset.FromUnixTimeSeconds(now.ToUnixTimeSeconds()+900));
     }
-    internal object Body()=>new {
-        dry=true, swapType="EXACT_INPUT", slippageTolerance=100, originAsset=From.Id, destinationAsset=To.Id,
-        amount=Amount, refundTo=From.Example, recipient=To.Example, refundType="ORIGIN_CHAIN",
+    internal object Body()=>Terms(true, From.Example, To.Example);
+
+    internal object Terms(bool dry, string refund, string destination)=>new {
+        dry, swapType="EXACT_INPUT", slippageTolerance=100, originAsset=From.Id, destinationAsset=To.Id,
+        amount=Amount, refundTo=refund, recipient=destination, refundType="ORIGIN_CHAIN",
         depositType="ORIGIN_CHAIN", recipientType="DESTINATION_CHAIN",
         deadline=Deadline.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'",CultureInfo.InvariantCulture)
     };
@@ -109,7 +111,12 @@ sealed record Route(Asset From, Asset To, string Amount, DateTimeOffset Deadline
     internal async Task<Estimate> Validate(JsonElement response,DateTimeOffset now,CancellationToken token)
     {
         var fields=await Inspector.Ask(new {op="verify",response},token);
-        var expected=JsonSerializer.SerializeToElement(Body());
+        return ReadTerms(fields, Body(), now);
+    }
+
+    internal Estimate ReadTerms(JsonElement fields, object requested, DateTimeOffset now)
+    {
+        var expected=JsonSerializer.SerializeToElement(requested);
         foreach(var row in expected.EnumerateObject())
             if(!JsonElement.DeepEquals(row.Value,fields.GetProperty(row.Name))) throw new InvalidDataException();
         var time=fields.GetProperty("timestamp").GetDateTimeOffset();

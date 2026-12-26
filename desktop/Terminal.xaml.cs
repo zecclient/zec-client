@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 
 namespace ZecClient;
 
-public partial class Terminal : Window
+public partial class Terminal : UserControl
 {
     readonly PublicData data;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -30,34 +30,65 @@ public partial class Terminal : Window
     {
         data = new PublicData(test);
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
         UpdatePair();
+        watch.Tick += async (_, _) => await RefreshWatch();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopWatching(); };
     }
 
-    protected override void OnClosed(EventArgs e)
+    internal void Close()
     {
         closed = true;
+        ClearOrder();
+        ClearTracking(this, new RoutedEventArgs());
+        StopWatching();
         StopGallery();
         pending?.Cancel();
         Partner.Clear();
         Cookie.Clear();
         data.Dispose();
-        base.OnClosed(e);
+    }
+
+    internal void SwitchTo(int page)
+    {
+        var buttons = Navigation.Children.OfType<RadioButton>();
+        if (page < 0 && !buttons.Any(b => b.IsChecked == true && (string)b.Tag == "6")) return;
+        buttons.Single(b => (string)b.Tag == Math.Max(0, page).ToString(Inv)).IsChecked = true;
+        if (page == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
+    }
+
+    internal void LeaveTool()
+    {
+        StopWatching();
+        pending?.Cancel();
+        ResetPoolQuote();
+        StopGallery();
+        ClearOrder();
+        Tracking.IsExpanded=false;
+        ClearCheckout();
+        Partner.Clear();
+        Cookie.Clear();
     }
 
     void SelectPage(object sender, RoutedEventArgs e)
     {
         if (Pages == null) return;
+        StopWatching();
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
+        ToolTitle.Text = selected switch {
+            0 => "Zcash network", 1 => "ZEC / USD", 2 => "Swap & bridge", 3 => "Address privacy",
+            4 => "Payment request", 5 => "ZEC markets", _ => "NFT market"
+        };
+        (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
+        if (selected != 5 && PoolInput != null) ResetPoolQuote();
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
         if (selected == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
-        if(selected!=2 && Tracking!=null) Tracking.IsExpanded=false;
+        if (selected != 2 && Tracking != null) { ClearOrder(); Tracking.IsExpanded = false; }
         for (int i=0; i<Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToHome();
         Partner.Clear();
-        Status.Text = selected is 3 or 4 ? "Local only. No network request." : "Manual refresh. Nothing runs in the background.";
+        Status.Text = selected is 3 or 4 ? "Local only. No network request." : "Ready to load.";
     }
 
     void CancelClick(object sender, RoutedEventArgs e) => pending?.Cancel();
@@ -65,6 +96,7 @@ public partial class Terminal : Window
     void PortChanged(object sender, TextChangedEventArgs e)
     {
         Cookie?.Clear();
+        if (!publicSource && NodeWatch != null) { StopWatching(); NodeWatch.IsEnabled = false; }
         if (SearchButton!=null && !publicSource) SearchButton.IsEnabled=false;
     }
 
@@ -102,19 +134,23 @@ public partial class Terminal : Window
         }
     }
 
-    async void NodeClick(object sender, RoutedEventArgs e) => await ReadNode(false);
-    async void PublicClick(object sender, RoutedEventArgs e) => await ReadNode(true);
+    async void NodeClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadNode(false); }
+    async void PublicClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadNode(true); }
     Task ReadNode(bool remote) => Run(remote ? "Reading ZecBlock once…" : "Waiting for local RPC…",
         "Rejected the mainnet data or checkpoint. The last accepted reading is unchanged.", async token =>
     {
+        NodeWatch.IsEnabled=false;
         int port=remote ? 0 : int.Parse(Port.Text, NumberStyles.None, Inv);
         var result=await data.ReadTip(remote, port, remote ? "" : Cookie.Password, tip, token);
         token.ThrowIfCancellationRequested();
+        NodeWatch.IsEnabled = true;
+        NodeWatch.ToolTip = "Update from " + result.Source + " every minute while Network is open.";
         currentPort=port;
         publicSource=remote;
         tip=result;
         HeightLabel.Text=result.Height.ToString("N0",Inv);
         Supply.Text=(result.Supply/100000000m).ToString("N2",Inv);
+        Ratio.Fraction=(double)result.Shielded/result.Supply;
         Shielded.Text=(100m*result.Shielded/result.Supply).ToString("F2",Inv)+"%";
         Source.Text=$"{result.Source}    /    {result.At:HH:mm:ss} UTC    /    {result.Branch}";
         Bars.Children.Clear();
@@ -133,6 +169,7 @@ public partial class Terminal : Window
             row.Children.Add(bar);
             Bars.Children.Add(row);
         }
+        if (watching == "node") return "Updated from " + result.Source + ". Block lookup preserved.";
         SearchHeight.Text=result.Height.ToString(Inv);
         SearchButton.Content=remote?"Ask ZecBlock":"Ask local";
         SearchButton.IsEnabled=true;
@@ -154,17 +191,26 @@ public partial class Terminal : Window
         return "Public block metadata retrieved.";
     });
 
-    async void MarketsClick(object sender, RoutedEventArgs e) => await ReadMarket((string)((Button)sender).Tag=="day");
+    async void MarketsClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadMarket(sender == MonthRange); }
     Task ReadMarket(bool daily) => Run("Loading Coinbase candles…","Market data is stale, incomplete or invalid.",async token =>
     {
+        PriceWatch.IsEnabled=false;
         var m=await data.ReadMarket(daily,token);
         token.ThrowIfCancellationRequested();
         market=m;
+        PriceWatch.IsEnabled = true;
+        dailyChart = daily;
+        DayRange.Background = (Brush)FindResource(daily ? "Rule" : "Sun");
+        DayRange.Foreground = (Brush)FindResource(daily ? "Text" : "Ink");
+        MonthRange.Background = (Brush)FindResource(daily ? "Sun" : "Rule");
+        MonthRange.Foreground = (Brush)FindResource(daily ? "Ink" : "Text");
+        PriceMeasure.Bind(m.Candles.Select(c=>c.Close).ToArray());
         Last.Text=m.Price.ToString("N2",Inv);
         var change=(m.Price/m.Open-1)*100;
         Delta.Text=change.ToString("+0.00;-0.00;0.00",Inv)+"%";
         Delta.Foreground=change<0 ? Brushes.Salmon : Brushes.LightGreen;
         High.Text=m.High.ToString("N2",Inv);
+        PricePosition.Value = m.High > m.Low ? (double)((m.Price-m.Low)/(m.High-m.Low)) : 0;
         Low.Text=m.Low.ToString("N2",Inv);
         Volume.Text=m.Volume.ToString("N0",Inv)+" ZEC   /   24H VOLUME";
         var first=m.Candles.Min(c=>c.Close);
@@ -177,7 +223,7 @@ public partial class Terminal : Window
         ChartHint.Visibility=Visibility.Collapsed;
         ChartSpan.Text=$"{(daily?"DAILY":"HOURLY")}    /    {m.Candles[0].Time:MMM dd HH:mm} - {m.Candles[^1].Time:MMM dd HH:mm} UTC    /    AS OF {m.At:HH:mm:ss}";
         ShowValue();
-        return "Coinbase snapshot. The last candle is still open.";
+        return "Drag to measure. Shift-click to mark a price. Right-click to clear. The latest candle is still open.";
     });
 
     void WatchChanged(object sender,TextChangedEventArgs e) => ShowValue();
@@ -198,7 +244,7 @@ public partial class Terminal : Window
     {
         EstimatePanel.Visibility=Visibility.Collapsed;
         DirectoryPanel.Visibility=Visibility.Visible;
-        PreviewQuote.IsEnabled=false;
+        PreviewQuote.IsEnabled = OrderMode.IsEnabled = false;
         AssetSearch.Clear();
         FilterAssets(sender,e);
         AssetList.SelectedItem=Asset.Others[asset];
@@ -232,6 +278,7 @@ public partial class Terminal : Window
         DirectoryPanel.Visibility=Visibility.Collapsed;
         EstimatePanel.Visibility=Visibility.Visible;
         PreviewQuote.IsEnabled=Asset.Others[asset].CanPreview;
+        OrderMode.IsEnabled = true;
         AssetChoice.Focus();
     }
 
@@ -257,6 +304,7 @@ public partial class Terminal : Window
         var other=Asset.Others[asset];
         var from=fromExternal?other:Asset.Native;
         var to=fromExternal?Asset.Native:other;
+        OrderMode.Visibility = ExternalSwap.Supported(other) ? Visibility.Visible : Visibility.Collapsed;
         RouteMode.Text=other.IsBridge?"BRIDGE":"SWAP";
         AssetId.Text=other.Id;
         PreviewQuote.IsEnabled=other.CanPreview && DirectoryPanel.Visibility!=Visibility.Visible;
@@ -264,9 +312,9 @@ public partial class Terminal : Window
         AssetChoice.Content=other.Name+"      ▾";
         FromLabel.Text="FROM   /   "+from.Name;
         ToLabel.Text="Receive   /   "+to.Name;
-        Exposure.Text=!other.CanPreview?"This network has no approved example address. Preview is disabled. No request will be sent.":(fromExternal
-            ? "The source chain may expose the transfer. The example requests a shielded Zcash payout. A quote cannot prove how funds will arrive."
-            : "A Zcash deposit can expose the amount. The destination chain may expose the transfer. A shielded source cannot hide the other chain.")+
+        Exposure.Text=!other.CanPreview?"No preview available for this network.":(fromExternal
+            ? "Your deposit may be public. 1Click documents transparent Zcash payouts."
+            : "The deposit amount and destination transfer may be public.")+
             (other.IsBridge?" Bridged ZEC depends on an external bridge.":"");
         ClearQuote();
     }
@@ -276,7 +324,7 @@ public partial class Terminal : Window
     {
         if(QuoteTime==null) return;
         Output.Text=Minimum.Text="· · ·";
-        QuoteTime.Text="Signed estimates only. Nothing can be sent from this panel.";
+        QuoteTime.Text="Enter an amount and preview the rate.";
     }
     async void PreviewClick(object sender,RoutedEventArgs e)=>await GetQuote(DateTimeOffset.UtcNow);
     Task GetQuote(DateTimeOffset when)=>Run("Requesting an estimate from NEAR 1Click…",
@@ -291,16 +339,17 @@ public partial class Terminal : Window
         token.ThrowIfCancellationRequested();
         Output.Text=estimate.Output;
         Minimum.Text=estimate.Minimum;
-        QuoteTime.Text=$"Signature verified   /   {estimate.Time:HH:mm:ss} UTC\nRequest deadline   /   {request.Deadline:HH:mm:ss} UTC\n"+
+        QuoteTime.Text=$"Checked {estimate.Time:HH:mm:ss} UTC   /   Expires {request.Deadline:HH:mm:ss} UTC\n"+
             (jwt.Length>0?"Partner pricing requested.":"Public pricing. Provider fees apply.");
-        return "Verified snapshot only. No rate lock or deposit. Request again for a new price.";
+        return "Preview only. Refresh for a new price.";
     });
 
     void CleanInspect(object sender,TextChangedEventArgs e)
     {
         if(Finding==null) return;
         PublicReceiver.Text=Kind.Text=AddrNet.Text="· · ·";
-        ReceiverList.Text=Finding.Text="";
+        ReceiverList.Text="";
+        Finding.Text=AddressInput.Text.Length==0 ? "Paste a payment address to see how it can receive ZEC." : "Inspect the address to see which receivers it contains.";
     }
 
     async void InspectClick(object sender,RoutedEventArgs e)=>await Inspect();
@@ -315,9 +364,31 @@ public partial class Terminal : Window
         ReceiverList.Text=string.Join("   /   ",new[]{"transparent","orchard","sapling","unknown"}.Where(Has)).ToUpperInvariant();
         Finding.Text=Has("unknown")?"Unknown receivers are present. No privacy assurance can be made.":
             Has("transparent")?"A public output is possible. A transparent payment records the recipient and amount publicly.":
-            "Only shielded receivers were found. Confirm the selected receiver before sending. This check cannot establish ownership or privacy on other chains.";
+            "Shielded receivers only. Confirm the recipient before sending.";
         return "Address checked locally. Nothing sent to an explorer.";
     });
+
+    internal void RequestPayment(string receiver)
+    {
+        InvoiceTo.Text = receiver;
+        Due.Clear();
+        Due.Focus();
+        Status.Text = "Enter the amount you want to receive.";
+    }
+
+    internal void ClearWalletData()
+    {
+        StopWatching();
+        pending?.Cancel();
+        ResetPoolQuote();
+        ClearOrder();
+        foreach (var field in new[] { Holding, Quantity, AddressInput, InvoiceTo, Due })
+            field.Clear();
+        Partner.Clear();
+        Cookie.Clear();
+        Tracking.IsExpanded = false;
+        ClearTracking(this, new RoutedEventArgs());
+    }
 
     void ClearInvoice(object sender,TextChangedEventArgs e)
     {

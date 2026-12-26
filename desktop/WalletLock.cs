@@ -27,28 +27,9 @@ public partial class ChainWallet
         PreviewMouseDown += (_, _) => ObserveInput();
         PreviewMouseWheel += (_, _) => ObserveInput();
         PreviewTouchDown += (_, _) => ObserveInput();
-        SystemEvents.SessionSwitch += OnSessionSwitch;
-        SystemEvents.PowerModeChanged += OnPowerChange;
-        Closed += (_, _) =>
-        {
-            SystemEvents.SessionSwitch -= OnSessionSwitch;
-            SystemEvents.PowerModeChanged -= OnPowerChange;
-            LockView();
-        };
     }
 
-    void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
-    {
-        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
-            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
-            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
-    }
-
-    void OnPowerChange(object sender, PowerModeChangedEventArgs e)
-    {
-        if (e.Mode == PowerModes.Suspend)
-            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
-    }
+    internal void Close() => LockView();
 
     // Schedule one wakeup per idle period. No polling or system-wide input hooks.
     void ObserveInput()
@@ -69,9 +50,11 @@ public partial class ChainWallet
 
     void LockProfile(object sender, RoutedEventArgs e) => LockView();
 
-    void LockView()
+    internal void LockView()
     {
         lockGeneration++;
+        intent = "";
+        HideSaved();
         running?.Cancel();
         consent?.TrySetCanceled();
         HideReview();
@@ -79,6 +62,45 @@ public partial class ChainWallet
         Profile.Clear();
         Reset();
         Status.Text = "LOCKED";
-        Notice.Text = "View locked. Enter the profile name and backup passphrase to open offline.";
+        ChooseMode("Open");
+        Notice.Text = "Wallet locked. Choose your wallet and enter its passphrase to unlock.";
+        if (Window.GetWindow(this) is Suite suite)
+        {
+            suite.terminal?.ClearWalletData();
+            suite.overview?.Conceal();
+            suite.WalletChanged();
+        }
     }
+}
+
+public partial class Suite
+{
+    void WatchWindowsSession()
+    {
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerChange;
+    }
+
+    void StopWatchingSession()
+    {
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerChange;
+    }
+
+    void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
+            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
+            QueueLock();
+    }
+
+    void OnPowerChange(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend) QueueLock();
+    }
+
+    void QueueLock() => Dispatcher.InvokeAsync(() =>
+    {
+        if (!closed) LockAll(this, new RoutedEventArgs());
+    }, DispatcherPriority.Send);
 }

@@ -139,7 +139,7 @@ def exercise(package, generator):
         payer = call("payer", "create", password=password)["wallet"]["address"]
         payee = call("payee", "create", password=secrets.token_hex(24))["wallet"]["address"]
         # Exercise the packaged checkout-to-wallet pipe without opening a profile.
-        sp.run([package / "ZecCheckout.exe", "--checkout-test"], check=True, timeout=35,
+        sp.run([package / "ZecClient.exe", "--suite-test"], cwd=root, check=True, timeout=35,
                env=dict(env, ZEC_DESKTOP_TEST="1", ZEC_TEST_RECEIVER=payee))
         chain.advance(payer)
         require(call("payer", "sync")["wallet"]["spendable"] == 5_000_000, "funding")

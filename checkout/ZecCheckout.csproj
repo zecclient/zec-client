@@ -19,6 +19,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="[1.0.4443.33]" GeneratePathProperty="true"/>
     <None Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="$(PkgMicrosoft_Web_WebView2)/NOTICE.txt" Link="WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest"/>
+    <Compile Include="../desktop/Glass.cs" Link="Glass.cs"/>
     <Compile Include="../desktop/Inspector.cs" Link="Inspector.cs"/>
     <Compile Include="../desktop/InvoiceTerms.cs" Link="InvoiceTerms.cs"/>
     <EmbeddedResource Include="../desktop/Assets/Ghost.png" LogicalName="Ghost.png"/>

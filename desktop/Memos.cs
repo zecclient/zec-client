@@ -37,7 +37,7 @@ public partial class ChainWallet
         if (running != null || !opened || repair || page != ShowHistory || Receipts.SelectedItem is not Receipt row) return;
         ConcealMemo();
         string host = Host(allow);
-        if (allow && MessageBox.Show(this,
+        if (allow && MessageBox.Show(Window.GetWindow(this),
             $"Request this transaction from {host} once?\n\n{row.Id}\n\nThe server sees your IP and transaction ID. The memo is decrypted locally.",
             "Read incoming memo", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
