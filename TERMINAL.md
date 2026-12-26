@@ -18,7 +18,7 @@ Home, Wallet, Terminal, NFTs, Lab and Testnet share one Windows application. Che
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
 | Request deposit terms | NEAR 1Click | Actual receiving and refund addresses, pair, exact amount, deadline, tolerance and optional partner key, after consent |
 | Existing route status | [NEAR 1Click](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api) | Deposit address and optional deposit memo in the HTTPS request URL, after one-time consent |
-| Load zkSNARKs | [Zilk Road](https://zilkroad.com/market) | Collection request and, by default, the item numbers of visible images |
+| Load Zilk Road | [Zilk Road](https://zilkroad.com/market) | Collection request and, by default, the item numbers of visible images |
 | Review in ZEC Client | [Zilk Road account](https://zilkroad.com/account) and hosted verification services | IP, browser session, account address and selected item |
 | Open unpaid order | Zilk Road | Signed-in account, listing ID and delivery address |
 | Check order status | Zilk Road | Private order code and account session |
