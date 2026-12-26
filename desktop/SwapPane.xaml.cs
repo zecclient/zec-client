@@ -122,6 +122,16 @@ public partial class SwapPane : UserControl
         terminal.Status.Text = "Use your external wallet. This client does not send the deposit.";
     }
 
+    void CopyTerms(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText("https://docs.near-intents.org/security-compliance/terms-of-service");
+            terminal.Status.Text = "Terms link copied. Paste it into your browser to read the terms.";
+        }
+        catch (Exception) { terminal.Status.Text = "Clipboard unavailable."; }
+    }
+
     void CopyClick(object sender, RoutedEventArgs e)
     {
         if (!UpdateCutoff() || terms == null || DepositAddress.Text != terms.Deposit) return;
@@ -167,7 +177,7 @@ public partial class Terminal
         OrderMode.Content = "Back to preview";
         SwapHeading.Text = (fromExternal ? Asset.Others[asset] : Asset.Native).Name + "  →  " +
             (fromExternal ? Asset.Native : Asset.Others[asset]).Name;
-        Status.Text = "External wallets only. A request shares addresses. No funds move here.";
+        Status.Text = "Check the network and wallet addresses. A request does not move funds.";
         Scroll.ScrollToHome();
     }
 

@@ -302,7 +302,7 @@ public partial class Terminal : UserControl
         FromLabel.Text="FROM   /   "+from.Name;
         ToLabel.Text="Receive   /   "+to.Name;
         Exposure.Text=!other.CanPreview?"No preview available for this network.":(fromExternal
-            ? "Your deposit may be public. Zcash payouts may require a transparent address."
+            ? "Your deposit may be public. 1Click documents transparent Zcash payouts."
             : "The deposit amount and destination transfer may be public.")+
             (other.IsBridge?" Bridged ZEC depends on an external bridge.":"");
         ClearQuote();

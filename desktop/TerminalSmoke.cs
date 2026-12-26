@@ -295,7 +295,12 @@ public partial class Terminal
             app.Quantity.Text="1";
             await app.GetQuote(when.AddMinutes(21));
             Check(app.Output.Text=="· · ·","expired quote");
-            replay.Signed=replay.Signed.Replace("7871313","8871313");
+            var original = replay.Signed;
+            int start = original.IndexOf('{');
+            replay.Signed = original.Insert(start + 1, "\"quote\":{},");
+            await app.GetQuote(when);
+            Check(app.Output.Text=="· · ·","reject ambiguous quote");
+            replay.Signed=original.Replace("7871313","8871313");
             await app.GetQuote(when);
             Check(app.Output.Text=="· · ·" && replay.WithKey==1,"tamper");
             int calls=replay.Seen.Count;

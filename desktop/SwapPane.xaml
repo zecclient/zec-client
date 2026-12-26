@@ -5,7 +5,7 @@
   <local:Plate Tone="Glass" Stamp="swap" Padding="24,20">
    <StackPanel>
     <TextBlock Text="Your wallets" Style="{StaticResource Title}" Margin="0,0,56,12"/>
-    <StackPanel x:Name="Inputs">
+    <StackPanel>
      <TextBlock x:Name="SendLabel" FontWeight="SemiBold"/>
      <TextBox x:Name="Amount" MaxLength="35" TextChanged="Edited" Margin="0,6,0,13" FontSize="21" IsUndoEnabled="False" AutomationProperties.Name="Send amount"/>
      <TextBlock x:Name="DestinationLabel" FontWeight="SemiBold"/>
@@ -20,7 +20,7 @@
      <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Text}" Text="Share both addresses, pair, amount and my IP with NEAR 1Click for this request."/>
     </CheckBox>
     <Button x:Name="Request" Style="{StaticResource Primary}" Content="Request deposit terms" IsEnabled="{Binding IsChecked, ElementName=Consent}" Click="RequestClick"/>
-    <TextBlock Text="Use only addresses you control. Never enter recovery words." Style="{StaticResource Detail}" Margin="0,12,0,0"/>
+    <TextBlock Text="Use addresses you control. Never enter recovery words." Style="{StaticResource Detail}" Margin="0,12,0,0"/>
    </StackPanel>
   </local:Plate>
   <local:Plate Tone="Honey" Grid.Column="2" Padding="24,20">
@@ -30,8 +30,10 @@
      <TextBlock FontWeight="SemiBold" FontSize="21" Margin="0,10,0,8" Text="Public transfer"/>
      <TextBlock Style="{StaticResource Detail}" Text="You need a transparent Zcash address and a Solana wallet. These addresses may become linked publicly."/>
      <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Review the rate and fees here. You send the deposit from your own external wallet."/>
-     <TextBlock Foreground="{StaticResource Gold}" Text="NEAR 1Click terms apply" Margin="0,18,0,4" FontWeight="SemiBold"/>
-     <TextBlock Text="docs.near-intents.org/security-compliance/terms-of-service" TextWrapping="Wrap" Style="{StaticResource Detail}"/>
+     <DockPanel Margin="0,18,0,0">
+      <Button Content="Copy terms link" Style="{StaticResource Small}" DockPanel.Dock="Right" Click="CopyTerms"/>
+      <TextBlock Foreground="{StaticResource Gold}" Text="NEAR 1Click terms apply" FontWeight="SemiBold"/>
+     </DockPanel>
     </StackPanel>
     <StackPanel x:Name="Receipt" Visibility="Collapsed">
      <local:Plate Tone="Sun" Lines="True" Padding="18,14" CornerRadius="21">
@@ -44,7 +46,7 @@
      <TextBlock x:Name="Costs" Style="{StaticResource Detail}" Margin="0,11,0,12"/>
      <TextBlock x:Name="SendAmount" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap"/>
      <TextBlock x:Name="Cutoff" Style="{StaticResource Detail}" Margin="0,5,0,8"/>
-     <Button x:Name="Reveal" Content="Review complete, show deposit" Click="RevealClick" Style="{StaticResource Primary}"/>
+     <Button x:Name="Reveal" Content="Show deposit address" Click="RevealClick" Style="{StaticResource Primary}"/>
      <StackPanel x:Name="Instructions" Visibility="Collapsed">
       <TextBox x:Name="DepositAddress" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" FontSize="15" AutomationProperties.Name="Verified deposit address"/>
       <TextBlock Text="Send once. Check the address in your sending wallet." Style="{StaticResource Detail}" Margin="0,6,0,9"/>
