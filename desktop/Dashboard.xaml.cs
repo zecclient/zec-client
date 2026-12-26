@@ -61,6 +61,7 @@ public partial class Dashboard : UserControl
         Deck.Children.Clear();
         Balance.ToolTip = Free.ToolTip = null;
         Balance.Text = Free.Text = HeightLabel.Text = Percent.Text = "";
+        DescribeAmounts(false);
     }
 
     void SearchChanged(object sender, TextChangedEventArgs e)
@@ -94,6 +95,12 @@ public partial class Dashboard : UserControl
         UpdateDeck();
     }
 
+    void DescribeAmounts(bool visible)
+    {
+        AutomationProperties.SetName(Balance, visible ? "Last balance, " + Balance.Text : "Last balance hidden");
+        AutomationProperties.SetName(Free, visible ? "Available, " + Free.Text : "Available balance hidden");
+    }
+
     void UpdateDeck()
     {
         var wallet = suite.main;
@@ -108,6 +115,7 @@ public partial class Dashboard : UserControl
             $"Wallet {Array.IndexOf(matches, selected) + 1} of {matches.Length}   /   {(active ? "Open" : "Select to unlock")}";
         Balance.Text = active && reveal ? wallet!.BalanceText : "••••";
         Free.Text = active && reveal ? wallet!.AvailableText.Replace("Sync to check availability","Sync first") : "••••";
+        DescribeAmounts(active && reveal);
         foreach (var field in new[] { Balance, Free })
         {
             field.FontSize = Math.Min(23, 227.0 / Math.Max(1, field.Text.Length));

@@ -51,6 +51,7 @@ public partial class Suite : Window
             }
         };
         Go(start);
+        WatchWindowsSession();
     }
 
     void Fit()
@@ -229,6 +230,7 @@ public partial class Suite : Window
     protected override void OnClosed(EventArgs e)
     {
         closed = true;
+        StopWatchingSession();
         overview?.Close();
         checkout?.Dispose();
         terminal?.Close();

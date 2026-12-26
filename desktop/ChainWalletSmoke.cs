@@ -49,6 +49,7 @@ public partial class ChainWallet
             string address = view.Address.Text;
             Check(address.StartsWith(mainnet ? "u1" : "utest1", StringComparison.Ordinal), "network");
             Wallet.Capture(view, view.Network + "-ready");
+            if (mainnet) Suite.TestHomeAmounts(view);
             foreach (var bad in new[] { "0", "-1", "1e-2", ".1", "1.", " 1", "1,2", "0.000000001", "21000001" })
                 Check(!ParseAmount(bad, out _), "invalid decimal");
             Check(ParseAmount("0.00000001", out var one) && one == 1, "one zatoshi");

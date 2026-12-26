@@ -5,11 +5,48 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using Microsoft.Win32;
 
 namespace ZecClient;
 
 public partial class Suite
 {
+    internal static void TestHomeAmounts(ChainWallet wallet)
+    {
+        var s = new Suite { ShowInTaskbar = false, ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -24000, Top = -24000 };
+        try
+        {
+            s.main = wallet;
+            s.Show();
+            s.WalletChanged();
+            var home = s.overview!;
+            var balance = new TextBlockAutomationPeer(home.Balance);
+            var free = new TextBlockAutomationPeer(home.Free);
+            void Hidden()
+            {
+                if (balance.GetName() != "Last balance hidden" || free.GetName() != "Available balance hidden")
+                    throw new InvalidOperationException("Home balance not concealed");
+            }
+            void Toggle() => home.HideValues.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Hidden();
+            if ((string)home.HideValues.Content != "Show balance") throw new InvalidOperationException("balance control");
+            Toggle();
+            if (string.IsNullOrEmpty(wallet.BalanceText) || balance.GetName() != "Last balance, " + wallet.BalanceText ||
+                free.GetName() != "Available, " + wallet.AvailableText || home.Connection.Text != "Scanned")
+                throw new InvalidOperationException("Home balance label");
+            Toggle();
+            Hidden();
+            Toggle();
+            home.Conceal();
+            Hidden();
+            if (home.Free.ToolTip != null || home.Balance.ToolTip != null)
+                throw new InvalidOperationException("Home tooltips not cleared");
+        }
+        finally { s.main = null; s.Close(); }
+    }
+
     internal static async Task Test()
     {
         static void Check(bool ok, string step)
@@ -24,6 +61,15 @@ public partial class Suite
             await Dispatcher.Yield(DispatcherPriority.Loaded);
             Check(s.main == null && s.terminal == null && s.test == null && s.lab == null, "lazy startup");
             Wallet.Capture(s, "suite-home", 1236, 812);
+            s.Go("Terminal", 2);
+            var firstTool = s.terminal!;
+            firstTool.Quantity.Text = "1";
+            firstTool.OrderMode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(firstTool.OrderSlot.Content != null && s.main == null && s.test == null, "tools without wallets");
+            s.OnPowerChange(s, new PowerModeChangedEventArgs(PowerModes.Suspend));
+            await Dispatcher.Yield(DispatcherPriority.Loaded);
+            Check(s.current == s.overview && firstTool.OrderSlot.Content == null && firstTool.Quantity.Text == "",
+                "suspend clears external order without opening wallet");
             s.WalletAction("Create");
             var wallet = s.main!;
             Wallet.Capture(s, "suite-create", 1236, 812);
@@ -131,7 +177,8 @@ public partial class Suite
                 Check(!await Offer(invoice), "duplicate");
             }
             Check(Application.Current.Windows.Count == 1, "one window");
-            s.LockAll(s, new RoutedEventArgs());
+            s.OnSessionSwitch(s, new SessionSwitchEventArgs(SessionSwitchReason.SessionLock));
+            await Dispatcher.Yield(DispatcherPriority.Loaded);
             Check(s.current == s.overview && s.checkout == null && !wallet.Unlocked, "lock all");
             Check(tools.InvoiceTo.Text == "" && tools.Due.Text == "" && tools.Holding.Text == "" &&
                 !tools.InvoiceTo.CanUndo && !tools.Holding.CanUndo, "clear terminal on lock");

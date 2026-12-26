@@ -27,29 +27,9 @@ public partial class ChainWallet
         PreviewMouseDown += (_, _) => ObserveInput();
         PreviewMouseWheel += (_, _) => ObserveInput();
         PreviewTouchDown += (_, _) => ObserveInput();
-        SystemEvents.SessionSwitch += OnSessionSwitch;
-        SystemEvents.PowerModeChanged += OnPowerChange;
     }
 
-    internal void Close()
-    {
-        SystemEvents.SessionSwitch -= OnSessionSwitch;
-        SystemEvents.PowerModeChanged -= OnPowerChange;
-        LockView();
-    }
-
-    void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
-    {
-        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
-            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
-            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
-    }
-
-    void OnPowerChange(object sender, PowerModeChangedEventArgs e)
-    {
-        if (e.Mode == PowerModes.Suspend)
-            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
-    }
+    internal void Close() => LockView();
 
     // Schedule one wakeup per idle period. No polling or system-wide input hooks.
     void ObserveInput()
@@ -91,4 +71,36 @@ public partial class ChainWallet
             suite.WalletChanged();
         }
     }
+}
+
+public partial class Suite
+{
+    void WatchWindowsSession()
+    {
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerChange;
+    }
+
+    void StopWatchingSession()
+    {
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerChange;
+    }
+
+    void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
+            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
+            QueueLock();
+    }
+
+    void OnPowerChange(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend) QueueLock();
+    }
+
+    void QueueLock() => Dispatcher.InvokeAsync(() =>
+    {
+        if (!closed) LockAll(this, new RoutedEventArgs());
+    }, DispatcherPriority.Send);
 }

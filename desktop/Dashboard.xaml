@@ -78,8 +78,8 @@
     </LinearGradientBrush></Border.Background>
     <Grid Margin="20,16">
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <StackPanel><TextBlock Style="{StaticResource Dim}" Text="Last balance"/><TextBlock x:Name="Balance" AutomationProperties.Name="Total ZEC at last scan" Style="{StaticResource Value}" Margin="0,4,12,0"/></StackPanel>
-     <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,10,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Available"/><TextBlock x:Name="Free" AutomationProperties.Name="Available ZEC at last scan" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
+     <StackPanel><TextBlock Style="{StaticResource Dim}" Text="Last balance"/><TextBlock x:Name="Balance" Style="{StaticResource Value}" Margin="0,4,12,0"/></StackPanel>
+     <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,10,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Available"/><TextBlock x:Name="Free" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
      <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,10,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Network"/><TextBlock Text="Mainnet" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
      <Border Grid.Column="3" BorderThickness="1,0,0,0" BorderBrush="#38FFFFFF" Padding="17,0,0,0"><StackPanel><TextBlock Style="{StaticResource Dim}" Text="Status"/><TextBlock x:Name="Connection" Foreground="{StaticResource Gold}" Style="{StaticResource Value}" Margin="0,4,0,0"/></StackPanel></Border>
     </Grid>
