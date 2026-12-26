@@ -32,13 +32,12 @@ public partial class Terminal
         token.ThrowIfCancellationRequested();
         if(rows.Length==0) return "No matching pools on this page. Previous snapshot retained.";
         poolPage=page;
-        PoolList.ItemsSource=rows;
-        PoolList.SelectedIndex=0;
-        PoolList.ScrollIntoView(rows[0]);
-        PoolPage.Text=$"Page {page}   /   {rows.Length} pools   /   retrieved {DateTime.UtcNow:HH:mm:ss} UTC";
+        pools=rows;
+        poolTime=DateTime.UtcNow;
+        ApplyPools();
         PrevPools.IsEnabled=page>1;
         NextPools.IsEnabled=page<10;
-        return "Sorted by 24h volume within the page. Select a pool to inspect it.";
+        return "Select a pool to see prices and trades. Filters apply to this page.";
     });
 
     void PoolChanged(object sender,SelectionChangedEventArgs e)
@@ -48,6 +47,7 @@ public partial class Terminal
         TapePair.Text=p?.Label??"Select a pool";
         PoolKeys.Text=p==null?"":$"Pool    {p.Address}\nBase    {p.Base}\nQuote   {p.Quote}";
         PoolLine.Points=null;
+        PoolMeasure.Bind([]);
         PoolPrice.Text="Base token   /   USD";
         PoolTrades.Text="No trades loaded.";
         TapeAge.Text="";
@@ -67,6 +67,7 @@ public partial class Terminal
             range==0?45:87-84*(double)((v-low)/range))));
         points.Freeze();
         PoolLine.Points=points;
+        PoolMeasure.Bind(prices);
         PoolPrice.Text=prices[^1].ToString("$0.00##########",Inv)+$"   /   {prices.Length} hourly bars";
         PoolTrades.Text=tape.Trades.Length==0?"No matching trades in 24h.":string.Join("\n",tape.Trades);
         TapeAge.Text=$"Retrieved {DateTime.UtcNow:HH:mm:ss} UTC   /   base token";

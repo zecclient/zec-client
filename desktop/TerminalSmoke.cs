@@ -189,14 +189,25 @@ public partial class Terminal
             Check(app.tip?.Source=="ZecBlock" && app.tip.Shielded==490500000000000L,"source and pool sum");
             await app.ReadBlock();
             Check(app.BlockNote.Text.Contains("16 tx"),"explorer");
+            app.SetWatch("node");
+            Check(app.watch.IsEnabled, "network watch opt-in");
+            app.StopWatching();
+            Check(!app.watch.IsEnabled, "network watch stopped");
             Capture("network");
             Page(1);
             await app.ReadMarket(false);
             app.Holding.Text="2";
             Check(app.Chart.Points.Count==24 && app.Valuation.Text=="1,512.36","watch value");
+            app.PriceMeasure.MeasureRange(0,3);
+            Check(app.PriceMeasure.Count == 1, "chart drawing");
             Capture("markets");
             await app.ReadMarket(true);
-            Check(app.Chart.Points.Count==30,"daily");
+            Check(app.Chart.Points.Count==30 && app.PriceMeasure.Count==0,"daily chart resets marks");
+            app.SetWatch("market");
+            Check(app.watch.IsEnabled, "market watch");
+            Page(0);
+            Check(!app.watch.IsEnabled,"stop on tab change");
+            Page(1);
             replay.Delayed=true;
             var delayed=app.ReadMarket(false);
             Page(2);
@@ -322,12 +333,17 @@ public partial class Terminal
             Check(app.PerpMark.Text=="74.10" && app.PerpRate.Text=="-0.003000%","perp mapped by symbol");
             await app.RefreshPools(1);
             Check(app.PoolList.Items.Count==2 && app.PoolKeys.Text.Contains(PublicData.SolZec),"pool membership");
+            var beforeFilter = replay.Seen.Count;
+            app.PoolQuery.Text = "sample";
+            Check(app.PoolList.Items.Count==1 && replay.Seen.Count==beforeFilter, "local pool filter");
+            app.PoolQuery.Clear();
             await app.RefreshTape();
             Check(app.PoolLine.Points.Count==3 && app.PoolTrades.Text.Contains("BUY") &&
                 !app.PoolTrades.Text.Contains("SELL"),"chart and matching trades");
+            app.PoolMeasure.MeasureRange(0,2);
             Capture("venues");
             app.PoolList.SelectedIndex=1;
-            Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="","clear stale trades");
+            Check(app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
             Page(6);
             int beforeBook = replay.Seen.Count;
             Check(!app.Checkout.IsEnabled && !app.LoadArt.IsEnabled, "empty collection");
@@ -431,6 +447,32 @@ public partial class Terminal
             Check(replay.Seen.Count==prior+9,"reject invalid deposit locally");
             Page(4);
             Check(app.Deposit.Text=="" && app.DepositMemo.Text=="" && !app.Tracking.IsExpanded,"forget deposit on navigation");
+            var host = new System.Windows.Window {
+                Content = app, ShowInTaskbar = false, ShowActivated = false,
+                WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -24000, Top = -24000
+            };
+            try
+            {
+                host.Show();
+                Page(0);
+                await app.ReadNode(true);
+                var previous = app.tip;
+                app.SetWatch("node");
+                await app.RefreshWatch();
+                Check(app.watch.IsEnabled && !ReferenceEquals(app.tip,previous), "refresh selected source");
+                replay.WrongChain=true;
+                await app.RefreshWatch();
+                Check(!app.watch.IsEnabled && !app.NodeWatch.IsEnabled, "stop on rejected refresh");
+                Page(1);
+                await app.ReadMarket(false);
+                var last = app.market;
+                app.SetWatch("market");
+                await app.RefreshWatch();
+                Check(app.watch.IsEnabled && !ReferenceEquals(last,app.market), "market refresh");
+                app.LeaveTool();
+                Check(!app.watch.IsEnabled, "stop on suite navigation");
+            }
+            finally { host.Close(); }
             File.WriteAllText("desktop-pass.txt","verified");
         }
         finally {app.Close();}

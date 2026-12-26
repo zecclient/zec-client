@@ -31,11 +31,14 @@ public partial class Terminal : UserControl
         data = new PublicData(test);
         InitializeComponent();
         UpdatePair();
+        watch.Tick += async (_, _) => await RefreshWatch();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopWatching(); };
     }
 
     internal void Close()
     {
         closed = true;
+        StopWatching();
         StopGallery();
         pending?.Cancel();
         Partner.Clear();
@@ -48,13 +51,15 @@ public partial class Terminal : UserControl
         var buttons = Navigation.Children.OfType<RadioButton>();
         if (page < 0 && !buttons.Any(b => b.IsChecked == true && (string)b.Tag == "6")) return;
         buttons.Single(b => (string)b.Tag == Math.Max(0, page).ToString(Inv)).IsChecked = true;
-        if (page == 6 && book != null && artJob == null && visible.Any(x => x.Art == null)) ShowGallery();
+        if (page == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
     }
 
     internal void LeaveTool()
     {
+        StopWatching();
         pending?.Cancel();
         StopGallery();
+        Tracking.IsExpanded=false;
         ClearCheckout();
         Partner.Clear();
         Cookie.Clear();
@@ -63,6 +68,7 @@ public partial class Terminal : UserControl
     void SelectPage(object sender, RoutedEventArgs e)
     {
         if (Pages == null) return;
+        StopWatching();
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
@@ -81,6 +87,7 @@ public partial class Terminal : UserControl
     void PortChanged(object sender, TextChangedEventArgs e)
     {
         Cookie?.Clear();
+        if (!publicSource && NodeWatch != null) { StopWatching(); NodeWatch.IsEnabled = false; }
         if (SearchButton!=null && !publicSource) SearchButton.IsEnabled=false;
     }
 
@@ -118,14 +125,17 @@ public partial class Terminal : UserControl
         }
     }
 
-    async void NodeClick(object sender, RoutedEventArgs e) => await ReadNode(false);
-    async void PublicClick(object sender, RoutedEventArgs e) => await ReadNode(true);
+    async void NodeClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadNode(false); }
+    async void PublicClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadNode(true); }
     Task ReadNode(bool remote) => Run(remote ? "Reading ZecBlock once…" : "Waiting for local RPC…",
         "Rejected the mainnet data or checkpoint. The last accepted reading is unchanged.", async token =>
     {
+        NodeWatch.IsEnabled=false;
         int port=remote ? 0 : int.Parse(Port.Text, NumberStyles.None, Inv);
         var result=await data.ReadTip(remote, port, remote ? "" : Cookie.Password, tip, token);
         token.ThrowIfCancellationRequested();
+        NodeWatch.IsEnabled = true;
+        NodeWatch.ToolTip = "Update from " + result.Source + " every minute while Network is open.";
         currentPort=port;
         publicSource=remote;
         tip=result;
@@ -149,6 +159,7 @@ public partial class Terminal : UserControl
             row.Children.Add(bar);
             Bars.Children.Add(row);
         }
+        if (watching == "node") return "Updated from " + result.Source + ". Block lookup preserved.";
         SearchHeight.Text=result.Height.ToString(Inv);
         SearchButton.Content=remote?"Ask ZecBlock":"Ask local";
         SearchButton.IsEnabled=true;
@@ -170,12 +181,16 @@ public partial class Terminal : UserControl
         return "Public block metadata retrieved.";
     });
 
-    async void MarketsClick(object sender, RoutedEventArgs e) => await ReadMarket((string)((Button)sender).Tag=="day");
+    async void MarketsClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadMarket((string)((Button)sender).Tag=="day"); }
     Task ReadMarket(bool daily) => Run("Loading Coinbase candles…","Market data is stale, incomplete or invalid.",async token =>
     {
+        PriceWatch.IsEnabled=false;
         var m=await data.ReadMarket(daily,token);
         token.ThrowIfCancellationRequested();
         market=m;
+        PriceWatch.IsEnabled = true;
+        dailyChart = daily;
+        PriceMeasure.Bind(m.Candles.Select(c=>c.Close).ToArray());
         Last.Text=m.Price.ToString("N2",Inv);
         var change=(m.Price/m.Open-1)*100;
         Delta.Text=change.ToString("+0.00;-0.00;0.00",Inv)+"%";
@@ -193,7 +208,7 @@ public partial class Terminal : UserControl
         ChartHint.Visibility=Visibility.Collapsed;
         ChartSpan.Text=$"{(daily?"DAILY":"HOURLY")}    /    {m.Candles[0].Time:MMM dd HH:mm} - {m.Candles[^1].Time:MMM dd HH:mm} UTC    /    AS OF {m.At:HH:mm:ss}";
         ShowValue();
-        return "Coinbase snapshot. The last candle is still open.";
+        return "Drag on the chart to measure a move. Right-click to clear. The latest candle is still open.";
     });
 
     void WatchChanged(object sender,TextChangedEventArgs e) => ShowValue();
