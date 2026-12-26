@@ -27,10 +27,12 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
     public ChainWallet(bool mainnet)
     {
         main = mainnet;
+        App.LoadBrand();
         InitializeComponent();
         Pass.PasswordChanged += (_, _) => SecretError.Visibility = Visibility.Collapsed;
         Repeat.PasswordChanged += (_, _) => SecretError.Visibility = Visibility.Collapsed;
-        SourceArt.Model = main ? "Cards" : "Test";
+        WalletNetwork.Text = main ? "Shielded   /   ZEC" : "Testnet   /   TAZ";
+        SetupCoin.Model = main ? "Coin" : "Test";
         Badge.Text = main ? "Real ZEC" : "Test coins";
         MinedLabel.Text = main ? "Balance · ZEC" : "MINED   /   TEST COINS";
         ReceiverHint.Text = "Your shielded " + Network + " address.";
@@ -57,7 +59,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
             ReceiverTitle.Text = (small ? "Receive shielded " : "Receive ") + Unit;
             ReceiverTitle.Margin = new Thickness(0, 0, 0, small ? 9 : 0);
             ReceiverHint.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
-            WalletCard.Height = small ? 116 : 170;
+            WalletCard.Height = small ? 126 : 170;
             BalanceFigure.Height = small ? 36 : 48;
             BalanceFigure.Margin = small ? new Thickness(0, 3, 0, 2) : new Thickness(0, 16, 0, 9);
             Checkpoint.Padding = small ? new Thickness(18, 10, 14, 10) : new Thickness(24, 20, 24, 20);
@@ -66,7 +68,10 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
             Origin.Margin = small ? new Thickness(0, 5, 0, 0) : new Thickness(0, 15, 0, 4);
             Account.Padding = small ? new Thickness(18, 16, 18, 12) : new Thickness(28, 24, 28, 24);
             Sources.Padding = small ? new Thickness(18, 14, 18, 14) : new Thickness(24, 20, 24, 20);
-            SyncArt.Height = small ? 46 : 110;
+            SyncArt.Height = small ? 55 : 96;
+            SourceArt.Height = small ? 166 : 207;
+            FormTitle.FontSize = small ? 25 : 32;
+            CardName.FontSize = small ? 22 : 28;
             SourceTitle.FontSize = small ? 19 : 23;
             Nav.Margin = new Thickness(0, 0, 0, small ? 12 : 20);
         }
@@ -111,12 +116,14 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         GuidePanel.Visibility = Show(!opened && mode != "Create");
         if (consent == null && submission == null) Sources.Visibility = Show(opened || mode == "Create");
         UpdatePayment();
-        SourceTitle.Text = opened ? "Refresh balance" : "Connect once";
+        SourceTitle.Text = opened ? "Refresh balance" : "First sync";
         SourceArt.Visibility = Show(!opened);
+        CardName.Text = opened || mode != "Create" || Profile.Text.Length == 0 ? "New wallet" : Profile.Text;
+        NextNode.Text = useNode ? "This device" : "One-time public connection";
         SyncArt.Visibility = Show(opened && pendingId == null);
         SourceDetail.Visibility = Show(opened || useNode);
         SourceDetail.Text = useNode ? "Connect to the Zcash server running on this computer." :
-            opened ? "Update your balance and recent payments." : "Set up the wallet with one connection. Your keys stay on this device.";
+            opened ? "Scan for new payments." : "Set up the wallet with one connection. Your keys stay on this device.";
         SwitchSource.Content = useNode ? "Use public server" : "Use my node";
         PublicConnection.Visibility = Show(!useNode);
         LocalConnection.Visibility = Show(useNode);

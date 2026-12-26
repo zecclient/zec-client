@@ -10,6 +10,12 @@ namespace ZecClient;
 
 public partial class App : Application
 {
+    internal static void LoadBrand()
+    {
+        var resources = Current.Resources;
+        if (!resources.Contains("GhostImage")) resources.Add("GhostImage", Image("Ghost"));
+    }
+
     internal static BitmapFrame Image(string name)
     {
         using var stream = typeof(App).Assembly.GetManifestResourceStream(name + ".png")

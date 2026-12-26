@@ -44,6 +44,7 @@ public partial class Terminal
     {
         if (watching == "pool") StopWatching();
         var p=PoolList.SelectedItem as Pool;
+        if (p != null) PoolList.ScrollIntoView(p);
         ResetPoolQuote();
         PoolWatch.IsEnabled = false;
         PoolQuoteButton.IsEnabled=p?.Paired!=null;

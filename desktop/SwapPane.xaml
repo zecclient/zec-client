@@ -2,8 +2,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:ZecClient">
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <local:Plate Tone="Glass" Stamp="swap" Padding="24,20">
-   <StackPanel>
+  <local:Plate Tone="Night" Stamp="swap" Padding="24,20">
+   <StackPanel VerticalAlignment="Center">
     <TextBlock Text="Your wallets" Style="{StaticResource Title}" Margin="0,0,56,12"/>
     <StackPanel>
      <TextBlock x:Name="SendLabel" FontWeight="SemiBold"/>
@@ -23,10 +23,12 @@
     <TextBlock Text="Use addresses you control. Never enter recovery words." Style="{StaticResource Detail}" Margin="0,12,0,0"/>
    </StackPanel>
   </local:Plate>
-  <local:Plate Tone="Honey" Grid.Column="2" Padding="24,20">
+  <local:Plate Tone="Mist" Grid.Column="2" Padding="24,20">
    <StackPanel VerticalAlignment="Center">
     <StackPanel x:Name="Intro">
-     <local:Sculpture Model="Trade" Height="153"/>
+     <local:Plate Tone="Alloy" Lines="True" Layered="True" Padding="12,24,12,5" Margin="0,0,0,8">
+      <local:Sculpture Model="Trade" Height="141"/>
+     </local:Plate>
      <TextBlock FontWeight="SemiBold" FontSize="21" Margin="0,10,0,8" Text="Public transfer"/>
      <TextBlock Style="{StaticResource Detail}" Text="You need a transparent Zcash address and a Solana wallet. These addresses may become linked publicly."/>
      <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Review the rate and fees here. You send the deposit from your own external wallet."/>
@@ -36,7 +38,7 @@
      </DockPanel>
     </StackPanel>
     <StackPanel x:Name="Receipt" Visibility="Collapsed">
-     <local:Plate Tone="Sun" Lines="True" Padding="18,14" CornerRadius="21">
+     <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="18,33,18,14" CornerRadius="21">
       <StackPanel>
        <TextBlock Foreground="{StaticResource Ink}" Text="Expected in your wallet"/>
        <TextBlock x:Name="Expected" FontWeight="SemiBold" Foreground="{StaticResource Ink}" FontSize="26" Margin="0,2,0,4" TextWrapping="Wrap"/>

@@ -11,7 +11,8 @@ namespace ZecClient;
 
 sealed record Pool(string Address,string Base,string Quote,string Label,decimal Volume,decimal Liquidity,Asset? Paired)
 {
-    public string Row => FormattableString.Invariant($"{Label,-27}  ${Volume,13:N0}   ${Liquidity,13:N0}");
+    public string VolumeUsd => FormattableString.Invariant($"${Volume:N0}");
+    public string LiquidityUsd => FormattableString.Invariant($"${Liquidity:N0}");
     public override string ToString() => FormattableString.Invariant(
         $"{Label}, 24 hour volume {Volume:N0} USD, liquidity {Liquidity:N0} USD");
 }

@@ -24,7 +24,7 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="RadioButton">
-      <Border Background="Transparent" BorderThickness="1" x:Name="Base" Padding="15,9" CornerRadius="19">
+      <Border Background="Transparent" BorderThickness="1" x:Name="Base" Padding="13,9" CornerRadius="19">
        <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" x:Name="Caption" Foreground="{StaticResource Muted}"/>
       </Border>
       <ControlTemplate.Triggers>
@@ -39,12 +39,12 @@
  </UserControl.Resources>
  <Border Background="#1616171D" CornerRadius="32" ClipToBounds="True">
  <Grid MaxWidth="1240" Margin="9,0">
-  <Grid.RowDefinitions><RowDefinition Height="84"/><RowDefinition Height="*"/><RowDefinition Height="53"/></Grid.RowDefinitions>
-  <Grid>
-   <StackPanel Orientation="Horizontal">
-    <TextBlock x:Name="ToolTitle" Text="Terminal" FontWeight="SemiBold" FontSize="35" Margin="6,0,0,0"/>
-   </StackPanel>
-   <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="28" Padding="5" Background="#8005060A" BorderBrush="{StaticResource Rim}" BorderThickness="1">
+  <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/><RowDefinition Height="50"/></Grid.RowDefinitions>
+  <local:SectionBar MaxHeight="66">
+   <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="22,0,46,0">
+    <TextBlock x:Name="ToolTitle" Text="Zcash network" FontWeight="SemiBold" FontSize="32"/>
+   </Viewbox>
+   <Border Grid.Column="1" Margin="4,0,8,6" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="28" Padding="4" Background="#8005060A" BorderBrush="{StaticResource Rim}" BorderThickness="1">
    <StackPanel x:Name="Navigation" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
     <RadioButton Content="Network" Tag="0" Checked="SelectPage" IsChecked="True"/>
     <RadioButton Content="Markets" Tag="1" Checked="SelectPage" />
@@ -55,46 +55,72 @@
     <RadioButton Content="Payments" Tag="4" Checked="SelectPage" />
    </StackPanel>
    </Border>
-  </Grid>
+  </local:SectionBar>
   <ScrollViewer x:Name="Scroll" VerticalContentAlignment="Center" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-   <StackPanel x:Name="Pages">
-    <StackPanel>
-     <DockPanel>
+   <Grid x:Name="Pages" MinHeight="{Binding ViewportHeight,ElementName=Scroll}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" Margin="6,5,0,0">
       <Button Click="WatchClick" x:Name="NodeWatch" DockPanel.Dock="Right" IsEnabled="False" Content="Update every minute" Style="{StaticResource Small}" ToolTip="Load a source first. Updates stop when you leave this page."/>
-      <TextBlock FontSize="30" Text="Zcash network" Style="{StaticResource Title}"/>
+      <TextBlock Style="{StaticResource Detail}" Text="Choose your own node or request a public snapshot."/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Use a local node or request a public snapshot."/>
-     <Grid Margin="0,20,0,0">
+     <Grid Grid.Row="1" Margin="0,13,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Tone="Glass">
-       <StackPanel>
+      <local:Plate Tone="Night">
+       <StackPanel VerticalAlignment="Center">
         <DockPanel><Button DockPanel.Dock="Right" x:Name="FetchNode" Style="{StaticResource Small}" Content="Read local node" Click="NodeClick"/><TextBlock Style="{StaticResource Label}" Text="Local node" FontSize="19"/></DockPanel>
         <Grid Margin="0,13,0,15"><Grid.ColumnDefinitions><ColumnDefinition Width="95"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
          <StackPanel><TextBlock Style="{StaticResource Label}" Text="Port"/><TextBox x:Name="Port" MaxLength="5" Text="8232" Margin="0,6,10,0" TextChanged="PortChanged"/></StackPanel>
          <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Label}" Text="Optional RPC cookie"/><PasswordBox x:Name="Cookie" PasswordChanged="CookieEdited" MaxLength="512" Margin="0,6,0,0"/></StackPanel>
         </Grid>
-        <Border Height="1" Background="{StaticResource Rule}" Margin="0,2,0,16"/>
-        <DockPanel><Button DockPanel.Dock="Right" Content="Allow once" Style="{StaticResource Small}" Foreground="{StaticResource Ink}" Background="{StaticResource Sun}" Click="PublicClick"/><TextBlock Style="{StaticResource Label}" Text="ZecBlock" FontSize="18"/></DockPanel>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Shares your IP and the last block height on refresh."/>
+        <local:Plate Tone="Alloy" CornerRadius="22" Padding="15,11" Margin="-7,1,-7,-6">
+         <StackPanel>
+          <DockPanel>
+           <Button DockPanel.Dock="Right" Content="Allow once" Style="{StaticResource Small}" Foreground="{StaticResource Text}" Background="{StaticResource Ink}" Click="PublicClick"/>
+           <TextBlock Foreground="{StaticResource Ink}" Text="ZecBlock" FontWeight="SemiBold" FontSize="18"/>
+          </DockPanel>
+          <TextBlock Style="{StaticResource Detail}" Foreground="{StaticResource Ink}" Margin="0,6,0,0" Text="Shares your IP and the last block height on refresh."/>
+         </StackPanel>
+        </local:Plate>
        </StackPanel>
       </local:Plate>
-      <local:Plate Tone="Honey" Lines="True" Grid.Column="2">
-       <StackPanel>
-        <Grid Height="106">
-         <local:Sculpture Model="Network" Width="162" Height="106" HorizontalAlignment="Right"/>
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock FontWeight="SemiBold" FontSize="17" Text="Latest block"/>
-          <TextBlock x:Name="HeightLabel" Text="Offline" FontWeight="SemiBold" Foreground="{StaticResource Gold}" FontSize="37" Margin="0,3,0,12"/>
+      <local:Plate Tone="Mist" Grid.Column="2" Padding="12">
+       <StackPanel VerticalAlignment="Center">
+        <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="17,23,8,6">
+         <Grid Height="96">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width=".68*"/></Grid.ColumnDefinitions>
+          <local:Sculpture Model="Network" Grid.Column="1"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock FontWeight="SemiBold" FontSize="16" Foreground="{StaticResource Ink}" Text="Latest block"/>
+           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+            <TextBlock x:Name="HeightLabel" Text="Offline" FontWeight="SemiBold" Foreground="{StaticResource Ink}" FontSize="36"/>
+           </Viewbox>
+          </StackPanel>
+         </Grid>
+        </local:Plate>
+        <Grid Margin="15,9,15,0">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="1.03*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <DockPanel>
+          <local:Halo x:Name="Ratio" Width="64" Height="62" Margin="0,0,10,0"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Style="{StaticResource Label}" Text="Shielded"/>
+           <TextBlock x:Name="Shielded" FontSize="22" FontWeight="SemiBold" Text="· · ·"/>
+          </StackPanel>
+         </DockPanel>
+         <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Style="{StaticResource Label}" Text="Supply in ZEC"/>
+          <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+           <TextBlock x:Name="Supply" FontSize="22" FontWeight="SemiBold" Text="· · ·"/>
+          </Viewbox>
          </StackPanel>
         </Grid>
-        <UniformGrid Columns="2"><StackPanel><TextBlock Style="{StaticResource Label}" Text="SHIELDED"/><TextBlock x:Name="Shielded" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="SUPPLY  /  ZEC"/><TextBlock x:Name="Supply" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel></UniformGrid>
-        <TextBlock x:Name="Source" Style="{StaticResource Detail}" Margin="0,15,0,0" Text="Connect to see the latest supply."/>
+        <TextBlock x:Name="Source" Style="{StaticResource Detail}" Margin="15,4,10,5" Text="Connect to see the latest supply."/>
        </StackPanel>
       </local:Plate>
      </Grid>
-     <Grid Margin="0,16,0,0">
+     <Grid Grid.Row="2" Margin="0,16,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Tone="Pearl" MinHeight="222">
+      <local:Plate Tone="Honey" Lines="True" MinHeight="222">
        <StackPanel><TextBlock Style="{StaticResource Label}" Text="Supply by pool" FontSize="19"/>
         <StackPanel x:Name="Bars" Margin="0,12,0,0">
          <DockPanel>
@@ -104,58 +130,123 @@
         </StackPanel>
        </StackPanel>
       </local:Plate>
-      <local:Plate Stamp="search" MinHeight="222" Grid.Column="2">
+      <local:Plate Tone="Night" Stamp="search" MinHeight="222" Grid.Column="2">
        <StackPanel>
         <TextBlock Style="{StaticResource Label}" Text="Block explorer" FontSize="19"/>
-        <DockPanel Margin="0,25,0,0"><Button x:Name="SearchButton" DockPanel.Dock="Right" Content="Look up" Click="BlockClick" Margin="10,0,0,0" IsEnabled="False"/><TextBox x:Name="SearchHeight" MaxLength="10" ToolTip="Block height"/></DockPanel>
+        <DockPanel Margin="0,25,0,0"><Button x:Name="SearchButton" DockPanel.Dock="Right" Content="Look up" Click="BlockClick" Margin="10,0,0,0" IsEnabled="False"/><TextBox x:Name="SearchHeight" AutomationProperties.Name="Block height" MaxLength="10" ToolTip="Block height"/></DockPanel>
         <TextBlock x:Name="BlockNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Load the network before looking up a block."/>
         <TextBlock x:Name="BlockResult" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Margin="0,12,0,0"/>
        </StackPanel>
       </local:Plate>
      </Grid>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Click="WatchClick" x:Name="PriceWatch" Margin="0,0,12,0" IsEnabled="False" Content="Update every minute" Style="{StaticResource Small}" ToolTip="Load prices first. Updates stop when you leave this page."/><Button Content="Load 24h" Tag="hour" Click="MarketsClick"/><Button Content="Load 30d" Margin="8,0,0,0" Tag="day" Click="MarketsClick"/></StackPanel>
-      <TextBlock Style="{StaticResource Title}" Text="ZEC / USD" FontSize="30"/>
-     </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Coinbase sees your IP and time range. Your amount stays private."/>
-     <local:Plate Tone="Honey" Margin="0,18,0,0">
-      <StackPanel>
-       <UniformGrid Columns="4"><StackPanel><TextBlock Style="{StaticResource Label}" Text="Last price"/><TextBlock x:Name="Last" FontWeight="SemiBold" Foreground="{StaticResource Gold}" FontSize="30" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="CHANGE   /   24H"/><TextBlock x:Name="Delta" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="HIGH   /   24H"/><TextBlock x:Name="High" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="LOW   /   24H"/><TextBlock x:Name="Low" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel></UniformGrid>
-       <Grid Height="205" Margin="0,18,0,10">
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid Grid.Row="0" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.8*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <local:Plate Tone="Night" Padding="20" Stamp="graph">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,55,0">
+         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Click="WatchClick" x:Name="PriceWatch" Margin="0,0,12,0" IsEnabled="False" Content="Update every minute" Style="{StaticResource Small}" ToolTip="Load prices first. Updates stop when you leave this page."/>
+          <Button x:Name="DayRange" Content="24 hours" Click="MarketsClick" Style="{StaticResource Small}"/>
+          <Button x:Name="MonthRange" Content="30 days" Margin="8,0,0,0" Click="MarketsClick" Style="{StaticResource Small}"/>
+         </StackPanel>
+         <TextBlock Style="{StaticResource Title}" Text="Price history"/>
+        </DockPanel>
+        <TextBlock Grid.Row="1" Style="{StaticResource Detail}" Margin="0,12,46,0" Text="Coinbase sees your IP and time range."/>
+       <Grid Grid.Row="2" MinHeight="265" Margin="0,18,0,10">
         <Border CornerRadius="22" Background="#800B0C0F"/>
         <UniformGrid Rows="4"><Border BorderThickness="0,0,0,1" BorderBrush="#282B31"/><Border BorderThickness="0,0,0,1" BorderBrush="#282B31"/><Border BorderThickness="0,0,0,1" BorderBrush="#282B31"/><Border BorderThickness="0,0,0,1" BorderBrush="#282B31"/></UniformGrid>
         <Viewbox Stretch="Fill"><Canvas Width="960" Height="200"><Polygon x:Name="FillChart"><Polygon.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#48FDD34D" Offset="0"/><GradientStop Color="#00FDD34D" Offset="1"/></LinearGradientBrush></Polygon.Fill></Polygon><Polyline x:Name="Chart" Stroke="{StaticResource Gold}" StrokeThickness="2.5" StrokeLineJoin="Round"/></Canvas></Viewbox>
         <local:ChartMeasure x:Name="PriceMeasure" AutomationProperties.Name="Measure changes between closing prices"/>
         <StackPanel x:Name="ChartHint" VerticalAlignment="Center"><local:Sculpture Model="Pulse" Height="122"/><TextBlock HorizontalAlignment="Center" Style="{StaticResource Detail}" Text="Load 24 hours or 30 days to see prices."/></StackPanel>
        </Grid>
-       <DockPanel><TextBlock x:Name="Volume" DockPanel.Dock="Right" Style="{StaticResource Label}"/><TextBlock x:Name="ChartSpan" Style="{StaticResource Label}" Text="NO FEED CONNECTED"/></DockPanel>
-      </StackPanel>
+        <TextBlock Grid.Row="3" x:Name="ChartSpan" Style="{StaticResource Label}" TextWrapping="Wrap" Text="No feed connected"/>
+       </Grid>
+      </local:Plate>
+      <Grid Grid.Column="2">
+       <Grid.RowDefinitions><RowDefinition Height="1.17*"/><RowDefinition Height="14"/><RowDefinition/></Grid.RowDefinitions>
+       <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="21,38,13,17">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="1.33*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <local:Sculpture Model="Coin" Grid.Column="1" Margin="-24,0,-20,0"/>
+         <StackPanel VerticalAlignment="Center">
+          <TextBlock Foreground="{StaticResource Ink}" Text="Last price in USD" FontWeight="SemiBold"/>
+          <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+           <TextBlock x:Name="Last" Foreground="{StaticResource Ink}" FontSize="42" FontWeight="SemiBold" Margin="0,0,0,10" Text="· · ·"/>
+          </Viewbox>
+          <Border CornerRadius="21" Padding="11,6" Background="#EF121317" HorizontalAlignment="Left">
+           <StackPanel Orientation="Horizontal">
+            <TextBlock Text="24h" FontSize="14" Margin="0,0,9,0"/>
+            <TextBlock x:Name="Delta" FontWeight="SemiBold" FontSize="16" Text="· · ·"/>
+           </StackPanel>
+          </Border>
+         </StackPanel>
+        </Grid>
+       </local:Plate>
+       <local:Plate Grid.Row="2" Tone="Mist">
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Style="{StaticResource Title}" FontSize="20" Text="24-hour range"/>
+         <UniformGrid Columns="2" Margin="0,12,0,8">
+          <StackPanel>
+           <TextBlock Style="{StaticResource Label}" Text="Low"/>
+           <TextBlock x:Name="Low" FontWeight="SemiBold" FontSize="23" Text="· · ·"/>
+          </StackPanel>
+          <StackPanel HorizontalAlignment="Right">
+           <TextBlock Style="{StaticResource Label}" HorizontalAlignment="Right" Text="High"/>
+           <TextBlock x:Name="High" FontWeight="SemiBold" FontSize="23" Text="· · ·"/>
+          </StackPanel>
+         </UniformGrid>
+         <ProgressBar x:Name="PricePosition" Maximum="1" Height="6" BorderThickness="0" Background="{StaticResource Ink}" Foreground="{StaticResource Gold}" AutomationProperties.Name="Last price within 24-hour range"/>
+         <TextBlock x:Name="Volume" Style="{StaticResource Label}" Margin="0,13,0,0" Text="No volume data"/>
+        </StackPanel>
+       </local:Plate>
+      </Grid>
+     </Grid>
+     <local:Plate Grid.Row="1" Tone="Pearl" Margin="0,14,0,0" Padding="21,13,12,13">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel VerticalAlignment="Center">
+        <DockPanel>
+         <TextBlock Text="Your ZEC" FontSize="16" FontWeight="SemiBold"/>
+         <TextBlock HorizontalAlignment="Right" Style="{StaticResource Detail}" Text="Local only. Lock to clear."/>
+        </DockPanel>
+        <TextBox x:Name="Holding" TextChanged="WatchChanged" MaxLength="20" Margin="0,8,0,0" AutomationProperties.Name="ZEC to value"/>
+       </StackPanel>
+       <local:Plate Tone="Alloy" Grid.Column="2" Padding="20,11" CornerRadius="23">
+        <StackPanel>
+         <TextBlock Text="Estimated value in USD" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock x:Name="Valuation" FontWeight="SemiBold" Foreground="{StaticResource Ink}" FontSize="27" Text="· · ·"/>
+         </Viewbox>
+        </StackPanel>
+       </local:Plate>
+      </Grid>
      </local:Plate>
-     <local:Plate Tone="Pearl" Margin="0,16,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Your ZEC" FontSize="16"/><TextBox x:Name="Holding" TextChanged="WatchChanged" MaxLength="20" Margin="0,10,12,0"/></StackPanel>
-      <StackPanel Grid.Column="2"><StackPanel><TextBlock Style="{StaticResource Label}" Text="Estimated value in USD" FontSize="16"/><TextBlock x:Name="Valuation" Style="{StaticResource Mono}" FontSize="25" Margin="0,5,0,0" Text="· · ·"/></StackPanel><TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Calculated locally. Lock to clear."/></StackPanel>
-     </Grid></local:Plate>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <DockPanel>
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" Margin="4,4,0,0">
       <Button x:Name="OrderMode" DockPanel.Dock="Right" Content="Use external wallets" Click="ToggleOrder" ToolTip="Requires a transparent Zcash wallet and a Solana wallet."/>
-      <TextBlock x:Name="SwapHeading" Text="Swap &amp; bridge" FontSize="28" Style="{StaticResource Title}"/>
+      <TextBlock x:Name="SwapHeading" Text="Preview a rate" TextWrapping="Wrap" FontSize="23" Style="{StaticResource Title}"/>
      </DockPanel>
-     <ContentControl x:Name="OrderSlot" Visibility="Collapsed" Margin="0,18,0,0" HorizontalContentAlignment="Stretch"/>
-     <TextBlock x:Name="PreviewNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="NEAR 1Click sees your IP, pair and amount. Previews use sample addresses."/>
-     <Grid x:Name="PreviewPane" Margin="0,20,0,0">
+     <ContentControl Grid.Row="1" Grid.RowSpan="3" x:Name="OrderSlot" Visibility="Collapsed" Margin="0,18,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+     <TextBlock Grid.Row="2" x:Name="PreviewNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="NEAR 1Click sees your IP, pair and amount. Previews use sample addresses."/>
+     <Grid Grid.Row="3" x:Name="PreviewPane" Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Tone="Glass" Stamp="swap"><StackPanel>
+      <local:Plate Tone="Night" Stamp="swap"><StackPanel VerticalAlignment="Center">
        <DockPanel>
         <TextBlock x:Name="RouteMode" Margin="0,0,60,0" Style="{StaticResource Label}" DockPanel.Dock="Right" Foreground="{StaticResource Gold}"/>
-        <TextBlock Style="{StaticResource Label}" Text="Choose an asset" FontSize="17"/>
+        <TextBlock Style="{StaticResource Label}" Text="Choose an asset" FontSize="21"/>
        </DockPanel>
-       <Button x:Name="AssetChoice" Foreground="{StaticResource Ink}" Background="{StaticResource Sun}" Content="SOL  /  Solana     ▾" Click="ChooseAsset" Margin="0,34,0,22"/>
+       <local:Plate Tone="Alloy" Padding="0" Margin="0,29,0,16" CornerRadius="28">
+        <Button x:Name="AssetChoice" Foreground="{StaticResource Ink}" Background="Transparent" Content="SOL  /  Solana     ▾" Click="ChooseAsset" MinHeight="56" FontSize="18"/>
+       </local:Plate>
        <DockPanel Margin="0,0,0,8"><Button Content="Reverse  ⇄" DockPanel.Dock="Right" Click="Flip" Style="{StaticResource Small}"/><TextBlock Style="{StaticResource Label}" x:Name="FromLabel" Text="FROM   /   ZEC ON ZCASH"/></DockPanel>
        <TextBox x:Name="Quantity" Text="0.1" FontSize="24" MaxLength="35" TextChanged="EditedRoute" AutomationProperties.Name="Input amount"/>
-       <TextBlock x:Name="ToLabel" Margin="0,13,0,12" Style="{StaticResource Detail}"/>
+       <TextBlock x:Name="ToLabel" Margin="0,13,0,12" FontWeight="SemiBold"/>
        <Expander Header="Partner pricing" Foreground="{StaticResource Muted}" FontSize="14">
         <StackPanel>
          <TextBlock Style="{StaticResource Detail}" Text="Your partner key goes to NEAR once and is then cleared." Margin="0,8,0,0"/>
@@ -165,19 +256,30 @@
        <Button x:Name="PreviewQuote" Content="Preview with NEAR  →" Click="PreviewClick" Style="{StaticResource Primary}" Margin="0,19,0,4"/>
        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Preview only. No funds move."/>
       </StackPanel></local:Plate>
-      <local:Plate Tone="Honey" Grid.Column="2" MinWidth="395">
+      <local:Plate Tone="Mist" Grid.Column="2" Padding="17,15" MinWidth="370">
        <Grid>
-       <StackPanel x:Name="EstimatePanel">
-        <local:Sculpture Model="Trade" Height="132" Margin="0,-8,0,10"/>
-        <TextBlock Style="{StaticResource Label}" Text="You could receive" FontSize="15"/>
-        <TextBlock x:Name="Output" Text="· · ·" FontSize="28" FontFamily="Consolas" Foreground="{StaticResource Gold}" Margin="0,10,0,12" TextWrapping="Wrap"/>
-        <StackPanel><TextBlock Style="{StaticResource Label}" Text="Minimum · 1% slippage"/><TextBlock x:Name="Minimum" Style="{StaticResource Mono}" FontSize="20" Margin="0,5,0,0" Text="· · ·"/></StackPanel>
-        <TextBlock x:Name="QuoteTime" Style="{StaticResource Detail}" Margin="0,12,0,0" TextWrapping="Wrap"/>
-        <Border Height="1" Background="{StaticResource Rule}" Margin="0,10"/>
-        <TextBlock Style="{StaticResource Label}" Text="Privacy"/>
-        <TextBlock x:Name="Exposure" Style="{StaticResource Detail}" Margin="0,9,0,0"/>
-        <Expander Header="Asset details" Margin="0,14,0,0" Foreground="{StaticResource Muted}">
-        <TextBlock x:Name="AssetId" Style="{StaticResource Mono}" Margin="0,7,0,0" FontSize="13" TextWrapping="Wrap"/></Expander>
+       <StackPanel x:Name="EstimatePanel" VerticalAlignment="Center">
+        <local:Plate Lines="True" Tone="Sun" Layered="True" Padding="20,34,15,15">
+         <StackPanel>
+          <DockPanel>
+           <local:Sculpture Model="Trade" DockPanel.Dock="Right" Height="81" Width="118"/>
+           <TextBlock Text="You could receive" FontWeight="SemiBold" FontSize="17" Foreground="{StaticResource Ink}"/>
+          </DockPanel>
+          <TextBlock x:Name="Output" Text="· · ·" FontWeight="SemiBold" FontSize="30" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+         </StackPanel>
+        </local:Plate>
+        <StackPanel Margin="6,15,6,0">
+         <TextBlock Style="{StaticResource Label}" Text="Minimum · 1% slippage"/>
+         <TextBlock x:Name="Minimum" FontWeight="SemiBold" FontSize="21" Margin="0,4,0,0" TextWrapping="Wrap" Text="· · ·"/>
+        </StackPanel>
+        <StackPanel Margin="6,0">
+         <TextBlock x:Name="QuoteTime" Style="{StaticResource Detail}" Margin="0,12,0,0" TextWrapping="Wrap"/>
+         <Border Height="1" Background="{StaticResource Rule}" Margin="0,10"/>
+         <TextBlock Style="{StaticResource Label}" Text="Privacy"/>
+         <TextBlock x:Name="Exposure" Style="{StaticResource Detail}" Margin="0,9,0,0"/>
+         <Expander Header="Asset details" Margin="0,14,0,0" Foreground="{StaticResource Muted}">
+         <TextBlock x:Name="AssetId" Style="{StaticResource Mono}" Margin="0,7,0,0" FontSize="13" TextWrapping="Wrap"/></Expander>
+        </StackPanel>
        </StackPanel>
        <StackPanel x:Name="DirectoryPanel" Visibility="Collapsed" PreviewKeyDown="DirectoryKey">
         <DockPanel>
@@ -194,7 +296,7 @@
            <Setter Property="ToolTip" Value="{Binding Id}"/>
            <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="ListBoxItem">
-             <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+             <Border CornerRadius="16" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
               <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontSize="14" Foreground="{TemplateBinding Foreground}"/>
              </Border>
              <ControlTemplate.Triggers>
@@ -214,8 +316,8 @@
        </Grid>
       </local:Plate>
      </Grid>
-     <TextBlock x:Name="FeeHint" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Withdrawal and refund fees may vary."/>
-     <Expander x:Name="Tracking" Foreground="{StaticResource Gold}" Margin="0,18,0,0" FontSize="15"
+     <TextBlock Grid.Row="4" x:Name="FeeHint" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Withdrawal and refund fees may vary."/>
+     <Expander Grid.Row="5" x:Name="Tracking" Foreground="{StaticResource Gold}" Margin="0,18,0,0" FontSize="15"
                Header="Track an existing 1Click deposit" Collapsed="ClearTracking">
       <Grid Margin="0,12,0,0">
        <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -242,53 +344,104 @@
        </StackPanel></local:Plate>
       </Grid>
      </Expander>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <TextBlock Text="Address privacy" FontSize="30" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Check a Zcash payment address on this device."/>
-     <local:Plate Tone="Honey" Stamp="lock" Margin="0,19,0,0">
-      <DockPanel Margin="0,6,36,6">
-       <local:Sculpture Model="Shield" Width="248" Height="219" Margin="0,0,24,0"/>
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid Grid.Row="0" Margin="0,16,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <local:Plate Tone="Night" Stamp="lock">
        <StackPanel VerticalAlignment="Center">
-      <TextBlock Style="{StaticResource Label}" Text="Payment address" FontSize="19"/>
-      <TextBox x:Name="AddressInput" Margin="0,10,0,15" Height="90" MaxLength="1024" TextWrapping="Wrap" TextChanged="CleanInspect" VerticalScrollBarVisibility="Auto"/>
-      <Button Content="Inspect locally" Style="{StaticResource Primary}" Click="InspectClick"/>
+        <TextBlock Text="Check an address" Style="{StaticResource Title}" Margin="0,0,50,0"/>
+        <TextBlock Text="Only this device reads the address." Style="{StaticResource Detail}" Margin="0,7,45,0"/>
+        <local:Sculpture Model="Shield" Height="205" Margin="0,16"/>
+        <TextBlock Text="Zcash payment address" FontWeight="SemiBold"/>
+        <TextBox x:Name="AddressInput" Margin="0,10,0,15" Height="124" MaxLength="1024" TextWrapping="Wrap" TextChanged="CleanInspect" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Zcash payment address"/>
+        <Button Content="Inspect locally" Style="{StaticResource Primary}" Click="InspectClick"/>
        </StackPanel>
-      </DockPanel>
-     </local:Plate>
-     <local:Plate Tone="Glass" Margin="0,16,0,0">
-      <StackPanel>
-       <UniformGrid Columns="3"><StackPanel><TextBlock Style="{StaticResource Label}" Text="NETWORK"/><TextBlock x:Name="AddrNet" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="ADDRESS TYPE"/><TextBlock x:Name="Kind" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel><StackPanel><TextBlock Style="{StaticResource Label}" Text="PUBLIC RECEIVER"/><TextBlock x:Name="PublicReceiver" Style="{StaticResource Mono}" FontSize="21" Margin="0,5,0,0" Text="· · ·"/></StackPanel></UniformGrid>
-       <TextBlock x:Name="ReceiverList" Style="{StaticResource Mono}" Foreground="{StaticResource Gold}" Margin="0,22,0,0"/>
-       <TextBlock x:Name="Finding" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Paste a payment address to see how it can receive ZEC."/>
-      </StackPanel>
-     </local:Plate>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <TextBlock Text="Payment request" FontSize="30" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Make a link and QR on this device. The payer sees your address and amount."/>
-     <Grid Margin="0,20,0,0">
+      </local:Plate>
+      <Grid Grid.Column="2">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="14"/><RowDefinition/></Grid.RowDefinitions>
+       <local:Plate Tone="Mist" Padding="15">
+        <StackPanel>
+         <TextBlock Text="Address details" Style="{StaticResource Title}" Margin="7,0,0,14"/>
+         <local:Plate Tone="Sun" CornerRadius="32" Padding="12,10" Margin="0,0,0,0">
+          <DockPanel>
+           <Border Width="43" Height="43" Background="#50FFFFFF" CornerRadius="22" Margin="0,0,13,0">
+            <Path Data="M12 1 L22 7 V17 L12 23 L2 17 V7 Z M2 7 L12 13 L22 7 M12 13 V23" Stroke="{StaticResource Ink}" Width="21" Height="21" StrokeThickness="1.6" Stretch="Uniform"/>
+           </Border>
+           <StackPanel>
+            <TextBlock Text="Network" FontSize="13" Foreground="{StaticResource Ink}"/>
+            <TextBlock x:Name="AddrNet" Foreground="{StaticResource Ink}" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" Text="· · ·"/>
+           </StackPanel>
+          </DockPanel>
+         </local:Plate>
+         <local:Plate Tone="Alloy" CornerRadius="32" Padding="12,10" Margin="0,9,0,0">
+          <DockPanel>
+           <Border Width="43" Height="43" Background="#50FFFFFF" CornerRadius="22" Margin="0,0,13,0">
+            <Path Data="M2 5 H22 V19 H2 Z M2 10 H22 M6 15 H10" Stroke="{StaticResource Ink}" Width="21" Height="21" StrokeThickness="1.6" Stretch="Uniform"/>
+           </Border>
+           <StackPanel>
+            <TextBlock Text="Address type" FontSize="13" Foreground="{StaticResource Ink}"/>
+            <TextBlock x:Name="Kind" Foreground="{StaticResource Ink}" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" Text="· · ·"/>
+           </StackPanel>
+          </DockPanel>
+         </local:Plate>
+         <local:Plate Tone="Smoke" CornerRadius="32" Padding="12,10" Margin="0,9,0,0">
+          <DockPanel>
+           <Border Width="43" Height="43" Background="#50FFFFFF" CornerRadius="22" Margin="0,0,13,0">
+            <Path Data="M2 12 Q12 -2 22 12 Q12 26 2 12 Z M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12" Stroke="{StaticResource Text}" Width="21" Height="21" StrokeThickness="1.6" Stretch="Uniform"/>
+           </Border>
+           <StackPanel>
+            <TextBlock Text="Public receiver" FontSize="13" Foreground="{StaticResource Text}"/>
+            <TextBlock x:Name="PublicReceiver" Foreground="{StaticResource Text}" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" Text="· · ·"/>
+           </StackPanel>
+          </DockPanel>
+         </local:Plate>
+        </StackPanel>
+       </local:Plate>
+       <local:Plate Grid.Row="2" Tone="Honey" Lines="True">
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Receiving ZEC" Style="{StaticResource Title}"/>
+         <TextBlock x:Name="ReceiverList" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,9,0,0"/>
+         <TextBlock x:Name="Finding" Style="{StaticResource Detail}" Foreground="{StaticResource Text}" Margin="0,5,0,0" Text="Paste a payment address to see how it can receive ZEC."/>
+        </StackPanel>
+       </local:Plate>
+      </Grid>
+     </Grid>
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+
+     <TextBlock Grid.Row="0" Style="{StaticResource Detail}" Margin="6,7,0,0" Text="Make a link and QR on this device. The payer sees your address and amount."/>
+     <Grid Grid.Row="1" Margin="0,14,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Stamp="qr"><StackPanel>
-       <TextBlock Style="{StaticResource Label}" Text="Your shielded address" FontSize="18"/>
-       <TextBox x:Name="InvoiceTo" Height="112" Margin="0,25,0,25" MaxLength="512" TextWrapping="Wrap" TextChanged="ClearInvoice" VerticalScrollBarVisibility="Auto"/>
-       <TextBlock x:Name="DueLabel" Style="{StaticResource Label}" Text="REQUEST AMOUNT"/>
-       <TextBox x:Name="Due" Margin="0,9,0,16" FontSize="21" MaxLength="20" TextChanged="ClearInvoice"/>
+      <local:Plate Tone="Night" Stamp="qr"><StackPanel VerticalAlignment="Center">
+       <TextBlock Style="{StaticResource Label}" Text="Your shielded address" FontSize="24"/>
+       <TextBox x:Name="InvoiceTo" Height="150" AutomationProperties.Name="Shielded address for payment request" Margin="0,25,0,25" MaxLength="512" TextWrapping="Wrap" TextChanged="ClearInvoice" VerticalScrollBarVisibility="Auto"/>
+       <local:Plate Tone="Alloy" Padding="18,14" CornerRadius="24" Margin="0,0,0,19">
+        <StackPanel>
+         <TextBlock x:Name="DueLabel" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource Ink}" Text="REQUEST AMOUNT"/>
+         <TextBox x:Name="Due" Margin="0,8,0,0" FontSize="22" MaxLength="20" TextChanged="ClearInvoice" AutomationProperties.Name="Requested amount"/>
+        </StackPanel>
+       </local:Plate>
        <Button Content="Create request" Style="{StaticResource Primary}" Click="InvoiceClick"/>
        <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Use your own shielded address. Check the network before sharing."/>
       </StackPanel></local:Plate>
-      <local:Plate Tone="Pearl" Grid.Column="2"><StackPanel>
-       <TextBlock Style="{StaticResource Label}" x:Name="InvoiceTitle" Text="Preview" TextWrapping="Wrap"/>
-       <Grid Height="222" Margin="0,10">
+      <local:Plate Tone="Mist" Grid.Column="2" Padding="16"><StackPanel VerticalAlignment="Center">
+       <local:Plate Tone="Sun" Layered="True" Padding="14,31,14,10" Lines="True">
+        <StackPanel>
+         <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Ink}" x:Name="InvoiceTitle" Text="Preview" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+         <Grid Height="246" Margin="0,11,0,9">
         <local:Sculpture Model="Ticket">
          <local:Sculpture.Style><Style TargetType="local:Sculpture"><Setter Property="Visibility" Value="Collapsed"/>
           <Style.Triggers><DataTrigger Binding="{Binding Source,ElementName=Qr}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
          </Style></local:Sculpture.Style>
         </local:Sculpture>
         <Image x:Name="Qr" Width="222" Height="222" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform"/>
-       </Grid>
-       <Grid>
-       <TextBox x:Name="UriBox" IsReadOnly="True" FontSize="13" Height="72" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+         </Grid>
+        </StackPanel>
+       </local:Plate>
+       <Grid Margin="0,14,0,0">
+       <TextBox x:Name="UriBox" IsReadOnly="True" FontSize="14" Height="86" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
        <TextBlock Text="Your payment link will appear here" IsHitTestVisible="False" Margin="14,0" VerticalAlignment="Center">
         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Detail}">
          <Setter Property="Visibility" Value="Collapsed"/>
@@ -296,42 +449,77 @@
         </Style></TextBlock.Style>
        </TextBlock>
        </Grid>
-       <Button Content="Copy payment link" x:Name="CopyRequest" Click="CopyInvoice" IsEnabled="False" Margin="0,10,0,0"/>
+       <Button MinHeight="43" Content="Copy payment link" x:Name="CopyRequest" Click="CopyInvoice" IsEnabled="False" Margin="0,10,0,0"/>
       </StackPanel></local:Plate>
      </Grid>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <DockPanel>
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0">
       <Button DockPanel.Dock="Right" Content="Load ZEC supply" Click="LoadSupply" Style="{StaticResource Small}" ToolTip="Read the bridged ZEC mint from Solana mainnet RPC"/>
       <Button DockPanel.Dock="Right" Content="Load perpetual" Click="LoadPerp" Style="{StaticResource Small}" Margin="0,0,8,0"/>
-      <TextBlock Style="{StaticResource Title}" Text="ZEC markets" FontSize="26"/>
+      <TextBlock Style="{StaticResource Detail}" Text="Hyperliquid and Solana RPC see your IP when you load data."/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Hyperliquid provides perpetuals. Solana RPC reports bridged supply. Each sees your IP on request."/>
-     <local:Plate Tone="Honey" Lines="True" Padding="18,13"><DockPanel><local:Sculpture Model="Pulse" Width="86" Height="60" Margin="0,0,16,0"/><UniformGrid Columns="5">
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="MARK   /   USD"/><TextBlock x:Name="PerpMark" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Foreground="{StaticResource Gold}" Text="· · ·"/></StackPanel>
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="ORACLE   /   USD"/><TextBlock x:Name="PerpOracle" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="FUNDING   /   1H"/><TextBlock x:Name="PerpRate" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="OPEN INTEREST   /   ZEC"/><TextBlock x:Name="PerpSize" Style="{StaticResource Mono}" Margin="0,6,0,0" FontSize="21" Text="· · ·"/></StackPanel>
-      <StackPanel><TextBlock Style="{StaticResource Label}" Text="ZEC ON SOLANA"/><Viewbox Height="26" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,6,0,0"><TextBlock x:Name="SolSupply" Style="{StaticResource Mono}" FontSize="21" Text="· · ·" Foreground="{StaticResource Gold}"/></Viewbox></StackPanel>
-     </UniformGrid></DockPanel></local:Plate>
-     <DockPanel Margin="0,6,0,12">
+     <Grid Grid.Row="1" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition Width="2.9*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="1.15*"/></Grid.ColumnDefinitions>
+      <local:Plate Tone="Sun" Lines="True" Padding="17,14" CornerRadius="25">
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Foreground="{StaticResource Ink}" FontWeight="SemiBold" Text="Mark in USD"/>
+        <Viewbox Height="35" StretchDirection="DownOnly" HorizontalAlignment="Left">
+         <TextBlock x:Name="PerpMark" FontWeight="SemiBold" FontSize="28" Foreground="{StaticResource Ink}" Text="· · ·"/>
+        </Viewbox>
+       </StackPanel>
+      </local:Plate>
+      <local:Plate Grid.Column="2" Tone="Mist" Padding="18,13" CornerRadius="25">
+       <UniformGrid Columns="3" VerticalAlignment="Center">
+        <StackPanel Margin="0,0,4,0">
+         <TextBlock Style="{StaticResource Label}" Text="Oracle in USD"/>
+         <Viewbox Height="28" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock x:Name="PerpOracle" FontWeight="SemiBold" FontSize="22" Text="· · ·"/>
+         </Viewbox>
+        </StackPanel>
+        <StackPanel Margin="9,0,4,0">
+         <TextBlock Style="{StaticResource Label}" Text="Funding · 1h"/>
+         <Viewbox Height="28" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock x:Name="PerpRate" FontWeight="SemiBold" FontSize="22" Text="· · ·"/>
+         </Viewbox>
+        </StackPanel>
+        <StackPanel Margin="9,0,4,0">
+         <TextBlock Style="{StaticResource Label}" Text="Open interest · ZEC"/>
+         <Viewbox Height="28" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock x:Name="PerpSize" FontWeight="SemiBold" FontSize="22" Text="· · ·"/>
+         </Viewbox>
+        </StackPanel>
+       </UniformGrid>
+      </local:Plate>
+      <local:Plate Grid.Column="4" Tone="Alloy" Lines="True" Padding="16,14" CornerRadius="25">
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock Foreground="{StaticResource Ink}" FontWeight="SemiBold" Text="ZEC on Solana"/>
+        <Viewbox Height="35" StretchDirection="DownOnly" HorizontalAlignment="Left">
+         <TextBlock x:Name="SolSupply" FontSize="22" FontWeight="SemiBold" Text="· · ·" Foreground="{StaticResource Ink}"/>
+        </Viewbox>
+       </StackPanel>
+      </local:Plate>
+     </Grid>
+     <DockPanel Grid.Row="2" Margin="0,6,0,12">
       <TextBlock x:Name="SupplyAge" HorizontalAlignment="Right" DockPanel.Dock="Right" Style="{StaticResource Detail}" Text="No supply snapshot yet."/>
       <TextBlock x:Name="PerpAge" Style="{StaticResource Detail}" Text="No perpetual snapshot yet."/>
      </DockPanel>
-     <DockPanel>
+     <DockPanel Grid.Row="3">
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
        <Button x:Name="PoolWatch" Click="WatchClick" Content="Update every minute" Style="{StaticResource Small}" IsEnabled="False" Margin="0,0,10,0" ToolTip="Load pool detail first. Updates cover only this pool's chart and trades."/>
        <Button Content="Load pools" Click="LoadPools" Style="{StaticResource Small}"/>
        <Button Content="←" AutomationProperties.Name="Previous pools" x:Name="PrevPools" IsEnabled="False" Click="PreviousPools" Style="{StaticResource Small}" Margin="8,0"/>
        <Button Content="→" AutomationProperties.Name="Next pools" x:Name="NextPools" IsEnabled="False" Click="MorePools" Style="{StaticResource Small}"/>
       </StackPanel>
-      <TextBlock Style="{StaticResource Title}" Text="Solana pools   /   GeckoTerminal" FontSize="24"/>
+      <TextBlock Style="{StaticResource Title}" Text="Solana pools" FontSize="24"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Check the mint before quoting. GeckoTerminal sees which pool you open."/>
-     <Grid>
+     <TextBlock Grid.Row="4" Style="{StaticResource Detail}" Margin="0,7,0,13" Text="Check the mint before quoting. GeckoTerminal sees which pool you open."/>
+     <Grid Grid.Row="5">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.36*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Tone="Glass" Padding="16">
-       <StackPanel>
+      <local:Plate Tone="Night" Padding="16">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,9">
          <Button x:Name="SortPoolButton" Click="SortPools" DockPanel.Dock="Right" Margin="10,0,0,0" Content="By volume" Style="{StaticResource Small}" ToolTip="Switch between 24-hour volume and liquidity"/>
          <Grid>
@@ -344,24 +532,41 @@
           </TextBlock>
          </Grid>
         </DockPanel>
-        <TextBlock Style="{StaticResource Label}" Text="PAIR + VENUE                        24H USD         LIQUIDITY" FontFamily="Consolas" Margin="5,0,0,9"/>
-        <Grid>
-        <ListBox x:Name="PoolList" SelectionChanged="PoolChanged" Height="150" Padding="0" FontFamily="Consolas" FontSize="13"
-          Background="Transparent" Foreground="{StaticResource Text}" DisplayMemberPath="Row" BorderThickness="0"
-          AutomationProperties.Name="Bridged ZEC pools" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+        <Grid Grid.Row="1" Margin="12,0,24,0">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Style="{StaticResource Label}" Text="Pair and venue"/>
+         <TextBlock Grid.Column="1" Style="{StaticResource Label}" HorizontalAlignment="Right" Text="24h volume"/>
+         <TextBlock Grid.Column="2" Style="{StaticResource Label}" HorizontalAlignment="Right" Text="Liquidity"/>
+        </Grid>
+        <Grid Grid.Row="2">
+        <ListBox x:Name="PoolList" VerticalAlignment="Center" SelectionChanged="PoolChanged" Height="210" Padding="0"
+          Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0"
+          AutomationProperties.Name="Bridged ZEC pools" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible">
          <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem">
-           <Setter Property="Padding" Value="6,5"/>
-           <Setter Property="Height" Value="25"/>
+           <Setter Property="Padding" Value="12,6"/>
+           <Setter Property="Height" Value="42"/>
+           <Setter Property="Cursor" Value="Hand"/>
+           <Setter Property="Background" Value="#15FFFFFF"/>
+           <Setter Property="Foreground" Value="{StaticResource Text}"/>
            <Setter Property="ToolTip" Value="{Binding Address}"/>
            <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="ListBoxItem">
-             <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-              <TextBlock Text="{Binding Row}" FontFamily="Consolas" FontSize="13" Foreground="{TemplateBinding Foreground}"/>
+             <Border Margin="0,5,0,0" CornerRadius="19" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <Grid>
+               <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+               <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}"/>
+               <Viewbox Grid.Column="1" HorizontalAlignment="Right" StretchDirection="DownOnly">
+                <TextBlock Text="{Binding VolumeUsd}" Foreground="{TemplateBinding Foreground}" FontSize="14"/>
+               </Viewbox>
+               <Viewbox Grid.Column="2" HorizontalAlignment="Right" StretchDirection="DownOnly">
+                <TextBlock Text="{Binding LiquidityUsd}" Foreground="{TemplateBinding Foreground}" FontSize="14"/>
+               </Viewbox>
+              </Grid>
              </Border>
              <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#383B40"/></Trigger>
-              <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource Sun}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
              </ControlTemplate.Triggers>
             </ControlTemplate>
            </Setter.Value></Setter>
@@ -376,12 +581,12 @@
          </Style></local:Sculpture.Style>
         </local:Sculpture>
         </Grid>
-        <TextBlock x:Name="PoolPage" Margin="0,10,0,0" Style="{StaticResource Detail}" Text="No pools loaded."/>
-        <Expander Header="Pool and mint addresses" Margin="0,7,0,0" Foreground="{StaticResource Muted}"><TextBlock x:Name="PoolKeys" Style="{StaticResource Mono}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/></Expander>
-       </StackPanel>
+        <TextBlock Grid.Row="3" x:Name="PoolPage" Margin="0,10,0,0" Style="{StaticResource Detail}" Text="No pools loaded."/>
+        <Expander Grid.Row="4" Header="Pool and mint addresses" Margin="0,7,0,0" Foreground="{StaticResource Muted}"><TextBlock x:Name="PoolKeys" Style="{StaticResource Mono}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/></Expander>
+       </Grid>
       </local:Plate>
-      <local:Plate Tone="Pearl" Grid.Column="2" Padding="16,13">
-       <StackPanel>
+      <local:Plate Tone="Mist" Grid.Column="2" Padding="16,13">
+       <StackPanel VerticalAlignment="Center">
         <DockPanel Margin="0,0,0,8">
          <Button x:Name="PoolQuoteButton" ToolTip="Switch between chart and Jupiter quote" DockPanel.Dock="Right" Click="TogglePoolQuote" Content="Quote" Style="{StaticResource Small}" IsEnabled="False" Margin="6,0,0,0"/>
          <Button x:Name="LoadTapeButton" DockPanel.Dock="Right" Click="LoadTape" IsEnabled="False" Style="{StaticResource Small}" Content="Load detail"/>
@@ -389,7 +594,7 @@
         </DockPanel>
         <StackPanel x:Name="PoolChart">
          <TextBlock x:Name="PoolPrice" Style="{StaticResource Mono}" FontSize="17" Foreground="{StaticResource Gold}" Margin="0,0,0,6" Text="Base token   /   USD"/>
-         <Border Background="#65131519" CornerRadius="18" Height="87" Padding="8">
+         <Border Background="#65131519" CornerRadius="18" Height="113" Padding="8">
           <Grid>
            <Viewbox Stretch="Fill"><Canvas Height="90" Width="420"><Polyline Stroke="{StaticResource Gold}" StrokeThickness="2" x:Name="PoolLine"/></Canvas></Viewbox>
            <TextBlock x:Name="TapeHint" Style="{StaticResource Detail}" Text="Load detail for prices and trades" HorizontalAlignment="Center"/>
@@ -414,7 +619,7 @@
           <TextBlock DockPanel.Dock="Right" x:Name="PoolFrom" FontWeight="SemiBold" Margin="8,0,0,0"/>
           <TextBox x:Name="PoolInput" MaxLength="35" AutomationProperties.Name="Jupiter input amount" TextChanged="EditPoolQuote"/>
          </DockPanel>
-         <Border Background="#6612151A" CornerRadius="16" Padding="13,9">
+         <Border Background="#6612151A" CornerRadius="19" Padding="13,9">
           <StackPanel>
            <TextBlock x:Name="PoolOutput" FontWeight="SemiBold" FontSize="21" Foreground="{StaticResource Gold}" TextWrapping="Wrap"/>
            <TextBlock x:Name="PoolFloor" Style="{StaticResource Detail}" FontSize="13" Margin="0,3,0,0"/>
@@ -427,23 +632,25 @@
        </StackPanel>
       </local:Plate>
      </Grid>
-    </StackPanel>
-    <StackPanel Visibility="Collapsed">
-     <DockPanel>
+    </Grid>
+    <Grid Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel Grid.Row="0">
       <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Load Zilk Road" Click="LoadCollection"/>
       <CheckBox DockPanel.Dock="Right" x:Name="TextOnly" Content="Text only" Foreground="{StaticResource Text}" VerticalAlignment="Center"
           Margin="0,0,16,0" Click="ArtModeChanged"/>
-      <TextBlock Text="zkSNARKs" FontSize="32" Style="{StaticResource Title}"/>
+      <TextBlock Text="zkSNARKs" FontSize="29" Style="{StaticResource Title}"/>
      </DockPanel>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,15"
-       Text="Zilk Road sees your IP. Use text only to skip artwork requests."/>
-     <Grid>
+     <TextBlock Grid.Row="1" Style="{StaticResource Detail}" Margin="0,3,0,12" Text="Zilk Road sees your IP. Use text only to skip artwork requests."/>
+     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.29*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <local:Plate Tone="Glass" Padding="20,17">
+      <local:Plate Tone="Night" Padding="20,17">
        <StackPanel>
         <DockPanel>
          <TextBlock Text="Gallery" FontWeight="SemiBold" FontSize="21"/>
-         <TextBlock x:Name="FloorPrice" Text="FLOOR    ·" Style="{StaticResource Label}" Foreground="{StaticResource Gold}" HorizontalAlignment="Right"/>
+         <Border Background="{StaticResource Sun}" HorizontalAlignment="Right" CornerRadius="17" Padding="14,5">
+          <TextBlock x:Name="FloorPrice" Text="FLOOR    ·" Style="{StaticResource Label}" Foreground="{StaticResource Ink}"/>
+         </Border>
         </DockPanel>
         <TextBlock x:Name="CollectionStats" Style="{StaticResource Detail}" Text="Asks in ZEC" Margin="0,3,0,10"/>
         <DockPanel>
@@ -451,11 +658,21 @@
              Click="ChangeFilter" ToolTip="Cycle through for sale, all items, bids and saved items"/>
          <Button x:Name="SortListings" Click="SortItems" Content="Newest" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="10,0,0,0"
              ToolTip="Sort by listing time, most recent first"/>
-         <TextBox x:Name="CollectibleSearch" TextChanged="FindCollectible" MaxLength="48" AutomationProperties.Name="Search by item ID or trait"
+         <Grid>
+           <TextBox x:Name="CollectibleSearch" TextChanged="FindCollectible" MaxLength="48" AutomationProperties.Name="Search by item ID or trait"
              ToolTip="Find an item by number or filter by a trait"/>
+          <TextBlock Text="Search by number or trait" IsHitTestVisible="False" Margin="12,0" TextTrimming="CharacterEllipsis">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Detail}">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=CollectibleSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </Grid>
         </DockPanel>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,7" x:Name="SortHint" Text="Search by number or trait. Lowest asking price first."/>
-        <Grid Height="302">
+        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,7" x:Name="SortHint" Text="Lowest asking price first."/>
+        <Grid Height="312">
          <ListBox x:Name="Collectibles" Background="Transparent" BorderThickness="0" Padding="0"
              SelectionChanged="SelectCollectible" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="zkSNARKs market results">
@@ -466,7 +683,7 @@
             <Setter Property="AutomationProperties.Name" Value="{Binding Caption}"/>
             <Setter Property="Template"><Setter.Value>
              <ControlTemplate TargetType="ListBoxItem">
-              <Border x:Name="Stripe" Margin="4" Background="#4D07090E" CornerRadius="23" BorderBrush="{StaticResource Rim}" BorderThickness="1.4" Padding="9,6">
+              <Border x:Name="Stripe" Margin="4" Background="{StaticResource Card}" CornerRadius="23" BorderBrush="{StaticResource Rim}" BorderThickness="1.4" Padding="9,6">
                <StackPanel VerticalAlignment="Center">
                 <Grid Width="92" Height="92">
                  <Border Background="#2C2B30" CornerRadius="15">
@@ -485,7 +702,7 @@
               <ControlTemplate.Triggers>
                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Stripe" Property="Background" Value="#39393F"/></Trigger>
                <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Stripe" Property="Background" Value="#674A3C17"/>
+                <Setter TargetName="Stripe" Property="Background" Value="#684F27"/>
                 <Setter TargetName="Stripe" Property="BorderBrush" Value="{StaticResource Gold}"/>
                </Trigger>
               </ControlTemplate.Triggers>
@@ -506,13 +723,14 @@
         </DockPanel>
        </StackPanel>
       </local:Plate>
-      <local:Plate Tone="Honey" Stamp="image" Grid.Column="2" Padding="20,17">
-       <StackPanel>
+      <local:Plate Tone="Mist" Stamp="image" Grid.Column="2" Padding="20,17">
+       <StackPanel VerticalAlignment="Center">
         <DockPanel>
          <Button DockPanel.Dock="Right" Style="{StaticResource Small}" x:Name="SaveItem" Margin="0,0,56,0" Click="SaveCollectible" IsEnabled="False" Content="Save"/>
          <TextBlock Style="{StaticResource Title}" Text="Select an item" x:Name="CollectibleTitle"/>
         </DockPanel>
-        <Grid Margin="0,29,0,15">
+        <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="12,31,12,12" Margin="0,29,0,13" CornerRadius="25">
+         <Grid>
          <Grid.ColumnDefinitions><ColumnDefinition Width="164"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
          <Border Width="164" Height="164" BorderThickness="1" BorderBrush="{StaticResource Rim}" Background="#73101215" CornerRadius="28">
           <Grid>
@@ -522,14 +740,15 @@
            </Image>
           </Grid>
          </Border>
-         <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="ASK    /    ZEC" Style="{StaticResource Label}"/>
-          <TextBlock x:Name="ItemAsk" FontSize="20" FontWeight="SemiBold" Text="·" Foreground="{StaticResource Gold}" Margin="0,3,0,10"/>
-          <TextBlock x:Name="ItemStats" Style="{StaticResource Mono}" Text="Bid    ·&#10;Last   ·"/>
-          <TextBlock x:Name="ListingTime" Style="{StaticResource Detail}" Margin="0,3,0,0" FontSize="13"/>
-          <Button x:Name="LoadArt" Content="Reload art" HorizontalAlignment="Left" Click="LoadPortrait" Style="{StaticResource Small}" Margin="0,9,0,0" IsEnabled="False"/>
+         <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="Asking price · ZEC" Foreground="{StaticResource Ink}" FontSize="14" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ItemAsk" FontSize="24" TextWrapping="Wrap" FontWeight="SemiBold" Text="·" Foreground="{StaticResource Ink}" Margin="0,3,0,10"/>
+          <TextBlock x:Name="ItemStats" TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource Ink}" Text="Bid    ·&#10;Last   ·"/>
+          <TextBlock x:Name="ListingTime" Style="{StaticResource Detail}" Foreground="{StaticResource Ink}" Margin="0,3,0,0" FontSize="13"/>
+          <Button x:Name="LoadArt" Background="{StaticResource Ink}" Content="Reload art" HorizontalAlignment="Left" Click="LoadPortrait" Style="{StaticResource Small}" Margin="0,9,0,0" IsEnabled="False"/>
          </StackPanel>
         </Grid>
+        </local:Plate>
         <local:Plate CornerRadius="21" Tone="Alloy" Padding="16,11">
          <StackPanel>
           <DockPanel>
@@ -539,19 +758,20 @@
           <TextBlock x:Name="ItemTraits" Text="Select a piece to inspect its traits." Foreground="{StaticResource Ink}" Style="{StaticResource Detail}" Margin="0,4,0,0"/>
          </StackPanel>
         </local:Plate>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,14" Text="Confirm delivery in your Zilk Road account."/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,13" Text="Confirm delivery in your Zilk Road account."/>
         <Button Style="{StaticResource Primary}" x:Name="Checkout" Content="Check listing" IsEnabled="False" Click="CheckoutClick"/>
         <TextBlock Style="{StaticResource Detail}" x:Name="CheckoutHelp" Margin="0,10,0,0"
           Text="Choose an item in the gallery."/>
        </StackPanel>
       </local:Plate>
      </Grid>
-    </StackPanel>
-   </StackPanel>
+    </Grid>
+   </Grid>
   </ScrollViewer>
-  <Border Grid.Row="2" CornerRadius="23" Padding="18,6" Background="#14000000" BorderThickness="1" BorderBrush="{StaticResource Rim}" Margin="0,6,0,0"><DockPanel>
+  <Border Grid.Row="2" CornerRadius="23" Padding="18,6" Background="#3626282C" BorderThickness="1" BorderBrush="{StaticResource Rim}" Margin="0,6,0,0"><DockPanel>
+   <Ellipse Fill="{StaticResource Gold}" Width="7" Height="7" Margin="0,0,12,0"/>
    <Button DockPanel.Dock="Right" Content="Cancel" Visibility="Collapsed" x:Name="CancelButton" Click="CancelClick" Style="{StaticResource Small}" VerticalAlignment="Center"/>
-   <TextBlock Style="{StaticResource Detail}" x:Name="Status" Text="Offline · No service connected."/>
+   <TextBlock Style="{StaticResource Detail}" x:Name="Status" AutomationProperties.LiveSetting="Polite" Text="Offline · No service connected."/>
   </DockPanel></Border>
  </Grid>
  </Border>

@@ -34,7 +34,7 @@
    <Setter Property="FontSize" Value="15"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Padding" Value="14,10"/>
-   <Setter Property="Margin" Value="0,0,0,10"/>
+   <Setter Property="Margin" Value="0,0,0,7"/>
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="Button">
@@ -52,14 +52,18 @@
  </UserControl.Resources>
  <Grid Margin="8,4">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <DockPanel Margin="10,0,12,0">
-   <Image x:Name="Logo" Width="36" Height="36" Margin="0,0,14,0" Visibility="Collapsed"/>
-   <TextBlock Text="Checkout" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0"/>
-   <TextBlock Style="{StaticResource Key}" Foreground="{StaticResource Gold}" Text="Zilk Road    /    Real ZEC" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0"/>
-  </DockPanel>
+  <local:SectionBar Height="54">
+   <StackPanel Orientation="Horizontal" Margin="18,0,44,0">
+    <Image x:Name="Logo" Width="33" Height="33" Margin="0,0,13,0" Visibility="Collapsed"/>
+    <TextBlock Text="Checkout" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0"/>
+   </StackPanel>
+   <local:Plate Grid.Column="1" Tone="Alloy" CornerRadius="21" Padding="16,8" VerticalAlignment="Center" Margin="4,0,9,6">
+    <TextBlock Text="Zilk Road    /    Real ZEC" Foreground="#101113" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0"/>
+   </local:Plate>
+  </local:SectionBar>
   <Grid Grid.Row="1">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition Width=".79*"/></Grid.ColumnDefinitions>
-   <local:Plate Tone="Glass" Padding="16" Margin="0,14,0,0">
+   <local:Plate Tone="Night" Padding="16" Margin="0,9,0,0">
     <Grid>
      <DockPanel x:Name="SignIn">
       <TextBlock DockPanel.Dock="Top" Text="Sign in    /    https://zilkroad.com/account" Style="{StaticResource Key}"/>
@@ -68,13 +72,13 @@
      <ScrollViewer x:Name="Summary" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="8">
        <TextBlock Text="Zilk Road order" FontSize="24" FontWeight="SemiBold"/>
-       <TextBlock Text="DELIVER TO    /    ACCOUNT ADDRESS" Style="{StaticResource Key}"/>
+       <TextBlock Text="Deliver to your account address" Style="{StaticResource Key}"/>
        <TextBox x:Name="Delivery" MaxHeight="145"/>
        <TextBlock x:Name="Terms" Text="Opening an order shares your account address and listing with Zilk Road. The first confirmed payment can win the listing. A late payment may require a refund. Keep your order code private."/>
        <StackPanel x:Name="Instructions" Visibility="Collapsed">
-        <TextBlock Text="ORDER CODE    /    SAVE FOR SUPPORT" Style="{StaticResource Key}"/>
+        <TextBlock Text="Order code    /    Save for support" Style="{StaticResource Key}"/>
         <TextBox x:Name="Code"/>
-        <TextBlock Text="MERCHANT DEPOSIT ADDRESS" Style="{StaticResource Key}"/>
+        <TextBlock Text="Merchant deposit address" Style="{StaticResource Key}"/>
         <TextBox x:Name="Deposit" MaxHeight="145"/>
         <StackPanel x:Name="Orchard" Visibility="Collapsed">
          <TextBlock Text="Same deposit, encoded with its Orchard receiver only" Style="{StaticResource Key}"/>
@@ -87,12 +91,12 @@
      </ScrollViewer>
     </Grid>
    </local:Plate>
-   <local:Plate Grid.Column="2" Tone="Honey" Margin="0,14,0,0" Padding="15">
+   <local:Plate Grid.Column="2" Tone="Mist" Margin="0,9,0,0" Padding="14,12">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
-      <local:Plate Tone="Sun" Lines="True" Padding="14,9" Margin="0,0,0,12">
+      <local:Plate Tone="Sun" Layered="True" Lines="True" Padding="14,25,14,6" Margin="0,0,0,9">
        <DockPanel>
-        <local:Sculpture Model="Art" DockPanel.Dock="Right" Width="101" Height="78"/>
+        <local:Sculpture Model="Art" DockPanel.Dock="Right" Width="94" Height="72"/>
         <StackPanel VerticalAlignment="Center">
          <TextBlock x:Name="TitleLine" Foreground="#18181A" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4"/>
          <TextBlock x:Name="Price" Foreground="#18181A" FontSize="22" FontWeight="Bold" Margin="0,0,0,5"/>
@@ -107,12 +111,12 @@
       <Button x:Name="External" Click="Scan" Content="Use a shielded wallet QR" Visibility="Collapsed" Background="#E8E6DC"/>
       <Button x:Name="Refresh" Click="CheckStatus" Content="Check order status" Visibility="Collapsed" Background="#E8E6DC"/>
       <Button x:Name="Account" Click="ToggleAccount" Visibility="Collapsed" Content="View Zilk Road account" Background="#E8E6DC"/>
-      <TextBlock Text="Never share your passphrase or recovery words." Style="{StaticResource Key}" Margin="0,2,0,0"/>
+      <TextBlock Text="Keep recovery words and passphrases private." Style="{StaticResource Key}" Margin="0,2,0,0"/>
      </StackPanel>
     </ScrollViewer>
    </local:Plate>
   </Grid>
-  <Border Grid.Row="2" CornerRadius="22" Background="#12FFFFFF" Padding="16,10" Margin="0,9,0,0">
+  <Border Grid.Row="2" CornerRadius="22" Background="#12FFFFFF" Padding="16,8" Margin="0,7,0,0">
    <TextBlock x:Name="Status" FontSize="14" Margin="0" Foreground="{StaticResource Gold}"/>
   </Border>
  </Grid>

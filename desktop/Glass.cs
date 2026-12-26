@@ -28,6 +28,8 @@ static class Finish
     internal static readonly Brush Gold = Gradient("#FFC620","#FFE479","#FFF3BD","#FFDB57","#FFBF0E","#E7960B");
     internal static readonly Brush Silver = Gradient("#9699A8","#ECECFB","#FFF9E8","#C5C5EB","#FDE3C0","#C8C6D1","#868797");
     internal static readonly Brush Carbon = Gradient("#303337","#606370","#49494F","#2A2C31","#17191E");
+    internal static readonly Brush Onyx = Gradient("#474952","#303139","#1A1C22","#111217");
+    internal static readonly Brush Mist = Gradient("#54545C","#3B3D45","#282930","#202125");
     internal static readonly Brush Clear = Gradient("#A547494E","#9B38383D","#AE22242A");
     internal static readonly Brush Amber = Gradient("#E7765E36","#C248433B","#B827282D","#D9202126");
     internal static readonly Brush Pearl = Gradient("#CF636471","#AE42424C","#BA2D2D37","#C9212229");
@@ -50,12 +52,50 @@ static class Finish
     }
 }
 
+// The header wraps the actual width of the controls, including when the wallet locks.
+public sealed class SectionBar : Grid
+{
+    public SectionBar()
+    {
+        ColumnDefinitions.Add(new ColumnDefinition());
+        ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth - 1, h = ActualHeight - 1;
+        if (ColumnDefinitions.Count != 2 || w < 160 || h < 40) return;
+        double x = Math.Clamp(ColumnDefinitions[0].ActualWidth, 85, w - 62);
+        double r = Math.Min(28, h / 2 - 1);
+        var g = new StreamGeometry();
+        using (var a = g.Open())
+        {
+            void To(double u, double v) => a.LineTo(new Point(u,v),true,true);
+            void Turn(double u,double v,double m,double n) =>
+                a.QuadraticBezierTo(new Point(u,v),new Point(m,n),true,true);
+            a.BeginFigure(new Point(r,1),true,true);
+            To(x-34,1);
+            a.BezierTo(new Point(x+6,1),new Point(x-18,h-6),new Point(x+37,h-6),true,true);
+            To(w-r,h-6);
+            Turn(w-9,h-6,w-2,h-21);
+            Turn(w-5,h,w-r,h);
+            To(r,h);
+            Turn(1,h,1,h-r);
+            To(1,r);
+            Turn(1,1,r,1);
+        }
+        g.Freeze();
+        dc.DrawGeometry(Finish.Onyx,new Pen(Finish.Rim,1),g);
+    }
+}
+
 // Reserve the top-right corner for a circular instrument. All other content uses normal layout.
 public sealed class Plate : Border
 {
     public string Tone { get; set; } = "Glass";
     public string Stamp { get; set; } = "";
     public bool Lines { get; set; }
+    public bool Layered { get; set; }
     static readonly Dictionary<string, Geometry> icons = new();
     public Plate()
     {
@@ -73,11 +113,21 @@ public sealed class Plate : Border
         if (w <= 2 || h <= 2) return;
         var fill = Tone switch {
             "Sun" => Finish.Gold, "Alloy" => Finish.Silver, "Honey" => Finish.Amber,
+            "Night" => Finish.Onyx, "Mist" => Finish.Mist,
             "Pearl" => Finish.Pearl, "Smoke" => Finish.Carbon, _ => Finish.Clear
         };
         bool bright = Tone is "Sun" or "Alloy";
         bool stamp = Stamp.Length > 0 && w >= 200 && h >= 100;
         double r = Math.Min(CornerRadius.TopLeft, Math.Min(w,h)/2);
+        bool stack = Layered && w > 140 && h > 74;
+        if (stack)
+        {
+            var border = new Pen(Finish.Rim,1);
+            dc.DrawRoundedRectangle(bright ? Finish.Carbon : Finish.Gold,border,new Rect(38,1,w-76,h-3),r,r);
+            dc.DrawRoundedRectangle(Tone == "Alloy" ? Finish.Gold : Finish.Silver,border,new Rect(18,10,w-36,h-12),r,r);
+            dc.PushTransform(new TranslateTransform(0,19));
+            h -= 19;
+        }
         Geometry shape;
         if (stamp)
         {
@@ -109,12 +159,17 @@ public sealed class Plate : Border
                 dc.DrawEllipse(null,pen,new Point(w*.86,h*1.82),w*.47+i*6,h*1.15+i*4);
             dc.Pop();
         }
-        if (!stamp) return;
+        if (!stamp)
+        {
+            if (stack) dc.Pop();
+            return;
+        }
         dc.DrawEllipse(bright ? Finish.Carbon : Finish.Gold,new Pen(Finish.Rim,1),new Point(w-29,29),27,27);
         dc.PushTransform(new TranslateTransform(w-41,17));
         var icon = Stamp switch
         {
             "card" => "M2 5 H22 V19 H2 Z M2 10 H22 M6 15 H10",
+            "arrow" => "M4 20 L20 4 M5 4 H20 V19",
             "lock" => "M6 10 V7 A6 6 0 0 1 18 7 V10 M4 10 H20 V22 H4 Z M12 14 V18",
             "image" => "M2 3 H22 V21 H2 Z M3 17 L9 10 16 17 M13 14 L18 10 22 15 M15 7 H17",
             "lab" => "M8 2 H16 M10 2 V9 L3 21 H21 L14 9 V2 M7 15 H17",
@@ -133,6 +188,7 @@ public sealed class Plate : Border
         }
         dc.DrawGeometry(null,new Pen(bright ? Brushes.White : Finish.Ink,1.7) { LineJoin=PenLineJoin.Round },symbol);
         dc.Pop();
+        if (stack) dc.Pop();
     }
 }
 

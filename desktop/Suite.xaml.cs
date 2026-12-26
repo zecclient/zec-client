@@ -26,9 +26,7 @@ public partial class Suite : Window
 
     internal Suite(string start = "Home")
     {
-        // Only the window uses the icon. Keep the decoder on its UI thread.
-        var resources = Application.Current.Resources;
-        if (!resources.Contains("GhostImage")) resources.Add("GhostImage", App.Image("Ghost"));
+        App.LoadBrand();
         InitializeComponent();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);

@@ -189,7 +189,7 @@ public partial class Terminal
         OrderSlot.Visibility = Visibility.Collapsed;
         Tracking.Visibility = PreviewPane.Visibility = PreviewNote.Visibility = FeeHint.Visibility = Visibility.Visible;
         OrderMode.Content = "Use external wallets";
-        SwapHeading.Text = "Swap & bridge";
+        SwapHeading.Text = "Preview a rate";
     }
 
     internal void ShowTracking(DepositTerms receipt)

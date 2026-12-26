@@ -78,6 +78,7 @@ public partial class Suite
             Click(wallet.Remote);
             Check(wallet.FieldError.IsVisible, "missing name");
             wallet.Profile.Text = "demo";
+            Check(wallet.CardName.Text == "demo", "wallet preview name");
             Click(wallet.Remote);
             Check(wallet.SecretError.IsVisible && !wallet.FieldError.IsVisible, "missing passphrase");
             Click(wallet.SwitchSource);
@@ -97,6 +98,7 @@ public partial class Suite
             s.WalletAction("Restore");
             s.UpdateLayout();
             Wallet.Capture(s, "suite-restore", 1236, 812);
+            Check(wallet.CardName.Text != "demo", "clear previous wallet preview");
             Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible && wallet.GuideArt.Model == "Restore", "restore");
             s.WalletAction("Open");
             s.UpdateLayout();
@@ -131,13 +133,33 @@ public partial class Suite
             s.UpdateLayout();
             Wallet.Capture(s, "suite-testnet", 1236, 812);
             Check(s.test != null && s.test != s.main, "isolated wallets");
-            foreach (int tab in new[] { 0, 1, 2, 3, 4, 5 })
+            void CheckToolLayout()
+            {
+                s.UpdateLayout();
+                var tool = s.terminal!;
+                var title = tool.ToolTitle.TranslatePoint(new Point(tool.ToolTitle.ActualWidth, 0), tool.Navigation);
+                Check(title.X < 0 && tool.ToolTitle.ActualHeight > 0, "heading overlaps tabs");
+                Check(tool.Scroll.ScrollableHeight <= 1, tool.ToolTitle.Text + " exceeds the window");
+            }
+            string[] headings = ["Zcash network", "ZEC / USD", "Swap & bridge", "Address privacy", "Payment request", "ZEC markets"];
+            for (int tab = 0; tab < headings.Length; tab++)
             {
                 s.Go("Terminal",tab);
-                s.UpdateLayout();
-                Check(s.terminal!.ToolTitle.Text == "Terminal", "terminal heading");
+                CheckToolLayout();
+                Check(s.terminal!.ToolTitle.Text == headings[tab], "terminal heading");
                 Wallet.Capture(s, "suite-tool-" + tab, 1236, 812);
             }
+            var pools = s.terminal!.PoolList;
+            var rows = new Pool[20];
+            for (int i = 0; i < rows.Length; i++)
+                rows[i] = new Pool(i.ToString(), "", "", "Pair " + i, i, 1, null);
+            pools.ItemsSource = rows;
+            pools.SelectedIndex = rows.Length - 1;
+            await Dispatcher.Yield(DispatcherPriority.Loaded);
+            CheckToolLayout();
+            Check(pools.ItemContainerGenerator.ContainerFromIndex(rows.Length - 1) is ListBoxItem row &&
+                row.TranslatePoint(new Point(0, row.ActualHeight), pools).Y <= pools.ActualHeight + 1, "selected pool clipped");
+            pools.ItemsSource = null;
             s.Go("Terminal",2);
             s.Go("Terminal",4);
             var tools = s.terminal!;
@@ -155,8 +177,14 @@ public partial class Suite
             Wallet.Capture(s, "suite-nfts", 1236, 812);
             s.Width = 920;
             s.Height = 635;
-            s.UpdateLayout();
+            CheckToolLayout();
             Wallet.Capture(s, "suite-nfts-compact", 920, 635);
+            for (int tab = 0; tab < headings.Length; tab++)
+            {
+                s.Go("Terminal", tab);
+                CheckToolLayout();
+            }
+            s.Go("NFTs");
             s.Width = 1236;
             s.Height = 812;
             s.UpdateLayout();

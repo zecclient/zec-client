@@ -25,7 +25,7 @@ public partial class Terminal
         SortListings.Content = newest ? "Lowest ask" : "Newest";
         SortListings.ToolTip = newest ? "Sort by price, lowest first" : "Sort by listing time, most recent first";
         SortHint.Text = newest ? "Newest listings first. Undated items follow dated listings." :
-            "Search by number or trait. Lowest asking price first.";
+            "Lowest asking price first.";
         FilterItems(true);
     }
     Task gallery = Task.CompletedTask;

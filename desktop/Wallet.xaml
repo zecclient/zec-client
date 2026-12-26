@@ -9,25 +9,26 @@
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="1.42*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/>
    </Grid.ColumnDefinitions>
-   <Grid Grid.ColumnSpan="3">
+   <local:SectionBar Grid.ColumnSpan="3" MaxHeight="63">
     <StackPanel Orientation="Horizontal">
-     <TextBlock Text="Offline lab" FontWeight="SemiBold" FontSize="35" Margin="5,0"/>
+     <TextBlock Text="Offline lab" FontWeight="SemiBold" FontSize="32" Margin="20,0,42,0"/>
     </StackPanel>
-    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Orientation="Horizontal">
+    <StackPanel Grid.Column="1" Margin="8,0,10,6" VerticalAlignment="Center" HorizontalAlignment="Right" Orientation="Horizontal">
      <TextBlock Text="SIMULATED ZEC" Style="{StaticResource Label}" Margin="0,0,12,0"/>
      <Button x:Name="Sessions" Content="Session 01   ▾" Click="ChooseSession"/>
      <Button Content="+   New session" x:Name="New" Margin="10,0,0,0" Click="NewSession"/>
     </StackPanel>
-   </Grid>
-   <local:Plate Tone="Sun" Lines="True" Grid.Row="1" Padding="0">
+   </local:SectionBar>
+   <local:Plate Tone="Sun" Lines="True" Layered="True" Grid.Row="1" Padding="0,19,0,0">
     <Grid>
-     <local:Sculpture Model="Lab" HorizontalAlignment="Right" Width="231" Height="176" Margin="0,0,8,0"/>
-     <StackPanel Margin="28,26,15,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <local:Sculpture Model="Lab" Grid.Column="1" Margin="0,0,8,0"/>
+     <StackPanel VerticalAlignment="Center" Margin="25,0,0,0">
       <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Ink}" FontSize="15" Text="Alice’s balance"/>
-      <StackPanel Orientation="Horizontal" Margin="-2,12,0,8">
+      <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly" Margin="0,12,0,8"><StackPanel Orientation="Horizontal">
        <TextBlock x:Name="Balance" Style="{StaticResource Mono}" FontSize="41" FontWeight="Bold" Foreground="{StaticResource Ink}" Text="0.00000000"/>
        <TextBlock Style="{StaticResource Mono}" FontSize="21" Foreground="{StaticResource Ink}" FontWeight="Bold" Text="ZEC" Margin="10,16,0,0"/>
-      </StackPanel>
+      </StackPanel></Viewbox>
       <TextBlock x:Name="Reserved" Foreground="{StaticResource Ink}" Text="Loading test funds" FontWeight="SemiBold"/>
      </StackPanel>
     </Grid>
@@ -49,7 +50,7 @@
      </Grid>
     </Grid>
    </local:Plate>
-   <local:Plate Tone="Glass" Stamp="shield" Grid.Row="3">
+   <local:Plate Tone="Night" Stamp="shield" Grid.Row="3">
     <Grid>
      <StackPanel>
       <TextBlock x:Name="Heading" Style="{StaticResource Title}" FontSize="28" Text="Shielded payment"/>
@@ -102,18 +103,17 @@
      </StackPanel>
     </Grid>
    </local:Plate>
-   <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2">
+   <local:Plate Tone="Mist" Grid.Row="3" Grid.Column="2">
     <Grid>
      <StackPanel>
       <Grid>
        <TextBlock Text="Activity" Style="{StaticResource Title}"/>
        <TextBlock Text="SESSION" x:Name="State" Style="{StaticResource Label}" Foreground="{StaticResource Gold}" HorizontalAlignment="Right"/>
       </Grid>
-      <Grid Margin="0,21,0,11">
-       <TextBlock Text="Bob received" Style="{StaticResource Detail}"/>
-       <TextBlock x:Name="Bob" Style="{StaticResource Mono}" HorizontalAlignment="Right" Text="0.00000000 ZEC"/>
-      </Grid>
-      <Border Background="{StaticResource Rule}" Height="1" Margin="0,5,0,18"/>
+      <local:Plate Tone="Alloy" Padding="14,9" Margin="0,14,0,12" CornerRadius="20"><Grid>
+       <TextBlock Text="Bob received" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+       <TextBlock x:Name="Bob" Foreground="{StaticResource Ink}" Style="{StaticResource Mono}" HorizontalAlignment="Right" Text="0.00000000 ZEC"/>
+      </Grid></local:Plate>
       <TextBlock x:Name="EventTitle" FontSize="16" FontWeight="SemiBold" Text="Test funds loaded"/>
       <TextBlock x:Name="EventInfo" Text="Alice starts with a single shielded note." Margin="0,5,0,12" Style="{StaticResource Detail}"/>
       <StackPanel x:Name="IdGroup" Visibility="Collapsed">
@@ -123,11 +123,11 @@
        </DockPanel>
        <TextBlock x:Name="Txid" Style="{StaticResource Mono}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
-      <StackPanel x:Name="Steps" Margin="0,0,0,0" Orientation="Horizontal">
-       <local:Plate Tone="Sun" CornerRadius="18" Padding="17,8"><TextBlock Text="1   Review" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
-       <local:Plate Tone="Alloy" Margin="7,0" CornerRadius="18" Padding="17,8"><TextBlock Text="2   Sign" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
-       <local:Plate Tone="Smoke" CornerRadius="18" Padding="17,8"><TextBlock Text="3   Confirm" FontSize="14" FontWeight="SemiBold"/></local:Plate>
-      </StackPanel>
+      <UniformGrid x:Name="Steps" Columns="3">
+       <local:Plate Tone="Sun" CornerRadius="18" Padding="6,8"><TextBlock HorizontalAlignment="Center" Text="1   Review" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
+       <local:Plate Tone="Alloy" Margin="7,0" CornerRadius="18" Padding="6,8"><TextBlock HorizontalAlignment="Center" Text="2   Sign" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold"/></local:Plate>
+       <local:Plate Tone="Smoke" CornerRadius="18" Padding="6,8"><TextBlock HorizontalAlignment="Center" Text="3   Confirm" FontSize="14" FontWeight="SemiBold"/></local:Plate>
+      </UniformGrid>
       <TextBlock x:Name="Timings" Style="{StaticResource Detail}" Margin="0,10,0,0"/>
      </StackPanel>
      <Grid VerticalAlignment="Bottom">

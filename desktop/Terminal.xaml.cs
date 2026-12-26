@@ -75,7 +75,10 @@ public partial class Terminal : UserControl
         StopWatching();
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
-        ToolTitle.Text = selected == 6 ? "NFT market" : "Terminal";
+        ToolTitle.Text = selected switch {
+            0 => "Zcash network", 1 => "ZEC / USD", 2 => "Swap & bridge", 3 => "Address privacy",
+            4 => "Payment request", 5 => "ZEC markets", _ => "NFT market"
+        };
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
         if (selected != 5 && PoolInput != null) ResetPoolQuote();
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
@@ -147,6 +150,7 @@ public partial class Terminal : UserControl
         tip=result;
         HeightLabel.Text=result.Height.ToString("N0",Inv);
         Supply.Text=(result.Supply/100000000m).ToString("N2",Inv);
+        Ratio.Fraction=(double)result.Shielded/result.Supply;
         Shielded.Text=(100m*result.Shielded/result.Supply).ToString("F2",Inv)+"%";
         Source.Text=$"{result.Source}    /    {result.At:HH:mm:ss} UTC    /    {result.Branch}";
         Bars.Children.Clear();
@@ -187,7 +191,7 @@ public partial class Terminal : UserControl
         return "Public block metadata retrieved.";
     });
 
-    async void MarketsClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadMarket((string)((Button)sender).Tag=="day"); }
+    async void MarketsClick(object sender, RoutedEventArgs e) { StopWatching(); await ReadMarket(sender == MonthRange); }
     Task ReadMarket(bool daily) => Run("Loading Coinbase candles…","Market data is stale, incomplete or invalid.",async token =>
     {
         PriceWatch.IsEnabled=false;
@@ -196,12 +200,17 @@ public partial class Terminal : UserControl
         market=m;
         PriceWatch.IsEnabled = true;
         dailyChart = daily;
+        DayRange.Background = (Brush)FindResource(daily ? "Rule" : "Sun");
+        DayRange.Foreground = (Brush)FindResource(daily ? "Text" : "Ink");
+        MonthRange.Background = (Brush)FindResource(daily ? "Sun" : "Rule");
+        MonthRange.Foreground = (Brush)FindResource(daily ? "Ink" : "Text");
         PriceMeasure.Bind(m.Candles.Select(c=>c.Close).ToArray());
         Last.Text=m.Price.ToString("N2",Inv);
         var change=(m.Price/m.Open-1)*100;
         Delta.Text=change.ToString("+0.00;-0.00;0.00",Inv)+"%";
         Delta.Foreground=change<0 ? Brushes.Salmon : Brushes.LightGreen;
         High.Text=m.High.ToString("N2",Inv);
+        PricePosition.Value = m.High > m.Low ? (double)((m.Price-m.Low)/(m.High-m.Low)) : 0;
         Low.Text=m.Low.ToString("N2",Inv);
         Volume.Text=m.Volume.ToString("N0",Inv)+" ZEC   /   24H VOLUME";
         var first=m.Candles.Min(c=>c.Close);
@@ -339,7 +348,8 @@ public partial class Terminal : UserControl
     {
         if(Finding==null) return;
         PublicReceiver.Text=Kind.Text=AddrNet.Text="· · ·";
-        ReceiverList.Text=Finding.Text="";
+        ReceiverList.Text="";
+        Finding.Text=AddressInput.Text.Length==0 ? "Paste a payment address to see how it can receive ZEC." : "Inspect the address to see which receivers it contains.";
     }
 
     async void InspectClick(object sender,RoutedEventArgs e)=>await Inspect();

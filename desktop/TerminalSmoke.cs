@@ -232,6 +232,7 @@ public partial class Terminal
             replay.Fork=false;
             await app.ReadNode(true);
             Check(app.tip?.Source=="ZecBlock" && app.tip.Shielded==490500000000000L,"source and pool sum");
+            Check(Math.Abs(app.Ratio.Fraction - (double)app.tip!.Shielded / app.tip.Supply) < 1e-9, "shielded gauge");
             await app.ReadBlock();
             Check(app.BlockNote.Text.Contains("16 tx"),"explorer");
             app.SetWatch("node");
@@ -243,6 +244,7 @@ public partial class Terminal
             await app.ReadMarket(false);
             app.Holding.Text="2";
             Check(app.Chart.Points.Count==24 && app.Valuation.Text=="1,512.36","watch value");
+            Check(Math.Abs(app.PricePosition.Value - (756.18 - 700.84) / (772 - 700.84)) < 1e-9, "24 hour price position");
             app.PriceMeasure.MeasureRange(0,3);
             app.PriceMeasure.MeasureLevel(5);
             Check(app.PriceMeasure.Count == 2, "price level and chart range");

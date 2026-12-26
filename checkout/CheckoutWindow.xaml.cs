@@ -32,7 +32,7 @@ public partial class CheckoutWindow : UserControl
         TitleLine.Text = $"zkSNARK #{listing.Item}";
         Price.Text = FormattableString.Invariant($"{listing.Amount / 100000000m:0.########} ZEC");
         Step.Text = "01   Verify your account";
-        Guide.Text = "Find the sign-in memo in Wallet › Activity after syncing. Zilk Road and its verification service see your IP.";
+        Guide.Text = "Sync, then read the memo in Wallet › Activity. Zilk Road and its verification service see your IP.";
         Status.Text = "Opening a private session with Zilk Road…";
         if (Environment.GetEnvironmentVariable("ZEC_DESKTOP_TEST") != "1")
             Loaded += async (_, _) => await Run(async () =>
