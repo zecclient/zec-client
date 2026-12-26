@@ -85,7 +85,8 @@ public partial class Suite
             {
                 s.Go("Terminal",tab);
                 s.UpdateLayout();
-                Wallet.Capture(s,"suite-tool-" + tab,1236,812);
+                Check(s.terminal!.ToolTitle.Text == "Terminal", "terminal heading");
+                Wallet.Capture(s, "suite-tool-" + tab, 1236, 812);
             }
             s.Go("Terminal",2);
             s.Go("Terminal",4);
@@ -95,7 +96,15 @@ public partial class Suite
             tools.Holding.Text = "2";
             tools.Due.Text = "1";
             s.Go("NFTs");
+            Check(tools.ToolTitle.Text == "NFT market", "market navigation");
             Wallet.Capture(s, "suite-nfts", 1236, 812);
+            s.Width = 920;
+            s.Height = 635;
+            s.UpdateLayout();
+            Wallet.Capture(s, "suite-nfts-compact", 920, 635);
+            s.Width = 1236;
+            s.Height = 812;
+            s.UpdateLayout();
             s.BeginCheckout(new Collectible(42,null,"","",17,2000000,null,null,false,false));
             var order = s.checkout!;
             Check(await order.Ready.Task.WaitAsync(TimeSpan.FromSeconds(7)), "checkout startup");

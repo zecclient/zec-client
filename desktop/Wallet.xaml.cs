@@ -14,7 +14,7 @@ namespace ZecClient;
 
 public partial class Wallet : UserControl
 {
-    const string Privacy = "Offline lab   /   Synthetic funds only. Your wallet stays separate.";
+    const string Privacy = "Practice here without affecting your wallet.";
     readonly Engine engine = new();
     readonly Task<JsonElement> initial;
     string state = "starting", source = "Local", recipient = "", reviewId = "";

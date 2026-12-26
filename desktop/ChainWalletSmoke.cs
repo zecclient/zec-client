@@ -17,6 +17,12 @@ public partial class ChainWallet
         {
             if (!yes) throw new InvalidDataException(step + " / " + view.Notice.Text);
         }
+        void CheckBounds(System.Windows.FrameworkElement action)
+        {
+            var edge = action.TranslatePoint(new System.Windows.Point(action.ActualWidth, 0), view).X;
+            Check(view.ActualWidth <= 1096 && action.ActualWidth > 0 &&
+                edge <= view.WalletScroll.ViewportWidth + 1 && edge >= action.ActualWidth, "clipped " + action.Name);
+        }
         try
         {
             Check(view.Network == (mainnet ? "mainnet" : "testnet"), "network badge");
@@ -61,6 +67,7 @@ public partial class ChainWallet
             var approval = view.Approve(sample, stop.Token);
             Check(view.PayTo.Text == address && view.Breakdown.Text.Contains("0.02002000 " + view.Unit), "review totals");
             Wallet.Capture(view, view.Network + "-review");
+            CheckBounds(view.Sign);
             stop.Cancel();
             try { await approval; throw new InvalidDataException("approved after cancel"); }
             catch (OperationCanceledException) { }
@@ -86,6 +93,7 @@ public partial class ChainWallet
             view.ShowSubmission(true);
             Check(view.SubmitPrompt.Text.Contains(view.PublicHost) && !view.Picker.IsEnabled, "submission review");
             Wallet.Capture(view, view.Network + "-submit");
+            CheckBounds(view.ConfirmSubmit);
             view.HideSubmission();
             Check(view.Picker.IsEnabled && view.submission == null && view.pendingId != null, "cancel submission");
             string? file = await view.Send("export");

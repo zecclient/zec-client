@@ -131,7 +131,7 @@ public partial class ChainWallet
             _ => "Unlock with your backup passphrase."
         };
         NameHint.Text = mode == "Open" ? "Select a saved wallet or type its name." : "1–32 letters, numbers, hyphens or underscores.";
-        GuideText.Text = mode == "Restore" ? "Choose the .age file you saved from ZEC Client. Sync after restoring to see your balance." :
+        GuideText.Text = mode == "Restore" ? "Choose your .age backup from ZEC Client. The original file stays untouched." :
             "Lock hides balances and clears the passphrase. Viewing data is still readable on disk.";
         RepeatBox.Visibility = mode == "Create" ? Visibility.Visible : Visibility.Collapsed;
         OpenWallet.Visibility = mode == "Open" ? Visibility.Visible : Visibility.Collapsed;

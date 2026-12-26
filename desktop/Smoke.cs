@@ -26,7 +26,11 @@ public partial class Wallet
         {
             ctx.DrawRectangle((Brush)window.FindResource("Ink"),null,new Rect(size));
             if (window is not Window) ctx.DrawRectangle((Brush)window.FindResource("Haze"),null,new Rect(size));
-            var brush = new VisualBrush(surface) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(size) };
+            // Keep the measured viewport when the control has no parent window.
+            var brush = new VisualBrush {
+                AutoLayoutContent = false, Visual = surface,
+                ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(size)
+            };
             ctx.DrawRectangle(brush, null, new Rect(size));
         }
         bmp.Render(picture);

@@ -42,7 +42,7 @@
   <Grid.RowDefinitions><RowDefinition Height="84"/><RowDefinition Height="*"/><RowDefinition Height="53"/></Grid.RowDefinitions>
   <Grid>
    <StackPanel Orientation="Horizontal">
-    <TextBlock Text="Terminal" FontWeight="SemiBold" FontSize="35" Margin="6,0,0,0"/>
+    <TextBlock x:Name="ToolTitle" Text="Terminal" FontWeight="SemiBold" FontSize="35" Margin="6,0,0,0"/>
    </StackPanel>
    <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="28" Padding="5" Background="#8005060A" BorderBrush="{StaticResource Rim}" BorderThickness="1">
    <StackPanel x:Name="Navigation" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
@@ -398,7 +398,7 @@
       <TextBlock Text="zkSNARKs" FontSize="32" Style="{StaticResource Title}"/>
      </DockPanel>
      <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,15"
-       Text="Zilk Road sees your IP and which images you load. Text only skips images."/>
+       Text="Zilk Road sees your IP. Use text only to skip artwork requests."/>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.29*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <local:Plate Tone="Glass" Padding="20,17">

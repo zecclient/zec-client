@@ -71,6 +71,7 @@ public partial class Terminal : UserControl
         StopWatching();
         pending?.Cancel();
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
+        ToolTitle.Text = selected == 6 ? "NFT market" : "Terminal";
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
         if (selected == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);

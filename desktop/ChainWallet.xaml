@@ -69,6 +69,13 @@
     </DockPanel>
    </local:Plate>
    <local:Plate Stamp="card" Padding="28,24" Grid.Row="3" x:Name="Account">
+    <local:Plate.Style>
+     <Style TargetType="local:Plate">
+      <Style.Triggers><DataTrigger Binding="{Binding Visibility,ElementName=Setup}" Value="Visible">
+       <Setter Property="MinHeight" Value="456"/>
+      </DataTrigger></Style.Triggers>
+     </Style>
+    </local:Plate.Style>
     <StackPanel VerticalAlignment="Center">
      <StackPanel Orientation="Horizontal" x:Name="Nav" Visibility="Collapsed" Margin="0,0,0,20">
       <Button x:Name="ShowReceive" Click="ShowPage" Style="{StaticResource Small}" Content="Receive"/>
@@ -140,16 +147,16 @@
    </local:Plate>
    <local:Plate Tone="Pearl" Lines="True" Grid.Row="3" Grid.Column="2" x:Name="GuidePanel">
     <StackPanel VerticalAlignment="Center">
-     <local:Sculpture Model="Shield" Height="178" Margin="0,0,0,16"/>
+     <local:Sculpture Model="Shield" Height="213" Margin="0,0,0,16"/>
      <TextBlock Text="Your keys stay on this device" Style="{StaticResource Title}"/>
      <TextBlock Style="{StaticResource Detail}" x:Name="GuideText" Margin="0,9,0,20"/>
      <TextBlock Text="Works offline" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Sync when you want to check for new payments."/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Sync to check for new payments."/>
     </StackPanel>
    </local:Plate>
    <local:Plate Tone="Honey" Grid.Row="3" Grid.Column="2" x:Name="Sources">
     <StackPanel VerticalAlignment="Center">
-     <local:Sculpture x:Name="SourceArt" Model="Cards" Height="184" Margin="0,-8,0,18"/>
+     <local:Sculpture x:Name="SourceArt" Model="Cards" Height="218" Margin="0,-8,0,18"/>
      <local:Sculpture x:Name="SyncArt" Model="Network" Height="110" Margin="0,-6,0,8" Visibility="Collapsed"/>
      <DockPanel>
       <Button x:Name="SwitchSource" DockPanel.Dock="Right" Content="Use my node" Click="SwitchConnection" Style="{StaticResource Small}"/>
