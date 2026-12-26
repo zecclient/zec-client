@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Text.Json;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Threading.Tasks;
@@ -21,6 +23,24 @@ public partial class App : Application
         return image;
     }
 
+    internal static async Task<InvoiceTerms> ReadInvoice(Stream pipe)
+    {
+        var bytes = new byte[2049];
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        int size = await pipe.ReadAtLeastAsync(bytes, bytes.Length, false, limit.Token);
+        if (size == 0 || size >= bytes.Length) throw new InvalidDataException();
+        var invoice = JsonSerializer.Deserialize<InvoiceTerms>(bytes.AsSpan(0, size), new JsonSerializerOptions
+        {
+            AllowDuplicateProperties = false,
+            UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+        });
+        if (invoice == null || !invoice.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        var info = await Inspector.Ask(new { op = "purchase", address = invoice.Address, zats = invoice.Amount }, limit.Token);
+        if (info.GetProperty("network").GetString() != "mainnet" || !info.GetProperty("canRequest").GetBoolean())
+            throw new InvalidDataException();
+        return invoice with { Address = info.GetProperty("receiver").GetString()! };
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -29,6 +49,22 @@ public partial class App : Application
         if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
         {
             new ChainWallet(e.Args is not ["--testnet"]).Show();
+            return;
+        }
+        if (e.Args is ["--purchase"])
+        {
+            try
+            {
+                var invoice = await ReadInvoice(Console.OpenStandardInput());
+                var wallet = new ChainWallet(true);
+                wallet.PrepareCheckout(invoice);
+                wallet.Show();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("Invoice invalid, expired or unsupported. No payment made.", "ZEC Client");
+                Shutdown(2);
+            }
             return;
         }
         if (e.Args is ["--terminal"])

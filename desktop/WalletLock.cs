@@ -75,6 +75,7 @@ public partial class ChainWallet
         running?.Cancel();
         consent?.TrySetCanceled();
         HideReview();
+        ForgetOrder();
         Profile.Clear();
         Reset();
         Status.Text = "LOCKED";

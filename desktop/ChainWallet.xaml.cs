@@ -45,6 +45,7 @@ public partial class ChainWallet : Window
 
     void Reset()
     {
+        if (opened) ForgetOrder();
         idle.Stop();
         opened = repair = false;
         Pass.Clear();
@@ -182,12 +183,12 @@ public partial class ChainWallet : Window
         }
     }
 
-    async Task<string?> Send(string op, bool allow = false, string? backup = null, ulong? amount = null)
+    async Task<string?> Send(string op, bool allow = false, string? backup = null, ulong? amount = null, string? receipt = null)
     {
         if (running != null || (!opened && op is not ("open" or "create" or "restore"))) return null;
         int generation = lockGeneration;
         ushort port = 9067;
-        bool network = op is "create" or "sync" or "repair" or "broadcast" or "retry";
+        bool network = op is "memo" or "create" or "sync" or "repair" or "broadcast" or "retry";
         if (!allow && network &&
             (!ushort.TryParse(Port.Text, out port) || port < 1024))
         {
@@ -212,7 +213,10 @@ public partial class ChainWallet : Window
                 op, profile = Profile.Text, port, backup, allowOnce = allow ? PublicHost : null,
                 password = op is "open" or "create" or "restore" ? Pass.Password : null,
                 recipient = op == "review" ? Destination.Text : null, amount,
-                txid = op is "broadcast" or "retry" ? pendingId : null
+                purchase = op == "review" && invoice != null ? new {
+                    item = invoice.Item, listing = invoice.Listing, expires = invoice.Expires.ToUnixTimeSeconds()
+                } : null,
+                txid = op is "broadcast" or "retry" ? pendingId : op == "memo" ? receipt : null
             });
             Pass.Clear();
             Repeat.Clear();
@@ -223,7 +227,7 @@ public partial class ChainWallet : Window
             if (!reply.GetProperty("ok").GetBoolean())
             {
                 var error = reply.GetProperty("error").GetString();
-                if (network) repair = error == Fork;
+                if (network && op != "memo") repair = error == Fork;
                 if (op is "broadcast" or "retry") refresh = true;
                 Status.Text = "OFFLINE";
                 Notice.Text = repair
@@ -236,12 +240,22 @@ public partial class ChainWallet : Window
             if (reply.GetProperty("network").GetString() != Chain ||
                 reply.GetProperty("profile").GetString() != Profile.Text.ToLowerInvariant())
                 throw new InvalidDataException();
+            if (op == "memo")
+            {
+                DisplayMemo(reply, receipt);
+                return null;
+            }
             var w = reply.GetProperty("wallet");
             if (op == "export") return reply.GetProperty("backup").GetString();
             opened = true;
             repair = false;
             refresh = false;
             LoadPayment(reply);
+            if (invoice != null)
+            {
+                if (pendingId != null || op == "review") ForgetOrder();
+                else FillOrder();
+            }
             Address.Text = w.GetProperty("address").GetString()!;
             var birth = w.GetProperty("birthday").GetUInt32();
             var scanned = w.GetProperty("scanned").Deserialize<uint?>();

@@ -15,6 +15,56 @@ public partial class ChainWallet
 {
     TaskCompletionSource<bool>? consent;
     string? pendingId;
+    InvoiceTerms? invoice;
+    DateTimeOffset? pendingDeadline;
+
+    internal void PrepareCheckout(InvoiceTerms terms)
+    {
+        if (!main || opened || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        invoice = terms;
+        Title = $"ZEC Client   /   Mainnet   /   zkSNARK #{terms.Item}";
+        Notice.Text = $"Open your payment profile for zkSNARK #{terms.Item}. Confirm the order in checkout before paying.";
+    }
+
+    void ForgetOrder()
+    {
+        if (invoice == null) return;
+        invoice = null;
+        Title = "ZEC Client   /   " + Network;
+        Destination.IsReadOnly = ValueInput.IsReadOnly = false;
+        DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
+        Destination.Clear();
+        ValueInput.Clear();
+    }
+
+    void FillOrder()
+    {
+        if (invoice == null) return;
+        page = ShowSend;
+        Destination.IsReadOnly = ValueInput.IsReadOnly = true;
+        DestinationLabel.Text = $"zkSNARK #{invoice.Item}   /   ORCHARD   /   PAY BY {invoice.Expires.UtcDateTime:HH:mm:ss} UTC";
+        Destination.Text = invoice.Address;
+        ValueInput.Text = invoice.Coins;
+    }
+
+    bool MatchesInvoice(JsonElement review)
+    {
+        bool bound = review.TryGetProperty("purchase", out var order);
+        if (invoice == null) return !bound;
+        return bound && main && invoice.Fresh(DateTimeOffset.UtcNow) &&
+            review.GetProperty("amount").GetInt64() == invoice.Amount &&
+            review.GetProperty("recipient").GetString() == invoice.Address &&
+            order.GetProperty("item").GetInt32() == invoice.Item &&
+            order.GetProperty("listing").GetInt64() == invoice.Listing &&
+            order.GetProperty("expires").GetInt64() == invoice.Expires.ToUnixTimeSeconds();
+    }
+
+    bool TooLate()
+    {
+        if (pendingDeadline is not DateTimeOffset deadline || deadline > DateTimeOffset.UtcNow.AddSeconds(90)) return false;
+        Notice.Text = "Order deadline too close or past. Do not send. Sync to check for confirmation or block expiry.";
+        return true;
+    }
     bool retry, refresh;
     Button? page;
 
@@ -49,17 +99,20 @@ public partial class ChainWallet
         HideSubmission();
         Destination.Clear();
         ValueInput.Clear();
+        ClearReceipts();
         History.Clear();
         Unlock.Clear();
         Details.Clear();
         PaymentStatus.Text = BroadcastHint.Text = "";
         pendingId = null;
+        pendingDeadline = null;
         refresh = retry = false;
         page = ShowReceive;
     }
 
     void ShowPage(object sender, RoutedEventArgs args)
     {
+        ConcealMemo();
         page = (Button)sender;
         Buttons();
     }
@@ -73,6 +126,7 @@ public partial class ChainWallet
         Receive.Visibility = If(opened && page == ShowReceive);
         Compose.Visibility = If(opened && page == ShowSend && !outgoing);
         Activity.Visibility = If(opened && page == ShowHistory);
+        MemoPanel.IsEnabled = running == null && !repair;
         Outgoing.Visibility = If(outgoing);
         foreach (var tab in new[] { ShowReceive, ShowSend, ShowHistory })
         {
@@ -95,6 +149,12 @@ public partial class ChainWallet
             Notice.Text = $"Enter a positive {Unit} amount with up to eight decimal places.";
             return;
         }
+        if (invoice != null && (!invoice.Fresh(DateTimeOffset.UtcNow) || Destination.Text != invoice.Address ||
+            zats != (ulong)invoice.Amount))
+        {
+            Notice.Text = "Order changed or expired. Return to checkout and check its status.";
+            return;
+        }
         await Send("review", amount: zats);
     }
 
@@ -109,14 +169,16 @@ public partial class ChainWallet
     {
         var fee = review.GetProperty("fee").GetUInt64();
         var amount = review.GetProperty("amount").GetUInt64();
-        if (review.GetProperty("network").GetString() != Chain || fee is 0 or > 2000 ||
+        if (!MatchesInvoice(review) || review.GetProperty("network").GetString() != Chain || fee is 0 or > 2000 ||
             review.GetProperty("recipient").GetString() != Destination.Text ||
             !ParseAmount(ValueInput.Text, out var zats) || amount != zats)
             throw new InvalidDataException();
         ReviewTitle.Text = "Review   /   " + Network.ToUpperInvariant();
+        if (invoice != null) ReviewTitle.Text = $"zkSNARK #{invoice.Item}   /   MAINNET";
         PayTo.Text = Destination.Text;
         PaymentId.Text = review.GetProperty("txid").GetString();
         Validity.Text = $"Target block {review.GetProperty("target")}    /    Expiry {review.GetProperty("expiry")}";
+        if (invoice != null) Validity.Text += $"   /   Pay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC";
         Breakdown.Text = $"Payment   {Coins(amount)}\nFee       {Coins(fee)}\nTotal     {Coins(amount + fee)}\nChange    {Amount(review.GetProperty("change"))}";
         Notice.Text = "Offline review. Cancel to discard. This approval expires in five minutes.";
         consent = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -126,6 +188,7 @@ public partial class ChainWallet
         Unlock.Focus();
         await consent.Task.WaitAsync(TimeSpan.FromMinutes(5), token);
         token.ThrowIfCancellationRequested();
+        if (!MatchesInvoice(review)) throw new InvalidDataException();
         Notice.Text = "Signing and checking the proof locally…";
         var reply = JsonSerializer.SerializeToUtf8Bytes(new { op = "approve", review, password = Unlock.Password });
         Unlock.Clear();
@@ -150,6 +213,7 @@ public partial class ChainWallet
         var lines = new StringBuilder();
         string? prior = pendingId;
         pendingId = null;
+        pendingDeadline = null;
         var payment = reply.GetProperty("payment");
         if (payment.ValueKind == JsonValueKind.Object)
         {
@@ -170,6 +234,12 @@ public partial class ChainWallet
                     $"To   {review.GetProperty("recipient")}\nID   {pendingId}\nExpires at block {review.GetProperty("expiry")}";
                 BroadcastHint.Text = (retry ? "Sync first. Retry sends the same signed bytes. " : "") +
                     "The selected server sees the transaction, your IP and requested blocks.";
+                if (review.TryGetProperty("purchase", out var purchase))
+                {
+                    pendingDeadline = DateTimeOffset.FromUnixTimeSeconds(purchase.GetProperty("expires").GetInt64());
+                    Details.Text += $"\nzkSNARK #{purchase.GetProperty("item").GetInt32()}   /   Pay by {pendingDeadline.Value.UtcDateTime:HH:mm:ss} UTC";
+                    BroadcastHint.Text = "Verify the order is still unpaid in checkout. " + BroadcastHint.Text;
+                }
                 Destination.Clear();
                 ValueInput.Clear();
                 if (prior == null) page = ShowSend;
@@ -178,12 +248,20 @@ public partial class ChainWallet
             else if (state != "mined") throw new InvalidDataException();
         }
         if (prior != null && pendingId == null) page = ShowHistory;
+        ClearReceipts();
         foreach (var item in reply.GetProperty("history").EnumerateArray())
         {
             var delta = item.GetProperty("delta").GetInt64();
+            if (delta > 0) Receipts.Items.Add(new Receipt(item.GetProperty("txid").GetString()!,
+                item.GetProperty("height").GetUInt32(), Coins(delta)));
             lines.AppendLine($"{(delta > 0 ? "+" : "")}{Coins(delta)}   /   Block {item.GetProperty("height")}");
             lines.AppendLine($"{item.GetProperty("confirmations")} confirmations");
             lines.AppendLine(item.GetProperty("txid").GetString()).AppendLine();
+        }
+        if (Receipts.Items.Count > 0)
+        {
+            Receipts.SelectedIndex = 0;
+            MemoPanel.Visibility = Visibility.Visible;
         }
         History.Text = lines.Length == 0 ? "No mined activity in this scan." : lines.ToString().TrimEnd();
     }
@@ -198,6 +276,7 @@ public partial class ChainWallet
     void ShowSubmission(bool allow)
     {
         if (!opened || pendingId == null || refresh || repair || running != null || page != ShowSend) return;
+        if (TooLate()) return;
         submission = new(pendingId, retry, allow, Host(allow));
         string action = retry ? "Resubmit this exact signed payment" : "Broadcast this signed payment";
         SubmitPrompt.Text = $"{action} on {Network} via {submission.Host}?";
@@ -231,6 +310,7 @@ public partial class ChainWallet
         HideSubmission();
         if (pending == null || !opened || refresh || repair || page != ShowSend ||
             pending.Id != pendingId || pending.Retry != retry || pending.Host != Host(pending.Public)) return;
+        if (TooLate()) return;
         await Send(pending.Retry ? "retry" : "broadcast", pending.Public);
     }
 }

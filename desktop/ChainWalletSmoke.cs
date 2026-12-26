@@ -112,6 +112,7 @@ public partial class ChainWallet
             view.ShowPage(view.ShowHistory, click);
             Check(view.ShowHistory.IsEnabled && view.Activity.Visibility == System.Windows.Visibility.Visible &&
                 view.History.IsReadOnly && view.History.Text.Length > 0, "saved history");
+            Check(!view.MemoPanel.IsEnabled, "no memo during sync");
             view.ShowPage(view.ShowReceive, click);
             Check(view.Address.Text == address && view.Address.IsReadOnly && view.CopyButton.IsEnabled, "saved address");
             Check(!view.Picker.IsEnabled && !view.ShowSend.IsEnabled && !view.BackupButton.IsEnabled &&
@@ -127,11 +128,27 @@ public partial class ChainWallet
             await scan;
             Check(last >= 300 && stall <= 250 && view.ShowSend.IsEnabled && view.BackupButton.IsEnabled, "responsive scan");
             Check(view.Status.Text == "AT TIP" && view.Progress.Value == 1, "sync");
+            view.ShowPage(view.ShowHistory, click);
+            view.Receipts.Items.Add(new Receipt(new string('c', 64), 5, "sample"));
+            view.Receipts.SelectedIndex = view.Receipts.Items.Count - 1;
+            view.DisplayMemo(JsonSerializer.SerializeToElement(new { memos = new[] { "example text" } }), new string('c',64));
+            Check(view.MemoText.Text == "example text", "memo display");
+            view.ShowPage(view.ShowReceive, click);
+            Check(view.MemoText.Text == "" && !view.MemoText.CanUndo, "conceal memo");
             var interrupted = view.Send("sync");
             Check(view.running != null && view.LockButton.IsEnabled, "lock available while busy");
             view.LockView();
             await interrupted;
             Check(!view.opened && view.Address.Text == "" && view.Status.Text == "LOCKED", "late sync reply");
+            if (mainnet)
+            {
+                var order = new InvoiceTerms(42, 91, 2000000, address, DateTimeOffset.UtcNow.AddMinutes(15));
+                using var pipe = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(order));
+                view.PrepareCheckout(await App.ReadInvoice(pipe));
+                using var oversized = new MemoryStream(new byte[2049]);
+                try { await App.ReadInvoice(oversized); throw new Exception("accepted oversized invoice"); }
+                catch (InvalidDataException) { }
+            }
             view.Profile.Text = "first";
             await view.Send("status");
             Check(!view.opened && view.Address.Text == "", "locked status");
@@ -141,13 +158,32 @@ public partial class ChainWallet
             view.Pass.Password = pass;
             await view.Send("open");
             Check(view.opened && view.Status.Text == "OFFLINE" && view.Address.Text == address, "reopen");
-            view.Destination.Text = address;
-            view.ValueInput.Text = "0.02";
+            if (mainnet)
+            {
+                Check(view.invoice != null && view.Destination.IsReadOnly && view.Destination.Text == address &&
+                    view.ValueInput.IsReadOnly && view.ValueInput.Text == "0.02" && !view.MatchesInvoice(sample),
+                    "checkout cannot become ordinary send");
+                sample = JsonSerializer.SerializeToElement(new {
+                    network = view.Chain, amount = 2000000, fee = 2000, change = 998000, txid = new string('b',64),
+                    recipient = address, target = 4100000, expiry = 4100120,
+                    purchase = new { item = 42, listing = 91, expires = view.invoice!.Expires.ToUnixTimeSeconds() }
+                });
+                Check(view.MatchesInvoice(sample), "checkout context");
+                view.pendingDeadline = DateTimeOffset.UtcNow.AddSeconds(30);
+                Check(view.TooLate(), "late order refused");
+                view.pendingDeadline = null;
+            }
+            else
+            {
+                view.Destination.Text = address;
+                view.ValueInput.Text = "0.02";
+            }
             var interruptedApproval = view.Approve(sample, CancellationToken.None);
             view.Unlock.Password = pass;
             view.LockView();
             try { await interruptedApproval; throw new InvalidDataException("approved after lock"); }
             catch (OperationCanceledException) { }
+            Check(view.invoice == null && !view.Destination.IsReadOnly && !view.ValueInput.IsReadOnly, "clear checkout");
             Check(view.consent == null && view.Unlock.Password.Length == 0 && view.PayTo.Text == "" &&
                 view.Breakdown.Text == "" && view.PaymentId.Text == "" && view.Validity.Text == "" &&
                 view.Destination.Text == "" && view.ValueInput.Text == "" && !view.Destination.CanUndo, "review lock");

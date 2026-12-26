@@ -104,7 +104,17 @@
      </StackPanel>
      <StackPanel x:Name="Activity" Visibility="Collapsed">
       <TextBlock Style="{StaticResource Label}" Text="LATEST MINED TRANSACTIONS   /   NET CHANGE"/>
-      <TextBox x:Name="History" IsReadOnly="True" TextWrapping="Wrap" Margin="0,10,0,0" Height="244" VerticalScrollBarVisibility="Auto" FontSize="14"/>
+      <TextBox x:Name="History" IsReadOnly="True" TextWrapping="Wrap" Margin="0,10,0,0" Height="135" VerticalScrollBarVisibility="Auto" FontSize="14"/>
+      <StackPanel x:Name="MemoPanel" Visibility="Collapsed">
+       <TextBlock Text="INCOMING MEMO   /   DISCLOSE ONE TXID" Style="{StaticResource Label}" Margin="0,10,0,6"/>
+       <ComboBox x:Name="Receipts" FontFamily="Consolas" FontSize="14" Padding="6" SelectionChanged="ReceiptChanged"/>
+       <WrapPanel Margin="0,8,0,0">
+        <Button Content="Read locally" Click="ReadLocal" Style="{StaticResource Small}"/>
+        <Button Content="Public server once" Click="ReadPublic" Style="{StaticResource Small}" Margin="8,0"/>
+        <Button Content="Hide" Click="HideMemo" Style="{StaticResource Small}"/>
+       </WrapPanel>
+       <TextBox x:Name="MemoText" IsReadOnly="True" TextWrapping="Wrap" Margin="0,8,0,0" MaxHeight="110" VerticalScrollBarVisibility="Auto" FontSize="15" Visibility="Collapsed"/>
+      </StackPanel>
      </StackPanel>
      <StackPanel x:Name="Outgoing" Visibility="Collapsed">
       <TextBlock Style="{StaticResource Title}" x:Name="PaymentStatus"/>
