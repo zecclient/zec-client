@@ -1,0 +1,83 @@
+using System;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+namespace ZecClient;
+
+public partial class ChainWallet
+{
+    static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(5);
+    readonly DispatcherTimer idle = new(DispatcherPriority.Input);
+    long lastInput;
+
+    void WatchSession()
+    {
+        idle.Tick += (_, _) => CheckInactivity(Environment.TickCount64);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+                LockView();
+            }
+            else ObserveInput();
+        };
+        PreviewMouseDown += (_, _) => ObserveInput();
+        PreviewMouseWheel += (_, _) => ObserveInput();
+        PreviewTouchDown += (_, _) => ObserveInput();
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerChange;
+        Closed += (_, _) =>
+        {
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            SystemEvents.PowerModeChanged -= OnPowerChange;
+            LockView();
+        };
+    }
+
+    void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
+            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
+            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
+    }
+
+    void OnPowerChange(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend)
+            Dispatcher.InvokeAsync(LockView, DispatcherPriority.Send);
+    }
+
+    // Schedule one wakeup per idle period. No polling or system-wide input hooks.
+    void ObserveInput()
+    {
+        lastInput = Environment.TickCount64;
+        if (idle.IsEnabled) return;
+        idle.Interval = IdleLimit;
+        idle.Start();
+    }
+
+    void CheckInactivity(long now)
+    {
+        if (!idle.IsEnabled) return;
+        long remaining = (long)IdleLimit.TotalMilliseconds - (now - lastInput);
+        if (remaining <= 0) LockView();
+        else idle.Interval = TimeSpan.FromMilliseconds(remaining);
+    }
+
+    void LockProfile(object sender, RoutedEventArgs e) => LockView();
+
+    void LockView()
+    {
+        lockGeneration++;
+        running?.Cancel();
+        consent?.TrySetCanceled();
+        HideReview();
+        Profile.Clear();
+        Reset();
+        Status.Text = "LOCKED";
+        Notice.Text = "View locked. Enter the profile name and backup passphrase to open offline.";
+    }
+}

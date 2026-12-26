@@ -12,11 +12,15 @@ A per-address lock and persistent outbox protect local restores from duplicate s
 
 ## Wallet and recovery
 
+Enter the profile and backup passphrase to open the desktop wallet offline. The worker decrypts the local backup, checks the seed against the selected account and drops it before returning the saved view. Signing requires a new approval and passphrase.
+
+Select **Lock** or press **Ctrl+L** to clear the screen, including any review or submission prompt. The same action runs after five minutes without input, when Windows locks or disconnects the session, and on suspend. If a submission was in flight, sync after reopening to check its outcome. Locking cannot recall a submitted transaction or erase clipboard history.
+
 During sync and repair, Receive and Activity show the last saved data. You can copy the address while scanning. Check the updated height and balance when the scan finishes. Changing profiles, saving a backup and making payments are disabled during a scan.
 
 One profile has one ZIP 32 account and a stable Orchard-only unified address. A new wallet starts 64 blocks before the reported tip. Reusing the address can link payments. The number next to a receipt counts blocks on the saved branch, including the payment block.
 
-The profile directory contains an age-encrypted recovery file and a SQLite wallet. The backup contains a version marker, seed and initial network-specific tree state. The SQLite file holds viewing data in the clear. Anyone with access to the file may learn private financial information. Use a dedicated Windows account, restrict access to that directory and use disk encryption. Only the seed backup uses the passphrase. It does not lock the viewing interface. There is no plaintext seed export. Take a new backup if you change profiles.
+The profile directory contains an age-encrypted recovery file and a SQLite wallet. The backup contains a version marker, seed and initial network-specific tree state. The SQLite file holds viewing data in the clear. Anyone with access to the file may learn private financial information. Use a dedicated Windows account, restrict access to that directory and use disk encryption. The desktop passphrase check leaves the database format unchanged. There is no plaintext seed export. Take a new backup if you change profiles.
 
 The worker publishes a new profile only once initialization completes, and refuses to replace an existing profile. Restore reads an encrypted file offline and recreates the address at its original birthday. Check that the restored address matches and rescan before trusting balances. Recovery assumes the birthday checkpoint remains on the chosen chain.
 
@@ -34,14 +38,16 @@ Use `zec-wallet.exe` for testnet and `zec-wallet.exe --mainnet` for mainnet. Sen
 
 | Field | Use |
 | --- | --- |
-| op | create, status, sync, repair, export, restore, review, broadcast or retry |
+| op | create, open, status, sync, repair, export, restore, review, broadcast or retry |
 | profile | 1 to 32 ASCII letters, digits, underscores or hyphens, case insensitive |
 | port | Local port, defaults to 9067 |
 | allowOnce | Exact public hostname and port shown in the UI, omitted for local access |
-| password | Required on create and restore, 12 to 256 characters |
+| password | Required on create, open and restore, 12 to 256 characters |
 | backup | Hex-encoded age ciphertext returned by export, required on restore |
 | recipient, amount | Required for review. Full unified address and integer zatoshis |
 | txid | Required for broadcast or retry. Exact ID of the stored transaction |
+
+The desktop uses `open` when entering a profile. The worker also supports `status` for trusted local programs with access to the database. The desktop lock does not restrict direct file access.
 
 A single review request returns an unsigned review. In session mode, send the review request with a newline and read the returned review object. Display every field. Only after explicit approval, send a second line with op set to `approve`, the unchanged review object in `review` and the backup passphrase in `password`. Close the pipe to cancel. The approval window is five minutes. A signed response has no network side effect. Broadcast requires a new request. No endpoint permission carries over.
 

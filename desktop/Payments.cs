@@ -46,11 +46,13 @@ public partial class ChainWallet
 
     void ClearPayment()
     {
+        HideSubmission();
         Destination.Clear();
         ValueInput.Clear();
         History.Clear();
         Unlock.Clear();
         Details.Clear();
+        PaymentStatus.Text = BroadcastHint.Text = "";
         pendingId = null;
         refresh = retry = false;
         page = ShowReceive;
@@ -137,6 +139,7 @@ public partial class ChainWallet
         Unlock.Clear();
         PayTo.Clear();
         PaymentId.Clear();
+        Validity.Text = "";
         Breakdown.Text = "";
         Approval.Visibility = Visibility.Collapsed;
         Account.Visibility = Sources.Visibility = Visibility.Visible;
@@ -185,18 +188,49 @@ public partial class ChainWallet
         History.Text = lines.Length == 0 ? "No mined activity in this scan." : lines.ToString().TrimEnd();
     }
 
-    async void SubmitLocal(object sender, RoutedEventArgs args) => await Submit(false);
-    async void SubmitPublic(object sender, RoutedEventArgs args) => await Submit(true);
+    void SubmitLocal(object sender, RoutedEventArgs args) => ShowSubmission(false);
+    void SubmitPublic(object sender, RoutedEventArgs args) => ShowSubmission(true);
 
-    async Task Submit(bool allow)
+    record Submission(string Id, bool Retry, bool Public, string Host);
+    Submission? submission;
+    string Host(bool allow) => allow ? PublicHost : "127.0.0.1:" + Port.Text;
+
+    void ShowSubmission(bool allow)
     {
-        if (pendingId == null || refresh || repair || running != null || page != ShowSend) return;
-        string host = allow ? PublicHost : "127.0.0.1:" + Port.Text;
+        if (!opened || pendingId == null || refresh || repair || running != null || page != ShowSend) return;
+        submission = new(pendingId, retry, allow, Host(allow));
         string action = retry ? "Resubmit this exact signed payment" : "Broadcast this signed payment";
-        string prompt = $"{action} on {Network} via {host}?\n\n{Details.Text}\n\n" +
-            "The server receives the signed transaction and can see the block range and connection address. A confirmed payment cannot be undone.";
-        if (MessageBox.Show(this, prompt, $"ZEC Client   /   {Network}", MessageBoxButton.YesNo,
-            MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
-            await Send(retry ? "retry" : "broadcast", allow);
+        SubmitPrompt.Text = $"{action} on {Network} via {submission.Host}?";
+        ConfirmSubmit.Content = retry ? "Retry same payment" : "Broadcast now";
+        Picker.IsEnabled = Nav.IsEnabled = false;
+        Sources.Visibility = Visibility.Collapsed;
+        SubmitPanel.Visibility = Visibility.Visible;
+        Notice.Text = "Check the selected server before submitting. Cancel keeps the payment on disk.";
+        DismissSubmit.Focus();
+    }
+
+    void HideSubmission()
+    {
+        if (submission == null) return;
+        submission = null;
+        SubmitPrompt.Text = "";
+        SubmitPanel.Visibility = Visibility.Collapsed;
+        Sources.Visibility = Visibility.Visible;
+        Picker.IsEnabled = Nav.IsEnabled = true;
+    }
+
+    void CancelSubmission(object sender, RoutedEventArgs args)
+    {
+        HideSubmission();
+        Notice.Text = "Submission cancelled. The saved payment is unchanged.";
+    }
+
+    async void ConfirmSubmission(object sender, RoutedEventArgs args)
+    {
+        var pending = submission;
+        HideSubmission();
+        if (pending == null || !opened || refresh || repair || page != ShowSend ||
+            pending.Id != pendingId || pending.Retry != retry || pending.Host != Host(pending.Public)) return;
+        await Send(pending.Retry ? "retry" : "broadcast", pending.Public);
     }
 }

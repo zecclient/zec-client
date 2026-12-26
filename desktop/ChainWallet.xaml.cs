@@ -21,6 +21,7 @@ public partial class ChainWallet : Window
     const string Fork = "source disagrees with saved chain";
     CancellationTokenSource? running;
     bool opened, repair, syncing;
+    int lockGeneration;
     string ActionName => !opened ? "Create" : repair ? "Repair" : "Sync";
 
     public ChainWallet(bool mainnet)
@@ -38,12 +39,13 @@ public partial class ChainWallet : Window
         Warning.Text = main ? "Unaudited developer build. Mainnet transactions spend real ZEC. Use an isolated wallet." : "Testnet only. No real ZEC.";
         Notice.Text = "Offline. Open an existing profile or choose a source to create one.";
         MaxHeight = SystemParameters.WorkArea.Height;
-        Closed += (_, _) => running?.Cancel();
+        WatchSession();
         Profile.TextChanged += (_, _) => Reset();
     }
 
     void Reset()
     {
+        idle.Stop();
         opened = repair = false;
         Pass.Clear();
         Repeat.Clear();
@@ -68,6 +70,9 @@ public partial class ChainWallet : Window
 
     void Buttons()
     {
+        bool active = opened || running != null;
+        NewButton.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
+        LockButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
         Setup.Visibility = opened ? Visibility.Collapsed : Visibility.Visible;
         UpdatePayment();
         Local.Content = ActionName + " locally";
@@ -86,7 +91,7 @@ public partial class ChainWallet : Window
     }
 
     void Cancel(object sender, RoutedEventArgs args) => running?.Cancel();
-    async void OpenProfile(object sender, RoutedEventArgs args) => await Send("status");
+    async void OpenProfile(object sender, RoutedEventArgs args) => await Send(opened ? "status" : "open");
     async void UseLocal(object sender, RoutedEventArgs args) => await Send(ActionName.ToLowerInvariant());
     async void UsePublic(object sender, RoutedEventArgs args) => await Send(ActionName.ToLowerInvariant(), true);
     void CopyAddress(object sender, RoutedEventArgs args)
@@ -101,8 +106,9 @@ public partial class ChainWallet : Window
 
     async void Restore(object sender, RoutedEventArgs args)
     {
+        int generation = lockGeneration;
         var dialog = new OpenFileDialog { Filter = $"Encrypted {Network} backup|*.age", CheckFileExists = true };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(this) != true || generation != lockGeneration) return;
         try
         {
             using var file = dialog.OpenFile();
@@ -116,8 +122,9 @@ public partial class ChainWallet : Window
 
     async void Save(object sender, RoutedEventArgs args)
     {
+        int generation = lockGeneration;
         var dialog = new SaveFileDialog { Filter = $"Encrypted {Network} backup|*.age", FileName = Network + "-" + Profile.Text + ".age" };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(this) != true || generation != lockGeneration || !opened) return;
         var data = await Send("export");
         if (data == null) return;
         try
@@ -177,7 +184,8 @@ public partial class ChainWallet : Window
 
     async Task<string?> Send(string op, bool allow = false, string? backup = null, ulong? amount = null)
     {
-        if (running != null) return null;
+        if (running != null || (!opened && op is not ("open" or "create" or "restore"))) return null;
+        int generation = lockGeneration;
         ushort port = 9067;
         bool network = op is "create" or "sync" or "repair" or "broadcast" or "retry";
         if (!allow && network &&
@@ -193,6 +201,7 @@ public partial class ChainWallet : Window
         }
         using var timer = new CancellationTokenSource(TimeSpan.FromSeconds(op == "review" ? 360 : 55));
         running = timer;
+        ObserveInput();
         syncing = opened && (op is "sync" or "repair");
         if (syncing) Status.Text = "SYNCING";
         Buttons();
@@ -201,7 +210,7 @@ public partial class ChainWallet : Window
         {
             var request = JsonSerializer.SerializeToUtf8Bytes(new {
                 op, profile = Profile.Text, port, backup, allowOnce = allow ? PublicHost : null,
-                password = op is "create" or "restore" ? Pass.Password : null,
+                password = op is "open" or "create" or "restore" ? Pass.Password : null,
                 recipient = op == "review" ? Destination.Text : null, amount,
                 txid = op is "broadcast" or "retry" ? pendingId : null
             });
@@ -210,6 +219,7 @@ public partial class ChainWallet : Window
             JsonElement reply;
             try { reply = await Run(request, op == "review", timer.Token); }
             finally { CryptographicOperations.ZeroMemory(request); }
+            if (generation != lockGeneration) return null;
             if (!reply.GetProperty("ok").GetBoolean())
             {
                 var error = reply.GetProperty("error").GetString();
@@ -256,11 +266,12 @@ public partial class ChainWallet : Window
                 "create" => "Save your encrypted backup. Verify recovery before using this address.",
                 "review" => "Signed and saved locally. Check the details before choosing a server to broadcast.",
                 "broadcast" or "retry" => "Transaction submitted. Sync to check for confirmation.",
-                "status" => "Saved view only. Choose a source to refresh.",
+                "open" or "status" => "Saved view only. Choose a source to refresh.",
                 _ => $"{reply.GetProperty("blocks").GetUInt32()} blocks scanned via {reply.GetProperty("source").GetString()}. " +
                     (scanned == tip ? "Session closed." : "Sync again to continue.")
             };
         }
+        catch (Exception) when (generation != lockGeneration) { return null; }
         catch (OperationCanceledException) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Stopped. Open the profile again to check the last saved state."; }
         catch (Exception) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Wallet worker stopped. Reopen the profile to check saved state."; }
         finally
@@ -268,6 +279,7 @@ public partial class ChainWallet : Window
             HideReview();
             syncing = false;
             running = null;
+            if (!opened) idle.Stop();
             Buttons();
         }
         return null;

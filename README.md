@@ -74,6 +74,8 @@ Search 218 external assets by name, network or ID, including four bridged versio
 
 ## How a payment works
 
+Open a saved profile offline with the backup passphrase. **Lock** or **Ctrl+L** clears the desktop view, including pending confirmations. The view also locks after five minutes without input or when the Windows session locks. [Local storage and recovery](PAYMENTS.md#wallet-and-recovery) describes what remains on disk.
+
 1. **Scan locally.** The wallet checks compact blocks and derives balances from the saved chain. A restored account needs a scan before spending.
 2. **Review offline.** Check the network, full address, amount, fee, total, change, transaction ID and expiry.
 3. **Sign locally.** The worker unlocks the encrypted backup, verifies account ownership, signs, proves and checks the extracted transaction.

@@ -24,7 +24,7 @@ public partial class ChainWallet
             {
                 view.Measure(new System.Windows.Size(1096,752));
                 view.UpdateLayout();
-                await view.Send("status");
+                await view.Send("open");
                 Check(!view.opened && view.Notice.Text.Contains("profile unavailable"), "empty startup");
                 File.WriteAllText("desktop-pass.txt", "verified");
                 return;
@@ -82,8 +82,23 @@ public partial class ChainWallet
             view.Buttons();
             Check(view.retry && view.pendingId != null && view.BroadcastButtons.Visibility == System.Windows.Visibility.Visible, "explicit retry");
             Wallet.Capture(view, view.Network + "-pending");
+            view.ShowSubmission(true);
+            Check(view.SubmitPrompt.Text.Contains(view.PublicHost) && !view.Picker.IsEnabled, "submission review");
+            Wallet.Capture(view, view.Network + "-submit");
+            view.HideSubmission();
+            Check(view.Picker.IsEnabled && view.submission == null && view.pendingId != null, "cancel submission");
             string? file = await view.Send("export");
             Check(!string.IsNullOrEmpty(file), "export");
+            view.ShowSubmission(false);
+            view.CheckInactivity(view.lastInput + 299999);
+            Check(view.opened, "early lock");
+            view.CheckInactivity(view.lastInput + 300000);
+            Check(!view.opened && view.submission == null && !view.idle.IsEnabled &&
+                view.Profile.Text == "" && view.Address.Text == "" && view.History.Text == "" &&
+                view.Details.Text == "" && view.Status.Text == "LOCKED" && view.pendingId == null, "idle lock");
+            view.ConfirmSubmission(view.ConfirmSubmit, new System.Windows.RoutedEventArgs());
+            Check(view.running == null && !view.opened, "stale confirmation");
+            Wallet.Capture(view, view.Network + "-locked");
             view.Profile.Text = "restored";
             Check(!view.opened && view.Address.Text.Length == 0 && view.pendingId == null, "clear previous profile");
             view.Pass.Password = pass;
@@ -112,9 +127,30 @@ public partial class ChainWallet
             await scan;
             Check(last >= 300 && stall <= 250 && view.ShowSend.IsEnabled && view.BackupButton.IsEnabled, "responsive scan");
             Check(view.Status.Text == "AT TIP" && view.Progress.Value == 1, "sync");
+            var interrupted = view.Send("sync");
+            Check(view.running != null && view.LockButton.IsEnabled, "lock available while busy");
+            view.LockView();
+            await interrupted;
+            Check(!view.opened && view.Address.Text == "" && view.Status.Text == "LOCKED", "late sync reply");
             view.Profile.Text = "first";
             await view.Send("status");
+            Check(!view.opened && view.Address.Text == "", "locked status");
+            view.Pass.Password = pass + "!";
+            await view.Send("open");
+            Check(!view.opened && view.Pass.Password.Length == 0 && view.Address.Text == "", "wrong passphrase");
+            view.Pass.Password = pass;
+            await view.Send("open");
             Check(view.opened && view.Status.Text == "OFFLINE" && view.Address.Text == address, "reopen");
+            view.Destination.Text = address;
+            view.ValueInput.Text = "0.02";
+            var interruptedApproval = view.Approve(sample, CancellationToken.None);
+            view.Unlock.Password = pass;
+            view.LockView();
+            try { await interruptedApproval; throw new InvalidDataException("approved after lock"); }
+            catch (OperationCanceledException) { }
+            Check(view.consent == null && view.Unlock.Password.Length == 0 && view.PayTo.Text == "" &&
+                view.Breakdown.Text == "" && view.PaymentId.Text == "" && view.Validity.Text == "" &&
+                view.Destination.Text == "" && view.ValueInput.Text == "" && !view.Destination.CanUndo, "review lock");
             File.WriteAllText("desktop-pass.txt", $"verified {stall}");
         }
         finally { view.Close(); }
