@@ -14,6 +14,7 @@ Home, Wallet, Terminal, NFTs, Lab and Testnet share one Windows application. Che
 | Solana pools | [GeckoTerminal](https://www.geckoterminal.com/dex-api) | Bridged ZEC mint and requested results page |
 | Pool detail | GeckoTerminal | Selected pool address for hourly candles and trades |
 | Bridged supply or token precision | [Solana mainnet RPC](https://solana.com/docs/rpc/http/gettokensupply) | Public mint and finalized commitment |
+| ZEC curves | GeckoTerminal for discovery, [Solana RPC](https://solana.com/docs/rpc/http/getmultipleaccounts) for account data | Two pool pages and the candidate mints and curve addresses. Direct lookup sends only the mint and curve address to Solana RPC. |
 | Solana estimate | [Jupiter Swap](https://developers.jup.ag/docs/swap) | Both Solana mints, exact input amount and 1% slippage. No wallet address or signing key. |
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
 | Request deposit terms | NEAR 1Click | Actual receiving and refund addresses, pair, exact amount, deadline, tolerance and optional partner key, after consent |
@@ -25,7 +26,7 @@ Home, Wallet, Terminal, NFTs, Lab and Testnet share one Windows application. Che
 | Read an incoming memo | Selected lightwalletd server | One transaction ID and the connection IP |
 | Address or invoice | Local process only | No remote data |
 
-Network, Markets and the selected pool under Venues can refresh once a minute after an explicit request. For a pool, only its prices and trades refresh. Switching pools or opening a Jupiter quote stops that watch. Changing views, stopping updates or a failed refresh ends polling. Requests are bounded and cancellable. The terminal's HTTP data client bypasses proxies and follows no redirects. Embedded sign-in uses WebView2 networking and the merchant's own page resources. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
+Network, Markets, Curves and the selected pool under Venues can refresh once a minute after an explicit request. For a pool, only its prices and trades refresh. Switching pools or opening a Jupiter quote stops that watch. Changing views, stopping updates or a failed refresh ends polling. Requests are bounded and cancellable. The terminal's HTTP data client bypasses proxies and follows no redirects. Embedded sign-in uses WebView2 networking and the merchant's own page resources. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
 
 ## Collectibles
 
@@ -59,6 +60,16 @@ Each Solana page contains up to 20 pools. The terminal checks that one token mat
 **Quote** uses the paired token from the selected row. Compare it against bridged ZEC, SOL or USDC. Reverse the direction to sell the paired token. Check the full mint addresses before requesting a price. For tokens outside those three fixed mints, the client first compares the decimal count with Solana RPC. It stops if the mint has no supply or the decimals differ.
 
 Jupiter can route through other pools. The estimate checks the mints, exact input, minimum output, slippage and absence of a taker or transaction. Changing the amount or selection clears the result. A price is a snapshot. No order is submitted.
+
+## Curves
+
+Choose **Load curves** for Pump.fun pairs priced in bridged ZEC on Solana. Each page combines two GeckoTerminal pages, with a maximum of 40 candidates. The five available pages cover a limited set of pools. For a known mint, use **Check mint** to bypass discovery. **Inspect curve** on a supported pair in Venues fills in the mint without starting a lookup.
+
+The inspector derives the [program addresses](https://solana.com/docs/core/pda/pda-derivation) locally. One finalized Solana request returns the token and curve accounts at the same slot. The client checks their program owners, the token precision, the [Pump account layout](https://github.com/pump-fun/pump-public-docs/blob/main/idl/pump.json), the bridged ZEC quote mint and reserve bounds. Check the full mint. A ticker alone cannot identify a token.
+
+Enter an amount to estimate output and price impact locally using the virtual reserves and whole token base units. The result excludes fees, transfer taxes and market changes. Estimates stop at the available reserve or when the curve is complete. **View pair** opens the corresponding pool when present. This screen cannot submit an order.
+
+Minute updates refresh the current page or the mint you checked. Editing the mint stops updates. If a selected curve disappears during a refresh, the previous snapshot stays visible with its timestamp and updates stop.
 
 ## Quote checks
 
