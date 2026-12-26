@@ -73,6 +73,8 @@ public partial class ChainWallet
     internal void LockView()
     {
         lockGeneration++;
+        intent = "";
+        HideSaved();
         running?.Cancel();
         consent?.TrySetCanceled();
         HideReview();
@@ -82,6 +84,10 @@ public partial class ChainWallet
         Status.Text = "LOCKED";
         ChooseMode("Open");
         Notice.Text = "Wallet locked. Choose your wallet and enter its passphrase to unlock.";
-        (Window.GetWindow(this) as Suite)?.WalletChanged();
+        if (Window.GetWindow(this) is Suite suite)
+        {
+            suite.overview?.Conceal();
+            suite.WalletChanged();
+        }
     }
 }

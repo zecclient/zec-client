@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -11,6 +12,14 @@ namespace ZecClient;
 public partial class ChainWallet
 {
     string mode = "Open", intent = "";
+    bool useNode;
+
+    void SwitchConnection(object sender, RoutedEventArgs args)
+    {
+        if (running != null) return;
+        useNode = !useNode;
+        Buttons();
+    }
     internal bool InReview => consent != null || submission != null || (running != null && !syncing);
     internal bool Unlocked => opened;
     internal string ActiveName => opened ? Profile.Text : "";
@@ -18,7 +27,35 @@ public partial class ChainWallet
     internal string AvailableText => opened ? Confirmed.Text.Replace(" available","") : "";
     internal double Fraction => opened ? Progress.Value : 0;
     internal string HeightLabel => opened ? Scanned.Text : "Wallet locked";
-    internal string LatestReceipt => opened ? Latest.Text : "";
+    internal string CheckpointStatus => opened ? Status.Text : "LOCKED";
+    void HideSaved()
+    {
+        SavedNames.Visibility = Visibility.Collapsed;
+        SavedNames.ItemsSource = null;
+        SavedButton.Content = "Show saved wallets";
+    }
+
+    void ToggleSaved(object sender, RoutedEventArgs e)
+    {
+        if (SavedNames.IsVisible) { HideSaved(); return; }
+        var names = Wallets(main);
+        if (names.Length == 0)
+        {
+            Notice.Text = "No saved wallets found on this network. Select Create or Restore above.";
+            return;
+        }
+        SavedNames.ItemsSource = names;
+        SavedNames.Visibility = Visibility.Visible;
+        SavedButton.Content = "Hide names";
+    }
+
+    void PickSaved(object sender, SelectionChangedEventArgs e)
+    {
+        if (SavedNames.SelectedItem is not string name || mode != "Open" || running != null) return;
+        HideSaved();
+        Profile.Text = name;
+        Pass.Focus();
+    }
 
     internal static string[] Wallets(bool mainnet)
     {
@@ -39,7 +76,11 @@ public partial class ChainWallet
 
     internal void Navigate(string action, string? name = null)
     {
-        if (running != null || InReview) return;
+        if (running != null || InReview)
+        {
+            Notice.Text = "Finish or cancel the current wallet action before switching.";
+            return;
+        }
         if (opened && (action is "Create" or "Restore" || name != null && !name.Equals(Profile.Text, StringComparison.OrdinalIgnoreCase)))
             LockView();
         if (opened)
@@ -63,15 +104,19 @@ public partial class ChainWallet
         Notice.Text = invoice != null ? $"zkSNARK #{invoice.Item}   /   {invoice.Coins} ZEC. Unlock the wallet you want to pay from." :
             mode switch
             {
-                "Create" => "Choose a name and passphrase, then select one server to get the starting block.",
-                "Restore" => "Choose a new name, enter your backup passphrase, then select the .age file.",
-                _ => intent.Length > 0 ? $"Unlock a saved wallet to continue to {intent}." : "Enter your saved wallet name and passphrase. Unlocking works offline."
+                "Create" => "Set your passphrase, then choose Create wallet.",
+                "Restore" => "You’ll need your encrypted backup file and its passphrase.",
+                _ => intent.Length > 0 ? $"Unlock a saved wallet to continue to {intent}." : "Choose a wallet and enter its passphrase."
             };
     }
 
     void ChooseMode(string next)
     {
         if (opened || running != null) return;
+        HideSaved();
+        FieldError.Visibility = SecretError.Visibility = Visibility.Collapsed;
+        WalletScroll.ScrollToTop();
+        SavedButton.Visibility = next == "Open" ? Visibility.Visible : Visibility.Collapsed;
         if (mode != next)
         {
             Profile.Clear();
@@ -79,15 +124,15 @@ public partial class ChainWallet
             Repeat.Clear();
         }
         mode = next;
-        FormTitle.Text = mode switch { "Create" => "1   Create a wallet", "Restore" => "Restore a backup", _ => "Open a saved wallet" };
+        FormTitle.Text = mode switch { "Create" => "Create a wallet", "Restore" => "Restore a backup", _ => "Open a saved wallet" };
         FormHelp.Text = mode switch {
-            "Create" => "The wallet and keys are created on this computer. Pick a name you will recognize.",
-            "Restore" => "Restore your encrypted ZEC Client backup under a new name. Existing wallets stay untouched.",
-            _ => "Use the local name you chose when you created this wallet. Your receiving address is different."
+            "Create" => "Give it a name you’ll recognize.",
+            "Restore" => "Choose a new name. Your other wallets stay unchanged.",
+            _ => "Use the name you chose on this computer."
         };
-        NameHint.Text = mode == "Open" ? "Find your saved wallets on Home." : "1–32 letters, numbers, hyphens or underscores. Stored locally.";
-        GuideText.Text = mode == "Restore" ? "You need both the encrypted .age file and its original passphrase. Sync after restoring to rebuild your balance." :
-            "Your passphrase unlocks the encrypted backup on this computer. Use Lock on a shared screen. Local viewing data remains readable on disk.";
+        NameHint.Text = mode == "Open" ? "Select a saved wallet or type its name." : "1–32 letters, numbers, hyphens or underscores.";
+        GuideText.Text = mode == "Restore" ? "Choose the .age file you saved from ZEC Client. Sync after restoring to see your balance." :
+            "Lock hides balances and clears the passphrase. Viewing data is still readable on disk.";
         RepeatBox.Visibility = mode == "Create" ? Visibility.Visible : Visibility.Collapsed;
         OpenWallet.Visibility = mode == "Open" ? Visibility.Visible : Visibility.Collapsed;
         RestoreBackup.Visibility = mode == "Restore" ? Visibility.Visible : Visibility.Collapsed;
@@ -103,6 +148,7 @@ public partial class ChainWallet
 
     void ModeClick(object sender, RoutedEventArgs e)
     {
+        intent = "";
         ChooseMode((string)((Button)sender).Tag);
         Profile.Focus();
     }
@@ -119,20 +165,22 @@ public partial class ChainWallet
         if (opened) return true;
         if (!Regex.IsMatch(Profile.Text, @"^[A-Za-z0-9_-]{1,32}$"))
         {
-            Notice.Text = "Enter a wallet name using letters, numbers, hyphens or underscores.";
+            FieldError.Text = "Use a name with letters, numbers, hyphens or underscores.";
+            FieldError.Visibility = Visibility.Visible;
             Profile.Focus();
             return false;
         }
-        int count = Pass.SecurePassword.Length;
-        if (count < 12)
+        if (Pass.Password.Trim().EnumerateRunes().Count() < 12)
         {
-            Notice.Text = "Enter your backup passphrase. It must contain at least 12 characters.";
+            SecretError.Text = "Enter at least 12 characters.";
+            SecretError.Visibility = Visibility.Visible;
             Pass.Focus();
             return false;
         }
         if (mode == "Create" && Repeat.Password != Pass.Password)
         {
-            Notice.Text = "The passphrases do not match. Repeat the same passphrase before choosing a server.";
+            SecretError.Text = "Passphrases don’t match. Please retype the second one.";
+            SecretError.Visibility = Visibility.Visible;
             Repeat.Focus();
             return false;
         }
@@ -141,6 +189,7 @@ public partial class ChainWallet
 
     internal void LeaveWallet()
     {
+        HideSaved();
         ConcealMemo();
         Pass.Clear();
         Repeat.Clear();

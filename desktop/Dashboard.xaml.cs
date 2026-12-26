@@ -17,7 +17,7 @@ public partial class Dashboard : UserControl
     readonly Suite suite;
     string[] names = [], matches = [];
     string selected = "";
-    bool reveal;
+    bool reveal, showNames;
     readonly CancellationTokenSource stop = new();
 
     internal Dashboard(Suite suite)
@@ -47,7 +47,7 @@ public partial class Dashboard : UserControl
     internal void Refresh(ChainWallet? account)
     {
         names = ChainWallet.Wallets(true);
-        if (account?.Unlocked != true && names.Length == 0) reveal = false;
+        if (account?.Unlocked != true && names.Length == 0) reveal = showNames = false;
         if (!names.Contains(selected)) selected = names.FirstOrDefault(n =>
             string.Equals(n, account?.ActiveName, StringComparison.OrdinalIgnoreCase)) ?? names.FirstOrDefault() ?? "";
         UpdateDeck();
@@ -55,7 +55,7 @@ public partial class Dashboard : UserControl
 
     internal void Conceal()
     {
-        reveal = false;
+        reveal = showNames = false;
         selected = "";
         Search.Clear();
         Deck.Children.Clear();
@@ -89,6 +89,7 @@ public partial class Dashboard : UserControl
     {
         if (names.Length == 0) { suite.WalletAction("Create"); return; }
         reveal = !reveal;
+        showNames = reveal && suite.main?.Unlocked != true;
         if (!reveal) Search.Clear();
         UpdateDeck();
     }
@@ -99,6 +100,7 @@ public partial class Dashboard : UserControl
         matches = names.Where(n => n.Contains(Search.Text.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         if (!matches.Contains(selected)) selected = matches.FirstOrDefault() ?? "";
         bool active = wallet?.Unlocked == true && selected.Equals(wallet.ActiveName, StringComparison.OrdinalIgnoreCase);
+        if (!active && !showNames) reveal = false;
         Count.Text = names.Length + " local";
         HideValues.Content = names.Length == 0 ? "Get started" : reveal ? "Hide details" : active ? "Show balance" : "Show names";
         Previous.Visibility = Next.Visibility = matches.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -111,7 +113,9 @@ public partial class Dashboard : UserControl
             field.FontSize = Math.Min(23, 227.0 / Math.Max(1, field.Text.Length));
             field.ToolTip = field.Text;
         }
-        Connection.Text = active ? "Open" : names.Length == 0 ? "Set up" : "Locked";
+        Connection.Text = active ? wallet!.CheckpointStatus switch {
+            "AT TIP" => "Scanned", "SYNCING" => "Syncing", "INCOMPLETE" => "Partial", _ => "Saved"
+        } : names.Length == 0 ? "Set up" : "Locked";
         Percent.Text = active && reveal ? $"{wallet!.Fraction:P0}" : "·";
         HeightLabel.Text = active ? reveal ? wallet!.HeightLabel : "Details hidden" : names.Length == 0 ? "No wallet yet" : "Unlock to view";
         DrawDial(active && reveal ? wallet!.Fraction : 0);
@@ -122,7 +126,7 @@ public partial class Dashboard : UserControl
         {
             int d = i % 2 == 0 ? -i/2 : (i+1)/2;
             var name = matches[(index + d + matches.Length) % matches.Length];
-            cards.Add((reveal ? name : $"Wallet {Array.IndexOf(names, name) + 1}", () => suite.WalletAction("Open", name)));
+            cards.Add((showNames ? name : $"Wallet {Array.IndexOf(names, name) + 1}", () => suite.WalletAction("Open", name)));
         }
         cards.Add(("New wallet", () => suite.WalletAction("Create")));
         cards.Add(("Restore", () => suite.WalletAction("Restore")));

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using System.Windows.Controls;
 
 namespace ZecClient;
 
@@ -27,12 +28,47 @@ public partial class Suite
             var wallet = s.main!;
             Wallet.Capture(s, "suite-create", 1236, 812);
             Check(wallet.RepeatBox.IsVisible, "create");
+            static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Click(wallet.Remote);
+            Check(wallet.FieldError.IsVisible, "missing name");
+            wallet.Profile.Text = "demo";
+            Click(wallet.Remote);
+            Check(wallet.SecretError.IsVisible && !wallet.FieldError.IsVisible, "missing passphrase");
+            Click(wallet.SwitchSource);
+            Check(wallet.Local.IsVisible && !wallet.Remote.IsVisible, "explicit local source");
+            Wallet.Capture(s, "suite-local", 1236, 812);
             s.WalletAction("Restore");
             s.UpdateLayout();
             Check(wallet.RestoreBackup.IsVisible && !wallet.RepeatBox.IsVisible, "restore");
             s.WalletAction("Open");
             s.UpdateLayout();
             Check(wallet.OpenWallet.IsVisible, "open");
+            Wallet.Capture(s, "suite-open", 1236, 812);
+            Click(wallet.SavedButton);
+            Check(wallet.Notice.Text.Contains("No saved wallets"), "empty picker");
+            var home = Environment.GetEnvironmentVariable("ZEC_MAINNET_HOME")!;
+            foreach (var name in new[] { "one", "two", "three" })
+            {
+                var path = Directory.CreateDirectory(Path.Combine(home, "profile-" + name));
+                File.WriteAllBytes(Path.Combine(path.FullName, "recovery.age"), []);
+            }
+            Click(wallet.SavedButton);
+            Check(wallet.SavedNames.Items.Count == 3, "saved wallet picker");
+            wallet.SavedNames.SelectedIndex = 1;
+            Check(wallet.Profile.Text == "three" && wallet.SavedNames.Items.Count == 0, "select and hide names");
+            s.Go("Home");
+            var dashboard = s.overview!;
+            Check(dashboard.Count.Text == "3 local" && dashboard.Deck.Children.Count == 5, "wallet cards");
+            dashboard.Search.Text = "two";
+            Click((Button)dashboard.Deck.Children[0]);
+            Check(s.current == wallet && wallet.Profile.Text == "two" && dashboard.Search.Text == "", "wallet search");
+            s.Width = 920;
+            s.Height = 635;
+            s.UpdateLayout();
+            Wallet.Capture(s, "suite-compact", 920, 635);
+            s.Width = 1236;
+            s.Height = 812;
+            s.UpdateLayout();
             s.Go("Testnet");
             Check(s.test != null && s.test != s.main, "isolated wallets");
             s.Go("Terminal",2);

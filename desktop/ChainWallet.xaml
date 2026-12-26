@@ -6,6 +6,7 @@
    <Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="#111216"/>
    <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="#44474B"/>
   </Style>
+
   <Style TargetType="TextBox" BasedOn="{StaticResource Entry}">
    <Setter Property="IsUndoEnabled" Value="False"/>
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
@@ -14,11 +15,11 @@
    <Setter Property="CaretBrush" Value="{StaticResource Gold}"/>
   </Style>
  </UserControl.Resources>
- <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource Ink}">
-  <Grid Margin="18,0" MaxWidth="1220" VerticalAlignment="Top">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent" x:Name="WalletScroll">
+  <Grid Margin="18,0" MaxWidth="1180" VerticalAlignment="Center">
    <Grid.RowDefinitions>
     <RowDefinition Height="68"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto" MinHeight="64"/>
-    <RowDefinition Height="Auto" MinHeight="373"/><RowDefinition Height="14"/>
+    <RowDefinition Height="Auto" MinHeight="336"/><RowDefinition Height="14"/>
     <RowDefinition Height="Auto"/>
    </Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="1.13*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -52,14 +53,14 @@
       <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Height="48" HorizontalAlignment="Left" MaxWidth="325" Margin="0,16,0,9">
        <TextBlock x:Name="Total" Text="—" Style="{StaticResource Mono}" FontSize="39" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
       </Viewbox>
-      <TextBlock x:Name="Confirmed" Text="Open or create a profile" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+      <TextBlock x:Name="Confirmed" Text="Unlock to see your balance" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
       <TextBlock x:Name="Latest" Margin="0,8,0,0" FontSize="13" Foreground="{StaticResource Ink}"/>
      </StackPanel>
     </Border>
    </Border>
    <Border Grid.Row="1" x:Name="Checkpoint" Grid.Column="2" Style="{StaticResource Panel}">
     <StackPanel>
-     <DockPanel><TextBlock Text="SAVED CHECKPOINT" Style="{StaticResource Label}"/><TextBlock HorizontalAlignment="Right" x:Name="Status" Text="OFFLINE" Style="{StaticResource Label}" Foreground="{StaticResource Gold}"/></DockPanel>
+     <DockPanel><TextBlock Text="Wallet sync" Style="{StaticResource Label}"/><TextBlock HorizontalAlignment="Right" x:Name="Status" Text="OFFLINE" Style="{StaticResource Label}" Foreground="{StaticResource Gold}"/></DockPanel>
      <TextBlock x:Name="Scanned" FontSize="27" FontWeight="Bold" Style="{StaticResource Mono}" Margin="0,11,0,7" Text="No blocks scanned"/>
      <ProgressBar x:Name="Progress" Height="5" Foreground="{StaticResource Gold}" Background="{StaticResource Rule}" BorderThickness="0" Maximum="1"/>
      <TextBlock x:Name="Origin" Text="Wallet birthday unavailable" Style="{StaticResource Detail}" Margin="0,15,0,4"/>
@@ -76,16 +77,23 @@
      <StackPanel x:Name="Setup">
       <TextBlock x:Name="FormTitle" Style="{StaticResource Title}"/>
       <TextBlock x:Name="FormHelp" Style="{StaticResource Detail}" Margin="0,8,0,20"/>
-      <TextBlock Text="WALLET NAME" Style="{StaticResource Label}"/>
+      <DockPanel>
+       <Button Content="Show saved wallets" x:Name="SavedButton" Click="ToggleSaved" DockPanel.Dock="Right" Style="{StaticResource Small}"/>
+       <TextBlock Text="Wallet name" FontWeight="SemiBold"/>
+      </DockPanel>
+      <ListBox x:Name="SavedNames" Visibility="Collapsed" SelectionChanged="PickSaved" AutomationProperties.Name="Saved wallets on this computer"
+       Background="#15161A" BorderBrush="{StaticResource Rim}" Foreground="{StaticResource Text}" Padding="6" MaxHeight="122" Margin="0,8,0,0" FontSize="16"/>
       <TextBox x:Name="Profile" MaxLength="32" Margin="0,7,0,6" AutomationProperties.Name="Wallet name"/>
+      <TextBlock x:Name="FieldError" Visibility="Collapsed" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,0,0,6"/>
       <TextBlock x:Name="NameHint" Style="{StaticResource Detail}" FontSize="13" Margin="0,0,0,16"/>
-      <TextBlock Text="BACKUP PASSPHRASE" Style="{StaticResource Label}"/>
+      <TextBlock Text="Passphrase" FontWeight="SemiBold"/>
       <PasswordBox x:Name="Pass" AutomationProperties.Name="Backup passphrase" MaxLength="256" Margin="0,7,0,14"/>
       <StackPanel x:Name="RepeatBox">
-       <TextBlock Text="CONFIRM PASSPHRASE" Style="{StaticResource Label}"/>
+       <TextBlock Text="Confirm passphrase" FontWeight="SemiBold"/>
        <PasswordBox x:Name="Repeat" AutomationProperties.Name="Repeat passphrase" MaxLength="256" Margin="0,7,0,10"/>
-       <TextBlock Style="{StaticResource Detail}" Text="At least 12 characters. Keep it somewhere safe. There is no password reset."/>
+       <TextBlock Style="{StaticResource Detail}" Text="At least 12 characters. Keep it safe. There’s no reset."/>
       </StackPanel>
+      <TextBlock x:Name="SecretError" Visibility="Collapsed" Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       <Button x:Name="OpenWallet" Content="Unlock wallet" Style="{StaticResource Primary}" Click="OpenProfile" Margin="0,10,0,0"/>
       <Button x:Name="RestoreBackup" Content="Choose .age backup and restore" Style="{StaticResource Primary}" Click="Restore" Margin="0,10,0,0"/>
      </StackPanel>
@@ -97,7 +105,7 @@
        <Button x:Name="CopyButton" Content="Copy address" Click="CopyAddress" Style="{StaticResource Primary}"/>
        <Button x:Name="BackupButton" Content="Save encrypted backup" Click="Save" Margin="10,0,0,0"/>
       </StackPanel>
-      <TextBlock Style="{StaticResource Detail}" Text="The view locks after five minutes idle. Viewing data on disk remains readable. Keep a separate encrypted backup."/>
+      <TextBlock Style="{StaticResource Detail}" Text="Auto-lock after 5 minutes. Viewing data stays readable on disk."/>
      </StackPanel>
      <StackPanel x:Name="Compose" Visibility="Collapsed">
       <TextBlock x:Name="DestinationLabel" Style="{StaticResource Label}"/>
@@ -108,10 +116,10 @@
       <TextBlock Style="{StaticResource Detail}" Text="Review and signing work offline. Broadcast separately." Margin="0,8,0,0"/>
      </StackPanel>
      <StackPanel x:Name="Activity" Visibility="Collapsed">
-      <TextBlock Style="{StaticResource Label}" Text="LATEST MINED TRANSACTIONS   /   NET CHANGE"/>
+      <TextBlock Style="{StaticResource Label}" Text="Recent transactions"/>
       <TextBox x:Name="History" IsReadOnly="True" TextWrapping="Wrap" Margin="0,10,0,0" Height="135" VerticalScrollBarVisibility="Auto" FontSize="14"/>
       <StackPanel x:Name="MemoPanel" Visibility="Collapsed">
-       <TextBlock Text="INCOMING MEMO   /   DISCLOSE ONE TXID" Style="{StaticResource Label}" Margin="0,10,0,6"/>
+       <TextBlock Text="Read memo · Sends this transaction ID to the server" Style="{StaticResource Label}" Margin="0,10,0,6"/>
        <ComboBox x:Name="Receipts" FontFamily="Consolas" FontSize="14" Padding="6" SelectionChanged="ReceiptChanged"/>
        <WrapPanel Margin="0,8,0,0">
         <Button Content="Read locally" Click="ReadLocal" Style="{StaticResource Small}"/>
@@ -133,29 +141,39 @@
      <Border Height="144" CornerRadius="20" Margin="0,0,0,19">
       <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
      </Border>
-     <TextBlock Text="Your keys stay here" Style="{StaticResource Title}"/>
+     <TextBlock Text="Your keys stay on this device" Style="{StaticResource Title}"/>
      <TextBlock Style="{StaticResource Detail}" x:Name="GuideText" Margin="0,9,0,20"/>
-     <TextBlock Text="No connection needed" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Open or restore offline. Choose a server later to check incoming payments."/>
+     <TextBlock Text="Works offline" Foreground="{StaticResource Gold}" FontWeight="SemiBold"/>
+     <TextBlock Style="{StaticResource Detail}" Margin="0,6,0,0" Text="Sync when you want to check for new payments."/>
     </StackPanel>
    </Border>
    <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Panel}" x:Name="Sources">
     <StackPanel>
-     <TextBlock x:Name="SourceTitle" Text="Choose a sync source" Style="{StaticResource Title}"/>
-     <TextBlock x:Name="SourceDetail" Style="{StaticResource Detail}" Margin="0,8,0,5"/>
-     <TextBlock Style="{StaticResource Label}" Text="MY COMPUTER   /   LIGHTWALLETD" Margin="0,14,0,8"/>
+     <Border x:Name="SourceArt" CornerRadius="18" Height="119" Margin="0,0,0,18">
+      <Border.Background><ImageBrush ImageSource="{StaticResource SkylineImage}" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
+     </Border>
      <DockPanel>
-      <TextBlock Style="{StaticResource Mono}" FontSize="17" Text="127.0.0.1" Margin="0,0,10,0"/>
-      <TextBox x:Name="Port" Text="9067" Width="78" MaxLength="5" Margin="0,0,10,0" ToolTip="Local gRPC port"/>
-      <Button x:Name="Local" Content="Use local server" Click="UseLocal"/>
+      <Button x:Name="SwitchSource" DockPanel.Dock="Right" Content="Use my node" Click="SwitchConnection" Style="{StaticResource Small}"/>
+      <TextBlock x:Name="SourceTitle" Style="{StaticResource Title}"/>
      </DockPanel>
-     <Border Background="{StaticResource Rule}" Height="1" Margin="0,20,0,17"/>
-     <TextBlock Text="PUBLIC   /   ONE ACTION" Style="{StaticResource Label}"/>
-     <TextBlock Style="{StaticResource Mono}" x:Name="ServerName" FontSize="18" Margin="0,6,0,6"/>
-     <TextBlock Style="{StaticResource Detail}" Text="The server sees your IP and requested block range. Permission ends after one action."/>
-     <Button x:Name="Remote" Content="Use public server once" Click="UsePublic" Margin="0,13,0,0"/>
+     <TextBlock x:Name="SourceDetail" Style="{StaticResource Detail}" Margin="0,8,0,16"/>
+     <StackPanel x:Name="PublicConnection">
+      <DockPanel>
+       <TextBlock Text="Public server" FontWeight="SemiBold"/>
+       <TextBlock Style="{StaticResource Detail}" x:Name="ServerName" HorizontalAlignment="Right"/>
+      </DockPanel>
+      <TextBlock Style="{StaticResource Detail}" Text="Shares your IP and requested blocks for this action only." Margin="0,6,0,15"/>
+      <Button Style="{StaticResource Primary}" x:Name="Remote" Click="UsePublic"/>
+     </StackPanel>
+     <StackPanel x:Name="LocalConnection" Visibility="Collapsed">
+      <DockPanel Margin="0,0,0,13">
+       <TextBlock Text="Local server port" FontWeight="SemiBold"/>
+       <TextBox x:Name="Port" Text="9067" Width="90" HorizontalAlignment="Right" MaxLength="5" ToolTip="lightwalletd on 127.0.0.1" AutomationProperties.Name="Local server port"/>
+      </DockPanel>
+      <Button x:Name="Local" Style="{StaticResource Primary}" Click="UseLocal"/>
+     </StackPanel>
      <StackPanel x:Name="BroadcastButtons" Visibility="Collapsed" Margin="0,16,0,0">
-      <TextBlock Style="{StaticResource Label}" Text="SUBMIT THE REVIEWED TRANSACTION"/>
+      <TextBlock Text="Submit signed payment" FontWeight="SemiBold"/>
       <Button x:Name="BroadcastLocal" Margin="0,8,0,8" Click="SubmitLocal"/>
       <Button x:Name="BroadcastPublic" Click="SubmitPublic"/>
      </StackPanel>
@@ -187,7 +205,7 @@
       <TextBlock Style="{StaticResource Label}" Text="BACKUP PASSPHRASE" Margin="0,14,0,6"/>
       <PasswordBox x:Name="Unlock" MaxLength="256"/>
       <TextBlock Style="{StaticResource Detail}" Text="Check the address and total. Signing saves a payment locally and reserves this wallet until mining or expiry." Margin="0,10"/>
-      <Button Content="Sign and prove locally" x:Name="Sign" Click="SignPayment" Style="{StaticResource Primary}"/>
+      <Button Content="Sign payment" x:Name="Sign" Click="SignPayment" Style="{StaticResource Primary}"/>
      </StackPanel>
     </Grid>
    </Border>
@@ -199,7 +217,7 @@
    </DockPanel>
    </Border>
    <DockPanel Grid.Row="5" Grid.ColumnSpan="3" Margin="0,0,0,14">
-    <TextBlock x:Name="Warning" Style="{StaticResource Detail}"/>
+    <TextBlock x:Name="Warning" HorizontalAlignment="Center" FontSize="13" Style="{StaticResource Detail}"/>
    </DockPanel>
   </Grid>
  </ScrollViewer>

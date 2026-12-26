@@ -77,7 +77,7 @@ public partial class Suite : Window
         if (closed) return;
         if (current is ChainWallet wallet && wallet.InReview && !locking && location != page)
         {
-            ContextLabel.Text = "Finish or cancel the payment review first.";
+            ContextLabel.Text = "Finish or cancel the current wallet action first.";
             SelectRail();
             return;
         }
@@ -111,6 +111,7 @@ public partial class Suite : Window
         if (current != next)
         {
             Keyboard.ClearFocus();
+            if (current is Dashboard dash) dash.Conceal();
             if (current is Terminal t) t.LeaveTool();
             if (current is ChainWallet account) account.LeaveWallet();
             if (current != null) current.Visibility = Visibility.Collapsed;
