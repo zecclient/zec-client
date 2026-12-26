@@ -17,6 +17,17 @@ public partial class Terminal
     const int PageSize = 6;
     Collectible[] results = [], visible = [];
     int itemFilter, offset;
+    bool newest;
+
+    void SortItems(object sender, RoutedEventArgs e)
+    {
+        newest = !newest;
+        SortListings.Content = newest ? "Lowest ask" : "Newest";
+        SortListings.ToolTip = newest ? "Sort by price, lowest first" : "Sort by listing time, most recent first";
+        SortHint.Text = newest ? "Newest listings first. Undated items follow dated listings." :
+            "Search by number or trait. Lowest asking price first.";
+        FilterItems(true);
+    }
     Task gallery = Task.CompletedTask;
     CancellationTokenSource? artJob;
     readonly Dictionary<int, BitmapSource> artCache = new();
@@ -39,7 +50,7 @@ public partial class Terminal
             book = fresh;
             FloorPrice.Text = "FLOOR    " + (book.Listed == 0 ? "·" : Collectible.Price(book.Items[0].Ask) + " ZEC");
             CollectionStats.Text = $"{book.Listed:N0} for sale   /   {book.Items.Length:N0} active";
-            FilterItems();
+            FilterItems(newest && check == null);
             if (check == null) return "Zilk Road snapshot. Prices can change. No wallet connected.";
             if (!fresh.Matches(check, DateTimeOffset.UtcNow) ||
                 Collectibles.SelectedItem is not Collectible selected || selected.Id != check.Id)
@@ -93,19 +104,19 @@ public partial class Terminal
 
     void FindCollectible(object sender, TextChangedEventArgs e) => FilterItems();
 
-    void FilterItems()
+    void FilterItems(bool start = false)
     {
         if (book == null) return;
         var query = CollectibleSearch.Text.Trim();
         if (query.StartsWith('#')) query = query[1..];
         bool exact = int.TryParse(query, System.Globalization.NumberStyles.None, Inv, out int id);
         int? previous = (Collectibles.SelectedItem as Collectible)?.Id;
-        var items = book.Items.Where(v => (itemFilter switch
+        var items = (newest ? book.Recent : book.Items).Where(v => (itemFilter switch
         {
             1 => true, 2 => v.Bid.HasValue, 3 => savedItems.Contains(v.Id), _ => v.Available
         }) && (query.Length == 0 || (exact ? v.Id == id : v.Traits.Contains(query, StringComparison.OrdinalIgnoreCase)))).ToArray();
         results = items;
-        int selected = Math.Max(0, Array.FindIndex(results, v => v.Id == previous));
+        int selected = start ? 0 : Math.Max(0, Array.FindIndex(results, v => v.Id == previous));
         offset = selected / PageSize * PageSize;
         ShowItems(selected - offset);
     }
@@ -152,6 +163,9 @@ public partial class Terminal
         SaveItem.Content = item != null && savedItems.Contains(item.Id) ? "Saved" : "Save";
         ItemAsk.Text = item?.Offer ?? "·";
         ItemStats.Text = $"Bid    {Collectible.Price(item?.Bid)}\nLast   {Collectible.Price(item?.Last)}";
+        ListingTime.Text = item?.ListedAt is DateTimeOffset stamp ? $"Listed {stamp.UtcDateTime:dd MMM yyyy HH:mm} UTC" :
+            item?.Available == true ? "Listing time unavailable" : "";
+        System.Windows.Automation.AutomationProperties.SetName(Portrait, item == null ? "Artwork" : $"zkSNARK {item.Number} artwork");
         ItemTraits.Text = item?.Traits ?? "Traits appear here.";
     }
 

@@ -28,7 +28,7 @@ public partial class Terminal
         {
             object Item(int id, string lineage, string? ask, int listing, bool busy = false, bool auction = false) =>
                 new { id, rank = id, listed = ask != null, listingId = listing, ask, bid = "0.12", last = "0.11",
-                    buying = busy, auction, purged = false,
+                    listedAt = DateTimeOffset.UtcNow.AddMinutes(id == 42 ? -1 : -8), buying = busy, auction, purged = false,
                     traits = new { Lineage = lineage, Skin = "Blue", Eyes = "Green", Head = "None", Accessory = "None" } };
             return new {
                 at = DateTimeOffset.UtcNow.AddMinutes(Expired ? -30 : 0), supply = 7, minted = 8, purged = 1,
@@ -346,6 +346,11 @@ public partial class Terminal
             int afterArt = replay.Seen.Count;
             Check(app.artCache.Count == 0 && app.Portrait.Source == null && app.visible.All(i => i.Art == null),
                 "text only clears artwork");
+            app.SortItems(app.SortListings, new System.Windows.RoutedEventArgs());
+            Check(app.CollectibleTitle.Text == "zkSNARK #42" && app.ListingTime.Text.EndsWith(" UTC") &&
+                app.ItemAsk.Text == "1" && replay.Seen.Count == afterArt, "newest first by time");
+            app.SortItems(app.SortListings, new System.Windows.RoutedEventArgs());
+            Check(app.CollectibleTitle.Text == "zkSNARK #10052", "return to lowest ask");
             app.SaveCollectible(app.SaveItem, new System.Windows.RoutedEventArgs());
             app.CollectibleSearch.Text = "noir";
             Check(app.Collectibles.Items.Count == 1 && app.CollectibleTitle.Text == "zkSNARK #42", "trait match");

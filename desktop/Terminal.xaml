@@ -35,9 +35,7 @@
   <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="*"/><RowDefinition Height="62"/></Grid.RowDefinitions>
   <Grid>
    <StackPanel Orientation="Horizontal">
-    <Image Source="{StaticResource GhostImage}" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
-    <TextBlock Text="ZEC Client" FontWeight="Bold" FontSize="23" Margin="12,0"/>
-    <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Gold}" Text="ZEC"/>
+    <TextBlock Text="Terminal" FontWeight="SemiBold" FontSize="24"/>
    </StackPanel>
    <StackPanel x:Name="Navigation" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
     <RadioButton Content="Network" Tag="0" Checked="SelectPage" IsChecked="True"/>
@@ -340,10 +338,12 @@
         <DockPanel>
          <Button x:Name="FilterButton" Content="For sale" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="10,0,0,0"
              Click="ChangeFilter" ToolTip="Cycle through for sale, all items, bids and saved items"/>
+         <Button x:Name="SortListings" Click="SortItems" Content="Newest" Style="{StaticResource Small}" DockPanel.Dock="Right" Margin="10,0,0,0"
+             ToolTip="Sort by listing time, most recent first"/>
          <TextBox x:Name="CollectibleSearch" TextChanged="FindCollectible" MaxLength="48" AutomationProperties.Name="Search by item ID or trait"
              ToolTip="Find an item by number or filter by a trait"/>
         </DockPanel>
-        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,13" Text="Search by number or trait. Listed items start at the lowest ask."/>
+        <TextBlock Style="{StaticResource Detail}" Margin="0,5,0,13" x:Name="SortHint" Text="Search by number or trait. Lowest asking price first."/>
         <Grid Margin="8,0,8,6">
          <Grid.ColumnDefinitions><ColumnDefinition Width="108"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions>
          <TextBlock Style="{StaticResource Label}" Text="ITEM"/>
@@ -408,6 +408,7 @@
           <TextBlock Text="ASK    /    ZEC" Style="{StaticResource Label}"/>
           <TextBlock x:Name="ItemAsk" FontSize="20" FontWeight="SemiBold" Text="·" Foreground="{StaticResource Gold}" Margin="0,3,0,10"/>
           <TextBlock x:Name="ItemStats" Style="{StaticResource Mono}" Text="Bid    ·&#10;Last   ·"/>
+          <TextBlock x:Name="ListingTime" Style="{StaticResource Detail}" Margin="0,3,0,0" FontSize="13"/>
           <Button x:Name="LoadArt" Content="Reload art" HorizontalAlignment="Left" Click="LoadPortrait" Style="{StaticResource Small}" Margin="0,9,0,0" IsEnabled="False"/>
          </StackPanel>
         </Grid>
