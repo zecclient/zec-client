@@ -131,20 +131,92 @@
       <Button x:Name="ReviewButton" Style="{StaticResource Primary}" Content="Review payment" Click="StartReview"/>
       <TextBlock Style="{StaticResource Detail}" Text="Review and signing work offline. Broadcast separately." Margin="0,8,0,0"/>
      </StackPanel>
-     <StackPanel x:Name="Activity" Visibility="Collapsed">
-      <TextBlock Style="{StaticResource Label}" Text="Recent transactions"/>
-      <TextBox x:Name="History" IsReadOnly="True" TextWrapping="Wrap" Margin="0,10,0,0" Height="135" VerticalScrollBarVisibility="Auto" FontSize="14"/>
-      <StackPanel x:Name="MemoPanel" Visibility="Collapsed">
-       <TextBlock Text="Read memo · Sends this transaction ID to the server" Style="{StaticResource Label}" Margin="0,10,0,6"/>
-       <ComboBox x:Name="Receipts" FontFamily="Consolas" FontSize="14" Padding="6" SelectionChanged="ReceiptChanged"/>
-       <WrapPanel Margin="0,8,0,0">
-        <Button Content="Read locally" Click="ReadLocal" Style="{StaticResource Small}"/>
-        <Button Content="Public server once" Click="ReadPublic" Style="{StaticResource Small}" Margin="8,0"/>
-        <Button Content="Hide" Click="HideMemo" Style="{StaticResource Small}"/>
-       </WrapPanel>
-       <TextBox x:Name="MemoText" IsReadOnly="True" TextWrapping="Wrap" Margin="0,8,0,0" MaxHeight="110" VerticalScrollBarVisibility="Auto" FontSize="15" Visibility="Collapsed"/>
+     <Grid x:Name="Activity" Visibility="Collapsed">
+      <StackPanel x:Name="ActivityList">
+       <DockPanel Margin="0,0,0,7">
+        <TextBlock x:Name="ActivityCount" DockPanel.Dock="Right" Style="{StaticResource Detail}"/>
+        <TextBlock Text="Recent payments" FontSize="18" FontWeight="SemiBold"/>
+       </DockPanel>
+       <TextBlock x:Name="ExpiredPayment" Visibility="Collapsed" Style="{StaticResource Detail}" Text="The last signed payment expired without confirmation." Margin="0,0,0,6"/>
+       <Grid>
+        <ListBox x:Name="Receipts" AutomationProperties.Name="Recent wallet activity" BorderThickness="0"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+          Background="Transparent" Height="216" SelectionChanged="ReceiptChanged">
+         <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+           <Setter Property="Cursor" Value="Hand"/>
+           <Setter Property="Foreground" Value="{StaticResource Text}"/>
+           <Setter Property="Background" Value="#1FFFFFFF"/>
+           <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+             <Border Margin="0,3,3,3" CornerRadius="24" Background="{TemplateBinding Background}" Padding="8,0,14,0" Height="48">
+              <Grid>
+               <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+               <Border x:Name="Arrow" CornerRadius="17" Width="34" Height="34" HorizontalAlignment="Left" Background="{StaticResource Sun}">
+                <TextBlock Text="{Binding Arrow}" FontSize="21" Foreground="{StaticResource Ink}" HorizontalAlignment="Center"/>
+               </Border>
+               <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Direction}" Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" FontSize="14"/>
+                <TextBlock Text="{Binding Block}" Foreground="{TemplateBinding Foreground}" FontSize="12" Opacity=".78" TextTrimming="CharacterEllipsis"/>
+               </StackPanel>
+               <Viewbox Grid.Column="2" StretchDirection="DownOnly" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding Amount}" Foreground="{TemplateBinding Foreground}" FontSize="16" FontWeight="SemiBold"/>
+               </Viewbox>
+               <TextBlock Grid.Column="3" Text="›" FontSize="21" HorizontalAlignment="Right" Opacity=".75" Foreground="{TemplateBinding Foreground}"/>
+              </Grid>
+             </Border>
+             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Incoming}" Value="False"><Setter TargetName="Arrow" Property="Background" Value="#D0D1D9"/></DataTrigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#52545C"/></Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{StaticResource Sun}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Setter.Value></Setter>
+          </Style>
+         </ListBox.ItemContainerStyle>
+        </ListBox>
+        <StackPanel x:Name="EmptyActivity" VerticalAlignment="Center">
+         <local:Sculpture Model="Cards" Height="115"/>
+         <TextBlock Text="No payments in this scan" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+         <TextBlock Text="Sync to look for new activity." HorizontalAlignment="Center" Margin="0,4,0,0" Style="{StaticResource Detail}"/>
+        </StackPanel>
+       </Grid>
       </StackPanel>
-     </StackPanel>
+      <StackPanel x:Name="PaymentDetail" Visibility="Collapsed">
+       <DockPanel>
+        <Button x:Name="AllPayments" Content="←  All payments" Click="CloseReceipt" Style="{StaticResource Small}" DockPanel.Dock="Left" Margin="0,0,11,0"/>
+        <TextBlock x:Name="ReceiptDirection" HorizontalAlignment="Right" FontSize="17" FontWeight="SemiBold"/>
+       </DockPanel>
+       <local:Plate Tone="Alloy" Padding="14,9" CornerRadius="21" Margin="0,9,0,8">
+        <StackPanel>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock x:Name="ReceiptAmount" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+         </Viewbox>
+         <TextBlock x:Name="ReceiptBlock" FontSize="13" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+        </StackPanel>
+       </local:Plate>
+       <StackPanel x:Name="PaymentIdentity">
+        <TextBlock Text="Transaction ID" Style="{StaticResource Detail}"/>
+        <TextBox x:Name="History" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="Transaction ID" Margin="0,3,0,0" FontSize="13" Padding="9,6"/>
+       </StackPanel>
+       <StackPanel x:Name="MemoPanel" Visibility="Collapsed">
+        <StackPanel x:Name="MemoActions">
+         <TextBlock Text="Read memo · Sends the ID to the selected server" Style="{StaticResource Detail}" Margin="0,7,0,5"/>
+         <WrapPanel>
+          <Button Content="Read locally" Click="ReadLocal" Style="{StaticResource Small}"/>
+          <Button Content="Public server once" Click="ReadPublic" Style="{StaticResource Small}" Margin="8,0,0,0"/>
+         </WrapPanel>
+        </StackPanel>
+        <StackPanel x:Name="MemoDisplay" Visibility="Collapsed">
+         <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Hide memo" Click="HideMemo" Style="{StaticResource Small}"/>
+          <TextBlock Text="Incoming memo" FontWeight="SemiBold"/>
+         </DockPanel>
+         <TextBox x:Name="MemoText" AutomationProperties.Name="Incoming memo" IsReadOnly="True" TextWrapping="Wrap" Margin="0,6,0,0" Height="74" VerticalScrollBarVisibility="Auto" FontSize="15"/>
+        </StackPanel>
+       </StackPanel>
+      </StackPanel>
+     </Grid>
      <StackPanel x:Name="Outgoing" Visibility="Collapsed">
       <TextBlock Style="{StaticResource Title}" x:Name="PaymentStatus"/>
       <TextBox IsReadOnly="True" TextWrapping="Wrap" x:Name="Details" Margin="0,8,0,8" FontSize="14"/>

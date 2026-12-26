@@ -68,6 +68,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
             Origin.Margin = small ? new Thickness(0, 5, 0, 0) : new Thickness(0, 15, 0, 4);
             Account.Padding = small ? new Thickness(18, 16, 18, 12) : new Thickness(28, 24, 28, 24);
             Sources.Padding = small ? new Thickness(18, 14, 18, 14) : new Thickness(24, 20, 24, 20);
+            Receipts.Height = small ? 162 : 216;
             SyncArt.Height = small ? 55 : 96;
             SourceArt.Height = small ? 166 : 207;
             FormTitle.FontSize = small ? 25 : 32;
@@ -311,7 +312,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
             if (invoice != null)
             {
                 if (pendingId != null || op == "review") ForgetOrder();
-                else FillOrder();
+                else if (op is "open" or "create" or "restore") FillOrder();
             }
             if (op is "open" or "create" or "restore" && intent.Length > 0 && invoice == null && pendingId == null)
             {

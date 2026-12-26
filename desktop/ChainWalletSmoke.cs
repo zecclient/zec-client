@@ -135,6 +135,12 @@ public partial class ChainWallet
             view.ConfirmSubmission(view.ConfirmSubmit, new System.Windows.RoutedEventArgs());
             Check(view.running == null && !view.opened, "stale confirmation");
             Wallet.Capture(view, view.Network + "-locked");
+            view.Navigate("Restore");
+            view.Profile.Text = "FIRST";
+            view.Pass.Password = pass;
+            await view.Send("restore", false, file);
+            Check(!view.opened && view.Notice.Text.Contains("name is taken") && view.Pass.Password.Length == 0 &&
+                Wallets(mainnet).Length == 1, "restore cannot overwrite saved wallet");
             view.Profile.Text = "restored";
             Check(!view.opened && view.Address.Text.Length == 0 && view.pendingId == null, "clear previous profile");
             view.Pass.Password = pass;
@@ -147,7 +153,7 @@ public partial class ChainWallet
             var click = new System.Windows.RoutedEventArgs();
             view.ShowPage(view.ShowHistory, click);
             Check(view.ShowHistory.IsEnabled && view.Activity.Visibility == System.Windows.Visibility.Visible &&
-                view.History.IsReadOnly && view.History.Text.Length > 0, "saved history");
+                view.Receipts.Items.Count == 0 && view.EmptyActivity.Visibility == System.Windows.Visibility.Visible, "empty activity");
             Check(!view.MemoPanel.IsEnabled, "no memo during sync");
             view.ShowPage(view.ShowReceive, click);
             Check(view.Address.Text == address && view.Address.IsReadOnly && view.CopyButton.IsEnabled, "saved address");
@@ -164,18 +170,75 @@ public partial class ChainWallet
             await scan;
             Check(last >= 300 && stall <= 250 && view.ShowSend.IsEnabled && view.BackupButton.IsEnabled, "responsive scan");
             Check(view.Status.Text == "AT TIP" && view.Progress.Value == 1, "sync");
+            Check(Wallets(mainnet).Length == 2, "original and restored profiles");
+            if (mainnet) Suite.TestHomeAmounts(view);
             view.ShowPage(view.ShowHistory, click);
-            view.Receipts.Items.Add(new Receipt(new string('c', 64), 5, "sample"));
-            view.Receipts.SelectedIndex = view.Receipts.Items.Count - 1;
-            view.DisplayMemo(JsonSerializer.SerializeToElement(new { memos = new[] { "example text" } }), new string('c',64));
-            Check(view.MemoText.Text == "example text", "memo display");
+            object Row(char key, int height, long delta) => new {
+                txid = new string(key,64), height, delta, confirmations = 4100011 - height
+            };
+            var receipt = Row('c',4100010,2000000);
+            var spent = Row('d',4100004,-2002000);
+            var history = JsonSerializer.SerializeToElement(new[] {
+                receipt, spent, Row('a',4100003,7500000), Row('f',4099995,-500000), Row('b',4099980,1)
+            });
+            view.LoadReceipts(history);
+            Check(view.Receipts.Items.Count == 5 && view.History.Text == "" && view.MemoText.Text == "", "private list");
+            Wallet.Capture(view, view.Network + "-activity");
+            Wallet.Capture(view, view.Network + "-activity-compact",765,565);
+            Check(view.WalletScroll.ScrollableHeight <= 1, "activity list height");
+            view.Receipts.SelectedIndex = 0;
+            Check(view.PaymentDetail.Visibility == System.Windows.Visibility.Visible &&
+                view.ReceiptAmount.Text == "+0.02 " + view.Unit && view.History.Text == new string('c',64) &&
+                view.History.IsReadOnly && view.ReceiptBlock.Text.EndsWith("1 confirmation"), "receipt details");
+            Wallet.Capture(view, view.Network + "-receipt-compact",765,565);
+            CheckBounds(view.AllPayments);
+            Check(view.WalletScroll.ScrollableHeight <= 1, "receipt detail height");
+            var message = JsonSerializer.SerializeToElement(new { memos = new[] { "example text" } });
+            view.DisplayMemo(message, new string('a',64));
+            Check(view.MemoText.Text == "", "ignore stale memo");
+            view.DisplayMemo(message, new string('c',64));
+            Check(view.MemoText.Text == "example text" && view.Status.Text == "AT TIP" &&
+                view.MemoDisplay.Visibility == System.Windows.Visibility.Visible,
+                "memo display");
+            Wallet.Capture(view, view.Network + "-memo-compact",765,565);
+            Check(view.WalletScroll.ScrollableHeight <= 1, "memo detail height");
+            view.LoadReceipts(JsonSerializer.SerializeToElement(new[] { spent, receipt }));
+            Check(view.Receipts.SelectedIndex == 1 && view.MemoText.Text == "" && view.History.Text == new string('c',64),
+                "keep selected transaction after sync and clear memo");
+            view.CloseReceipt(view.AllPayments, click);
+            Check(view.History.Text == "" && view.Receipts.SelectedIndex == -1, "return to payments");
+            view.Receipts.SelectedIndex = 0;
+            view.DisplayMemo(message, new string('d',64));
+            Check(view.MemoPanel.Visibility == System.Windows.Visibility.Collapsed && view.MemoText.Text == "" &&
+                view.ReceiptAmount.Text == "-0.02002 " + view.Unit && view.ReceiptDirection.Text == "Spent", "debit has no memo");
+            view.LoadReceipts(JsonSerializer.SerializeToElement(new[] { receipt }));
+            Check(view.Receipts.SelectedIndex == -1 && view.History.Text == "", "clear missing receipt");
+            view.Receipts.SelectedIndex = 0;
+            view.DisplayMemo(message, new string('c',64));
             view.ShowPage(view.ShowReceive, click);
-            Check(view.MemoText.Text == "" && !view.MemoText.CanUndo, "conceal memo");
+            Check(view.MemoText.Text == "" && !view.MemoText.CanUndo && view.History.Text == "", "conceal memo");
+            view.Navigate("Create");
+            Check(!view.opened && view.Receipts.Items.Count == 0 && view.Address.Text == "" &&
+                view.Profile.Text == "" && view.MemoText.Text == "", "clear prior wallet before create");
+            view.Profile.Text = "other";
+            string otherPass = Convert.ToHexString(RandomNumberGenerator.GetBytes(18));
+            view.Pass.Password = view.Repeat.Password = otherPass;
+            await view.Send("create");
+            Check(view.opened && view.Address.Text != address && Wallets(mainnet).Length == 3, "independent local wallet");
+            view.Navigate("Activity", "restored");
+            Check(!view.opened && view.Profile.Text == "restored" && view.Address.Text == "" &&
+                view.Pass.Password.Length == 0 && view.Receipts.Items.Count == 0, "switch to restored profile");
+            view.Pass.Password = pass;
+            await view.Send("open");
+            Check(view.opened && view.Address.Text == address && view.page == view.ShowHistory &&
+                view.Receipts.Items.Count == 0, "open activity on intended wallet");
             var interrupted = view.Send("sync");
             Check(view.running != null && view.LockButton.IsEnabled, "lock available while busy");
             view.LockView();
             await interrupted;
-            Check(!view.opened && view.Address.Text == "" && view.Status.Text == "LOCKED", "late sync reply");
+            Check(!view.opened && view.Address.Text == "" && view.Status.Text == "LOCKED" &&
+                view.Receipts.Items.Count == 0 && view.ReceiptBlock.Text == "" && view.ReceiptAmount.Text == "" &&
+                view.History.Text == "" && view.MemoText.Text == "", "late sync reply");
             if (mainnet)
             {
                 var order = new InvoiceTerms(42, 91, 2000000, address, DateTimeOffset.UtcNow.AddMinutes(15));
@@ -188,9 +251,10 @@ public partial class ChainWallet
             view.Profile.Text = "first";
             await view.Send("status");
             Check(!view.opened && view.Address.Text == "", "locked status");
-            view.Pass.Password = pass + "!";
+            view.Pass.Password = otherPass;
             await view.Send("open");
-            Check(!view.opened && view.Pass.Password.Length == 0 && view.Address.Text == "", "wrong passphrase");
+            Check(!view.opened && view.Pass.Password.Length == 0 && view.Address.Text == "" &&
+                view.Receipts.Items.Count == 0, "reject another wallet's password");
             view.Pass.Password = pass;
             await view.Send("open");
             Check(view.opened && view.Status.Text == "OFFLINE" && view.Address.Text == address, "reopen");

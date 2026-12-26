@@ -19,6 +19,7 @@ public partial class Suite
         try
         {
             s.main = wallet;
+            s.overview!.Conceal();
             s.Show();
             s.WalletChanged();
             var home = s.overview!;
@@ -39,6 +40,24 @@ public partial class Suite
             Toggle();
             Hidden();
             Toggle();
+            if (home.Next.Visibility == Visibility.Visible)
+            {
+                void Step(Button arrow) => arrow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Step(home.Next);
+                Hidden();
+                if ((string)home.HideValues.Content != "Show names") throw new InvalidOperationException("choose names");
+                Toggle();
+                Hidden();
+                if ((string)home.HideValues.Content != "Hide details" ||
+                    (string)((Button)home.Deck.Children[0]).ToolTip != "first")
+                    throw new InvalidOperationException("show other wallet name");
+                Step(home.Previous);
+                Hidden();
+                Toggle();
+                Hidden();
+                if ((string)home.HideValues.Content != "Show balance") throw new InvalidOperationException("balance still masked");
+                Toggle();
+            }
             home.Conceal();
             Hidden();
             if (home.Free.ToolTip != null || home.Balance.ToolTip != null)

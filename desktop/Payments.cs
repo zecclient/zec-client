@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -102,7 +101,6 @@ public partial class ChainWallet
         Destination.Clear();
         ValueInput.Clear();
         ClearReceipts();
-        History.Clear();
         Unlock.Clear();
         Details.Clear();
         PaymentStatus.Text = BroadcastHint.Text = "";
@@ -115,6 +113,7 @@ public partial class ChainWallet
     void ShowPage(object sender, RoutedEventArgs args)
     {
         ConcealMemo();
+        Receipts.SelectedIndex = -1;
         page = (Button)sender;
         Buttons();
     }
@@ -231,7 +230,7 @@ public partial class ChainWallet
 
     void LoadPayment(JsonElement reply)
     {
-        var lines = new StringBuilder();
+        ExpiredPayment.Visibility = Visibility.Collapsed;
         string? prior = pendingId;
         pendingId = null;
         pendingDeadline = null;
@@ -265,26 +264,11 @@ public partial class ChainWallet
                 ValueInput.Clear();
                 if (prior == null) page = ShowSend;
             }
-            else if (state == "expired") lines.AppendLine("Last signed payment expired without confirmation.\n");
+            else if (state == "expired") ExpiredPayment.Visibility = Visibility.Visible;
             else if (state != "mined") throw new InvalidDataException();
         }
         if (prior != null && pendingId == null) page = ShowHistory;
-        ClearReceipts();
-        foreach (var item in reply.GetProperty("history").EnumerateArray())
-        {
-            var delta = item.GetProperty("delta").GetInt64();
-            if (delta > 0) Receipts.Items.Add(new Receipt(item.GetProperty("txid").GetString()!,
-                item.GetProperty("height").GetUInt32(), Coins(delta)));
-            lines.AppendLine($"{(delta > 0 ? "+" : "")}{Coins(delta)}   /   Block {item.GetProperty("height")}");
-            lines.AppendLine($"{item.GetProperty("confirmations")} confirmations");
-            lines.AppendLine(item.GetProperty("txid").GetString()).AppendLine();
-        }
-        if (Receipts.Items.Count > 0)
-        {
-            Receipts.SelectedIndex = 0;
-            MemoPanel.Visibility = Visibility.Visible;
-        }
-        History.Text = lines.Length == 0 ? "No mined activity in this scan." : lines.ToString().TrimEnd();
+        LoadReceipts(reply.GetProperty("history"));
     }
 
     void SubmitLocal(object sender, RoutedEventArgs args) => ShowSubmission(false);

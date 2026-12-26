@@ -89,11 +89,18 @@ public partial class Dashboard : UserControl
     void ToggleValues(object sender, RoutedEventArgs e)
     {
         if (names.Length == 0) { suite.WalletAction("Create"); return; }
-        reveal = !reveal;
-        showNames = reveal && suite.main?.Unlocked != true;
-        if (!reveal) Search.Clear();
+        if (reveal || showNames)
+        {
+            reveal = showNames = false;
+            Search.Clear();
+        }
+        else if (SelectedWalletOpen) reveal = true;
+        else showNames = true;
         UpdateDeck();
     }
+
+    bool SelectedWalletOpen => suite.main?.Unlocked == true &&
+        selected.Equals(suite.main.ActiveName, StringComparison.OrdinalIgnoreCase);
 
     void DescribeAmounts(bool visible)
     {
@@ -106,10 +113,10 @@ public partial class Dashboard : UserControl
         var wallet = suite.main;
         matches = names.Where(n => n.Contains(Search.Text.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         if (!matches.Contains(selected)) selected = matches.FirstOrDefault() ?? "";
-        bool active = wallet?.Unlocked == true && selected.Equals(wallet.ActiveName, StringComparison.OrdinalIgnoreCase);
-        if (!active && !showNames) reveal = false;
+        bool active = SelectedWalletOpen;
+        if (!active) reveal = false;
         Count.Text = names.Length + " local";
-        HideValues.Content = names.Length == 0 ? "Get started" : reveal ? "Hide details" : active ? "Show balance" : "Show names";
+        HideValues.Content = names.Length == 0 ? "Get started" : reveal || showNames ? "Hide details" : active ? "Show balance" : "Show names";
         Previous.Visibility = Next.Visibility = matches.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
         Subtitle.Text = matches.Length == 0 ? (Search.Text.Length > 0 ? "No matching wallets" : "Create or restore a wallet to begin") :
             $"Wallet {Array.IndexOf(matches, selected) + 1} of {matches.Length}   /   {(active ? "Open" : "Select to unlock")}";

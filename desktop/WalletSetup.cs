@@ -195,6 +195,7 @@ public partial class ChainWallet
     {
         HideSaved();
         ConcealMemo();
+        Receipts.SelectedIndex = -1;
         Pass.Clear();
         Repeat.Clear();
         Unlock.Clear();
