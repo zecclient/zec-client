@@ -2,6 +2,9 @@
 
 ## 0.1.0-beta.9 (candidate)
 
+- Require the backup passphrase to open the desktop wallet. Clear the view on manual lock, idle timeout, Windows session lock and suspend.
+- Keep submission confirmation in the wallet window so locking clears the pending confirmation.
+
 - Move both Windows apps to .NET 10 LTS and overlap lab startup with window initialization.
 - Display invoice amounts in the decoded network's unit. Clear stale payment details after edits.
 - Batch the two synthetic note checks per lab account.

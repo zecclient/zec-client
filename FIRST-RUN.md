@@ -18,8 +18,9 @@ Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the 
 1. Run `ZecClient.exe --testnet` for the first exercise. Check the badge before each action. Wallets and encrypted backups are network specific.
 2. Choose a profile name. Enter a unique passphrase twice, at least 12 characters. There is no passphrase reset.
 3. Set the loopback gRPC port for a synchronized lightwalletd-compatible indexer on the chosen network. Select **Create locally**. A raw Zebra RPC port will not work. Alternatively, allow the named public server once. It sees your IP and requested blocks. An unavailable server never triggers a switch.
-4. Select **Save encrypted backup**, choose a new file and keep the passphrase separately. Select **+ New**, enter a different profile name and the original passphrase, then **Restore from .age file**. Verify that the restored address matches. Sync to rebuild balances.
-5. **Open** reads the saved view offline. Each sync scans up to 256 blocks. Repeat until caught up. The checkpoint reflects the most recent completed scan. A chain mismatch stops sync. Investigate the source before using **Repair** to rescan from a recent common checkpoint. Deep forks may require fresh recovery.
+4. Select **Save encrypted backup**, choose a new file and keep the passphrase separately. Select **Lock**, enter a different profile name and the original passphrase, then **Restore from .age file**. Verify that the restored address matches. Sync to rebuild balances.
+5. Enter the profile name and backup passphrase, then select **Open** to reopen offline. Use **Lock** or **Ctrl+L** to clear the view. The desktop locks after five minutes without input and on Windows session lock. Signing always requires a separate approval.
+6. Each sync scans up to 256 blocks. Repeat until caught up. The checkpoint reflects the most recent completed scan. A chain mismatch stops sync. Investigate the source before using **Repair** to rescan from a recent common checkpoint. Deep forks may require fresh recovery.
 
 ## Review and send test coins
 
