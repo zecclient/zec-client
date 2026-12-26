@@ -296,6 +296,7 @@ public partial class Terminal
             await app.Inspect();
             Check(app.PublicReceiver.Text=="Yes","transparent exposure");
             Capture("privacy");
+            await TestOrderTerms(app.AddressInput.Text, doc.RootElement);
             Page(4);
             // Same public Orchard receiver as the quote fixture, encoded for each test network.
             const string testnet="utest1nvzd4wf8mxnext5mze9rzqc8feq2wpv27fdl396yy5lwaq6q6f3q6tnzw2h2ujtsgn9mnvgf6w9u7d4aq2dpxtnxespwlhyzavz9jujt";
