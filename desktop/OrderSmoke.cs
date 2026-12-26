@@ -10,7 +10,7 @@ namespace ZecClient;
 
 public partial class Terminal
 {
-    static async Task TestOrderTerms(string transparent, JsonElement preview)
+    static async Task<DepositTerms> TestOrderTerms(string transparent, JsonElement preview)
     {
         static void Require(bool ok, string step)
         {
@@ -77,5 +77,72 @@ public partial class Terminal
         await Change("amountIn", "1");
         await Change("minAmountOut", "12374999");
         await Change("refundFee", "-1");
+        return accepted;
+    }
+
+    async Task TestOrderView(Replay replay, DepositTerms accepted, Action<int> page, Action<string> capture)
+    {
+        static void Require(bool ok, string name)
+        {
+            if (!ok) throw new InvalidOperationException("Order screen " + name);
+        }
+        var args = new System.Windows.RoutedEventArgs();
+        page(2);
+        int prior = replay.Seen.Count;
+        var swap = accepted.Swap;
+        Quantity.Text = "0.1";
+        ToggleOrder(this, args);
+        var pane = OrderSlot.Content as SwapPane ?? throw new InvalidOperationException("missing order pane");
+        pane.Refund.Text = swap.Refund;
+        pane.Consent.IsChecked = true;
+        pane.Payout.Text = swap.Recipient;
+        Require(!pane.Request.IsEnabled && pane.Consent.IsChecked != true, "edit resets consent");
+        capture("external");
+        await pane.RequestTerms(data, CancellationToken.None);
+        pane.Payout.Text = "invalid";
+        pane.Consent.IsChecked = true;
+        await pane.RequestTerms(data, CancellationToken.None);
+        Require(replay.Seen.Count == prior && pane.Consent.IsChecked != true, "bad address stays local");
+        pane.Payout.Text = swap.Recipient;
+        pane.Key.Password = "test.only.key";
+        pane.Consent.IsChecked = true;
+        replay.Order = swap;
+        try
+        {
+            await pane.RequestTerms(data, CancellationToken.None);
+            throw new InvalidOperationException("untrusted deposit displayed");
+        }
+        catch (InvalidDataException) { }
+        finally { replay.Order = null; }
+        Require(!replay.Bad && replay.Seen.Count == prior + 1 && replay.WithKey == 2 &&
+            pane.Consent.IsChecked == false && pane.Key.Password.Length == 0 && pane.DepositAddress.Text == "",
+            "one request, no fallback");
+        pane.Present(accepted);
+        Require(pane.Payout.IsReadOnly && pane.Refund.IsReadOnly && pane.DepositAddress.Text == "", "review first");
+        capture("order-review");
+        pane.RevealClick(this, args);
+        Require(pane.DepositAddress.Text == accepted.Deposit, "reveal deposit");
+        capture("order-deposit");
+        pane.TrackClick(this, args);
+        Require(Tracking.IsExpanded && Deposit.Text == accepted.Deposit && AllowStatus.IsChecked == false &&
+            OrderSlot.Content == null && pane.DepositAddress.Text == "" && pane.Refund.Text == "" &&
+            !pane.Refund.CanUndo && replay.Seen.Count == prior + 1, "track without sending");
+        ToggleOrder(this, args);
+        pane = OrderSlot.Content as SwapPane ?? throw new InvalidOperationException("missing order pane");
+        pane.Present(accepted with { Swap = swap with { Route = swap.Route with { Deadline = DateTimeOffset.UtcNow } } });
+        pane.RevealClick(this, args);
+        Require(pane.DepositAddress.Text == "" && pane.Expired.Visibility == System.Windows.Visibility.Visible,
+            "expired instructions");
+        page(1);
+        Require(OrderSlot.Content == null && Deposit.Text == "", "navigation cleanup");
+        page(2);
+        ToggleOrder(this, args);
+        pane = OrderSlot.Content as SwapPane ?? throw new InvalidOperationException("missing order pane");
+        pane.Payout.Text = swap.Recipient;
+        pane.Refund.Text = swap.Refund;
+        pane.Consent.IsChecked = true;
+        ClearWalletData();
+        Require(OrderSlot.Content == null && Quantity.Text == "" && pane.Payout.Text == "" &&
+            pane.Consent.IsChecked == false && !pane.Payout.CanUndo, "lock cleanup");
     }
 }

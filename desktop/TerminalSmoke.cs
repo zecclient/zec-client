@@ -43,6 +43,7 @@ public partial class Terminal
         internal long Height=3711765;
         internal bool Bad;
         internal int WithKey;
+        internal ExternalSwap? Order;
         internal string State="PROCESSING", Memo="123";
         internal const string DepositId="11111111111111111111111111111111";
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
@@ -62,7 +63,15 @@ public partial class Terminal
             if (u.AbsoluteUri==PublicData.Near)
             {
                 using var doc=JsonDocument.Parse(body);
-                if (doc.RootElement.GetProperty("dry").GetBoolean()!=true || request.Method!=HttpMethod.Post ||
+                if (Order != null)
+                {
+                    var fields = doc.RootElement;
+                    if (fields.GetProperty("dry").GetBoolean() || fields.GetProperty("refundTo").GetString() != Order.Refund ||
+                        fields.GetProperty("recipient").GetString() != Order.Recipient ||
+                        fields.GetProperty("amount").GetString() != Order.Route.Amount) Bad = true;
+                }
+                else if (!doc.RootElement.GetProperty("dry").GetBoolean()) Bad = true;
+                if (request.Method!=HttpMethod.Post ||
                     body.Contains("test.only.key") || body.Contains("private-input")) Bad=true;
                 return new HttpResponseMessage(HttpStatusCode.OK){ Content=new StringContent(Signed) };
             }
@@ -296,7 +305,7 @@ public partial class Terminal
             await app.Inspect();
             Check(app.PublicReceiver.Text=="Yes","transparent exposure");
             Capture("privacy");
-            await TestOrderTerms(app.AddressInput.Text, doc.RootElement);
+            var accepted = await TestOrderTerms(app.AddressInput.Text, doc.RootElement);
             Page(4);
             // Same public Orchard receiver as the quote fixture, encoded for each test network.
             const string testnet="utest1nvzd4wf8mxnext5mze9rzqc8feq2wpv27fdl396yy5lwaq6q6f3q6tnzw2h2ujtsgn9mnvgf6w9u7d4aq2dpxtnxespwlhyzavz9jujt";
@@ -448,6 +457,7 @@ public partial class Terminal
             Check(replay.Seen.Count==prior+9,"reject invalid deposit locally");
             Page(4);
             Check(app.Deposit.Text=="" && app.DepositMemo.Text=="" && !app.Tracking.IsExpanded,"forget deposit on navigation");
+            await app.TestOrderView(replay, accepted, Page, Capture);
             var host = new System.Windows.Window {
                 Content = app, ShowInTaskbar = false, ShowActivated = false,
                 WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -24000, Top = -24000

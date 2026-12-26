@@ -139,9 +139,13 @@
      </Grid></local:Plate>
     </StackPanel>
     <StackPanel Visibility="Collapsed">
-     <TextBlock Text="Swap &amp; bridge" FontSize="30" Style="{StaticResource Title}"/>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="NEAR 1Click sees your IP, pair and amount. Previews use sample addresses."/>
-     <Grid Margin="0,20,0,0">
+     <DockPanel>
+      <Button x:Name="OrderMode" DockPanel.Dock="Right" Content="Use external wallets" Click="ToggleOrder" ToolTip="Requires a transparent Zcash wallet and a Solana wallet."/>
+      <TextBlock x:Name="SwapHeading" Text="Swap &amp; bridge" FontSize="28" Style="{StaticResource Title}"/>
+     </DockPanel>
+     <ContentControl x:Name="OrderSlot" Visibility="Collapsed" Margin="0,18,0,0" HorizontalContentAlignment="Stretch"/>
+     <TextBlock x:Name="PreviewNote" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="NEAR 1Click sees your IP, pair and amount. Previews use sample addresses."/>
+     <Grid x:Name="PreviewPane" Margin="0,20,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <local:Plate Tone="Glass" Stamp="swap"><StackPanel>
        <DockPanel>
@@ -210,7 +214,7 @@
        </Grid>
       </local:Plate>
      </Grid>
-     <TextBlock Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Withdrawal and refund fees may vary."/>
+     <TextBlock x:Name="FeeHint" Style="{StaticResource Detail}" Margin="0,10,0,0" Text="Withdrawal and refund fees may vary."/>
      <Expander x:Name="Tracking" Foreground="{StaticResource Gold}" Margin="0,18,0,0" FontSize="15"
                Header="Track an existing 1Click deposit" Collapsed="ClearTracking">
       <Grid Margin="0,12,0,0">

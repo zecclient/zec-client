@@ -79,9 +79,10 @@ sealed record DepositTerms(ExternalSwap Swap, Estimate Estimate, string Deposit,
 
 sealed partial class PublicData
 {
-    internal async Task<DepositTerms> RequestOrder(ExternalSwap swap, string key, CancellationToken token)
+    internal async Task<DepositTerms?> RequestOrder(ExternalSwap swap, string key, CancellationToken token)
     {
-        await swap.ValidateInputs(token);
+        try { await swap.ValidateInputs(token); }
+        catch (InvalidDataException) { return null; }
         token.ThrowIfCancellationRequested();
         var response = await Fetch(Near, swap.Body(), token, key);
         token.ThrowIfCancellationRequested();

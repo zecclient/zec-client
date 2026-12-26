@@ -38,6 +38,7 @@ public partial class Terminal : UserControl
     internal void Close()
     {
         closed = true;
+        ClearOrder();
         StopWatching();
         StopGallery();
         pending?.Cancel();
@@ -59,6 +60,7 @@ public partial class Terminal : UserControl
         StopWatching();
         pending?.Cancel();
         StopGallery();
+        ClearOrder();
         Tracking.IsExpanded=false;
         ClearCheckout();
         Partner.Clear();
@@ -75,7 +77,7 @@ public partial class Terminal : UserControl
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
         if (selected == 6 && book != null) ShowPortrait(Collectibles.SelectedItem as Collectible);
-        if(selected!=2 && Tracking!=null) Tracking.IsExpanded=false;
+        if (selected != 2 && Tracking != null) { ClearOrder(); Tracking.IsExpanded = false; }
         for (int i=0; i<Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToHome();
@@ -230,7 +232,7 @@ public partial class Terminal : UserControl
     {
         EstimatePanel.Visibility=Visibility.Collapsed;
         DirectoryPanel.Visibility=Visibility.Visible;
-        PreviewQuote.IsEnabled=false;
+        PreviewQuote.IsEnabled = OrderMode.IsEnabled = false;
         AssetSearch.Clear();
         FilterAssets(sender,e);
         AssetList.SelectedItem=Asset.Others[asset];
@@ -264,6 +266,7 @@ public partial class Terminal : UserControl
         DirectoryPanel.Visibility=Visibility.Collapsed;
         EstimatePanel.Visibility=Visibility.Visible;
         PreviewQuote.IsEnabled=Asset.Others[asset].CanPreview;
+        OrderMode.IsEnabled = true;
         AssetChoice.Focus();
     }
 
@@ -289,6 +292,7 @@ public partial class Terminal : UserControl
         var other=Asset.Others[asset];
         var from=fromExternal?other:Asset.Native;
         var to=fromExternal?Asset.Native:other;
+        OrderMode.Visibility = ExternalSwap.Supported(other) ? Visibility.Visible : Visibility.Collapsed;
         RouteMode.Text=other.IsBridge?"BRIDGE":"SWAP";
         AssetId.Text=other.Id;
         PreviewQuote.IsEnabled=other.CanPreview && DirectoryPanel.Visibility!=Visibility.Visible;
@@ -362,6 +366,7 @@ public partial class Terminal : UserControl
     internal void ClearWalletData()
     {
         pending?.Cancel();
+        ClearOrder();
         foreach (var field in new[] { Holding, Quantity, AddressInput, InvoiceTo, Due })
             field.Clear();
         Partner.Clear();
