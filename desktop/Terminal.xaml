@@ -49,6 +49,7 @@
     <RadioButton Content="Network" Tag="0" Checked="SelectPage" IsChecked="True"/>
     <RadioButton Content="Markets" Tag="1" Checked="SelectPage" />
     <RadioButton Content="Venues" Tag="5" Checked="SelectPage" />
+    <RadioButton Content="Curves" Tag="7" Checked="SelectPage" />
     <RadioButton Content="Swap / Bridge" Tag="2" Checked="SelectPage" />
     <RadioButton Content="NFTs" Tag="6" Checked="SelectPage" />
     <RadioButton Content="Privacy" Tag="3" Checked="SelectPage" />
@@ -582,7 +583,10 @@
         </local:Sculpture>
         </Grid>
         <TextBlock Grid.Row="3" x:Name="PoolPage" Margin="0,10,0,0" Style="{StaticResource Detail}" Text="No pools loaded."/>
-        <Expander Grid.Row="4" Header="Pool and mint addresses" Margin="0,7,0,0" Foreground="{StaticResource Muted}"><TextBlock x:Name="PoolKeys" Style="{StaticResource Mono}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/></Expander>
+        <DockPanel Grid.Row="4">
+         <Button DockPanel.Dock="Right" Content="Inspect curve" x:Name="InspectCurveButton" Click="InspectCurve" Visibility="Collapsed" Margin="4,4,0,0" VerticalAlignment="Top" Style="{StaticResource Small}"/>
+         <Expander Header="Pool and mint addresses" Margin="0,7,0,0" Foreground="{StaticResource Muted}"><TextBlock x:Name="PoolKeys" Style="{StaticResource Mono}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/></Expander>
+        </DockPanel>
        </Grid>
       </local:Plate>
       <local:Plate Tone="Mist" Grid.Column="2" Padding="16,13">
@@ -766,6 +770,7 @@
       </local:Plate>
      </Grid>
     </Grid>
+    <ContentControl x:Name="CurveSlot" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
    </Grid>
   </ScrollViewer>
   <Border Grid.Row="2" CornerRadius="23" Padding="18,6" Background="#3626282C" BorderThickness="1" BorderBrush="{StaticResource Rim}" Margin="0,6,0,0"><DockPanel>

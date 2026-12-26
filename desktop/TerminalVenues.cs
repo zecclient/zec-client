@@ -49,6 +49,7 @@ public partial class Terminal
         PoolWatch.IsEnabled = false;
         PoolQuoteButton.IsEnabled=p?.Paired!=null;
         LoadTapeButton.IsEnabled=p!=null;
+        InspectCurveButton.Visibility = p?.SupportsCurve == true ? Visibility.Visible : Visibility.Collapsed;
         TapePair.Text=p?.Label??"Select a pool";
         PoolKeys.Text=p==null?"":$"Pool    {p.Address}\nBase    {p.Base}\nQuote   {p.Quote}";
         PoolLine.Points=null;

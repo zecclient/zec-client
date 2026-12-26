@@ -1,0 +1,144 @@
+<UserControl x:Class="ZecClient.CurvePane" xmlns:local="clr-namespace:ZecClient"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid Margin="0,7,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+  <DockPanel Margin="5,0,0,13">
+   <Button DockPanel.Dock="Right" Content="Load curves" Click="Discover" Style="{StaticResource Primary}"/>
+   <Button DockPanel.Dock="Right" Content="Update every minute" x:Name="Watch" Click="WatchClick" IsEnabled="False" Margin="12,0" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+   <StackPanel>
+    <TextBlock Text="Pump.fun   /   Bridged ZEC" FontWeight="SemiBold" FontSize="19"/>
+    <TextBlock Text="GeckoTerminal sees your IP. Solana RPC sees your IP and requested mints." Style="{StaticResource Detail}" Margin="0,3,0,0"/>
+   </StackPanel>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.14*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="14"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <local:Plate Tone="Night" Padding="20,17">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,9">
+       <Button x:Name="Next" Click="NextPage" DockPanel.Dock="Right" Content="→" AutomationProperties.Name="Next curves" Style="{StaticResource Small}" IsEnabled="False"/>
+       <Button x:Name="Previous" Click="PreviousPage" DockPanel.Dock="Right" Margin="0,0,7,0" Content="←" AutomationProperties.Name="Previous curves" Style="{StaticResource Small}" IsEnabled="False"/>
+       <TextBlock x:Name="Caption" Style="{StaticResource Title}" Text="Bonding curves"/>
+      </DockPanel>
+      <Grid Grid.Row="1" MinHeight="260">
+       <ListBox x:Name="Rows" Background="Transparent" Foreground="{StaticResource Text}" BorderThickness="0" Padding="0" Height="260"
+          AutomationProperties.Name="ZEC curves on Solana" SelectionChanged="Selected" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemContainerStyle>
+         <Style TargetType="ListBoxItem">
+          <Setter Property="Height" Value="52"/>
+          <Setter Property="Cursor" Value="Hand"/>
+          <Setter Property="Background" Value="#21FFFFFF"/>
+          <Setter Property="Foreground" Value="{StaticResource Text}"/>
+          <Setter Property="ToolTip" Value="{Binding Coin.Id}"/>
+          <Setter Property="Template"><Setter.Value>
+           <ControlTemplate TargetType="ListBoxItem">
+            <Border Background="{TemplateBinding Background}" CornerRadius="24" Margin="1,3,3,3" Padding="16,0">
+             <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="1.26*"/><ColumnDefinition/><ColumnDefinition Width=".9*"/><ColumnDefinition Width="1.2*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="{Binding Ticker}" Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+              <TextBlock Grid.Column="1" Text="{Binding ShortMint}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
+              <TextBlock Grid.Column="2" Text="{Binding State}" Foreground="{TemplateBinding Foreground}" FontSize="14"/>
+              <Viewbox Grid.Column="3" StretchDirection="DownOnly" HorizontalAlignment="Right">
+               <TextBlock Text="{Binding Reserves}" Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold"/>
+              </Viewbox>
+             </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#52545C"/></Trigger>
+             <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource Sun}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate>
+          </Setter.Value></Setter>
+         </Style>
+        </ListBox.ItemContainerStyle>
+       </ListBox>
+       <StackPanel x:Name="Identity" Visibility="Collapsed" VerticalAlignment="Center" Margin="3,0">
+        <local:Sculpture Model="Curve" Height="122"/>
+        <TextBlock Text="Curve address" FontWeight="SemiBold" Margin="0,5"/>
+        <TextBox x:Name="CurveAddress" AutomationProperties.Name="Curve address" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" FontSize="13"/>
+        <DockPanel Margin="0,11,0,0">
+         <TextBlock x:Name="Supply" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+         <TextBlock Text="Original supply" Style="{StaticResource Detail}"/>
+        </DockPanel>
+        <DockPanel Margin="0,4,0,0">
+         <TextBlock x:Name="Left" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+         <TextBlock Text="Tokens left" Style="{StaticResource Detail}"/>
+        </DockPanel>
+       </StackPanel>
+       <StackPanel x:Name="Empty" VerticalAlignment="Center" IsHitTestVisible="False">
+        <local:Sculpture Model="Pools" Height="172"/>
+        <TextBlock x:Name="Hint" Text="Load active pairs or check a mint below." Style="{StaticResource Detail}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+       </StackPanel>
+      </Grid>
+      <TextBlock Grid.Row="2" x:Name="AsOf" Style="{StaticResource Detail}" Text="Open curves appear first, sorted by ZEC reserves." Margin="0,10,0,0"/>
+     </Grid>
+    </local:Plate>
+    <local:Plate Grid.Row="2" Tone="Mist" Padding="21,15">
+     <StackPanel>
+      <TextBlock Text="Find by token mint" FontWeight="SemiBold" FontSize="17"/>
+      <DockPanel Margin="0,9,0,7">
+       <Button DockPanel.Dock="Right" Content="Check mint" Click="Lookup" Margin="9,0,0,0"/>
+       <TextBox x:Name="LookupMint" MaxLength="64" FontSize="14" AutomationProperties.Name="Solana token mint" IsUndoEnabled="False" TextChanged="EditedMint"/>
+      </DockPanel>
+      <TextBlock Text="Sends only the mint and curve address to Solana RPC." Style="{StaticResource Detail}"/>
+     </StackPanel>
+    </local:Plate>
+   </Grid>
+   <local:Plate Grid.Column="2" Tone="Mist" Padding="16">
+    <Grid>
+     <StackPanel x:Name="Idle" VerticalAlignment="Center">
+      <local:Plate Tone="Sun" Lines="True" Layered="True" Padding="20,38,20,23">
+       <StackPanel>
+        <local:Sculpture Model="Curve" Height="166"/>
+        <TextBlock Text="ZEC reserves" FontWeight="SemiBold" FontSize="29" Foreground="{StaticResource Ink}"/>
+        <TextBlock Text="Select a token to inspect its curve." Foreground="{StaticResource Ink}" Margin="0,5,0,0"/>
+       </StackPanel>
+      </local:Plate>
+      <TextBlock Text="A curve sets the price as people buy and sell. After completion, look for a trading pool." Style="{StaticResource Detail}" Margin="12,21"/>
+     </StackPanel>
+     <StackPanel x:Name="Details" Visibility="Collapsed" VerticalAlignment="Center">
+      <local:Plate Tone="Sun" Layered="True" Lines="True" Padding="18,35,18,16">
+       <StackPanel>
+        <DockPanel>
+         <Border DockPanel.Dock="Right" Background="#E3141517" CornerRadius="17" Padding="14,6">
+          <TextBlock x:Name="State" Foreground="{StaticResource Text}" FontWeight="SemiBold"/>
+         </Border>
+         <TextBlock x:Name="Ticker" Foreground="{StaticResource Ink}" FontSize="23" FontWeight="SemiBold"/>
+        </DockPanel>
+        <TextBlock Text="Bridged ZEC on the curve" Foreground="{StaticResource Ink}" FontWeight="SemiBold" Margin="0,13,0,0"/>
+        <TextBlock x:Name="Reserve" Foreground="{StaticResource Ink}" FontWeight="SemiBold" FontSize="31"/>
+        <ProgressBar x:Name="Share" Background="#44FFFFFF" Foreground="{StaticResource Ink}" Height="6" Maximum="1" BorderThickness="0" Margin="0,10,0,6" AutomationProperties.Name="Original supply left on curve"/>
+        <TextBlock x:Name="Remaining" FontSize="14" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+       </StackPanel>
+      </local:Plate>
+      <DockPanel x:Name="SelectedMint" Margin="4,13,4,9">
+       <Button x:Name="Venue" Click="OpenPair" DockPanel.Dock="Right" Margin="9,0,0,0" Content="View pair  ↗" Style="{StaticResource Small}"/>
+       <TextBox x:Name="Mint" AutomationProperties.Name="Selected token mint" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" FontSize="13"/>
+      </DockPanel>
+      <StackPanel x:Name="Calculator">
+       <DockPanel Margin="5,10,4,9">
+        <Button DockPanel.Dock="Right" x:Name="Direction" Click="Reverse" Content="Buy  ⇄" Style="{StaticResource Small}"/>
+        <TextBlock Text="Price impact" FontWeight="SemiBold" FontSize="19"/>
+       </DockPanel>
+       <DockPanel Margin="5,0,4,10">
+        <TextBlock x:Name="Unit" DockPanel.Dock="Right" FontWeight="SemiBold" Margin="12,0,2,0"/>
+        <TextBox x:Name="Amount" MaxLength="26" TextChanged="AmountEdited" AutomationProperties.Name="Amount for price impact" IsUndoEnabled="False"/>
+       </DockPanel>
+       <local:Plate Tone="Alloy" CornerRadius="22" Padding="16,11">
+        <StackPanel>
+         <TextBlock x:Name="Output" FontWeight="SemiBold" FontSize="18" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+         <TextBlock x:Name="Impact" Foreground="{StaticResource Ink}" FontSize="14" TextWrapping="Wrap"/>
+        </StackPanel>
+       </local:Plate>
+       <TextBlock Style="{StaticResource Detail}" Margin="5,9,5,0" Text="Local estimate before fees. No order is placed."/>
+      </StackPanel>
+      <TextBlock x:Name="Finished" Text="The curve is complete. Check for a pool and its liquidity before requesting a quote." Style="{StaticResource Detail}" Margin="6,10"/>
+     </StackPanel>
+    </Grid>
+   </local:Plate>
+  </Grid>
+ </Grid>
+</UserControl>

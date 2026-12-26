@@ -21,6 +21,7 @@ public partial class Terminal
         internal string Signed = File.ReadAllText("dry.json");
         internal bool LocalDown=true, Fork, WrongChain, Delayed;
         internal string Ask = "0.12500001";
+        internal CurveCase Curve;
         internal int Listing = 71;
         internal bool Duplicate, Sold, Expired;
 
@@ -115,13 +116,21 @@ public partial class Terminal
                 using var doc = JsonDocument.Parse(body);
                 var root = doc.RootElement;
                 var args = root.GetProperty("params");
-                string? mint = args[0].GetString();
-                if (request.Method != HttpMethod.Post || root.GetProperty("method").GetString() != "getTokenSupply" ||
-                    root.GetProperty("id").GetInt32() != 1 || root.GetProperty("jsonrpc").GetString() != "2.0" ||
-                    args.GetArrayLength() != 2 || args[1].GetProperty("commitment").GetString() != "finalized" ||
-                    (mint != PublicData.SolZec && mint != new string('A',44))) Bad = true;
-                obj = new { jsonrpc = "2.0", id = 1, result = new { context = new {slot = SupplySlot},
-                    value = new {amount = "123400000001", decimals = mint == PublicData.SolZec ? 8 : SupplyDigits} } };
+                if (root.GetProperty("method").GetString() == "getMultipleAccounts")
+                {
+                    if (request.Method != HttpMethod.Post) Bad = true;
+                    obj = CurveFixture(root, Curve);
+                }
+                else
+                {
+                    string? mint = args[0].GetString();
+                    if (request.Method != HttpMethod.Post || root.GetProperty("method").GetString() != "getTokenSupply" ||
+                        root.GetProperty("id").GetInt32() != 1 || root.GetProperty("jsonrpc").GetString() != "2.0" ||
+                        args.GetArrayLength() != 2 || args[1].GetProperty("commitment").GetString() != "finalized" ||
+                        (mint != PublicData.SolZec && mint != new string('A',44))) Bad = true;
+                    obj = new { jsonrpc = "2.0", id = 1, result = new { context = new {slot = SupplySlot},
+                        value = new {amount = "123400000001", decimals = mint == PublicData.SolZec ? 8 : SupplyDigits} } };
+                }
             }
             else if (u.AbsoluteUri.StartsWith(PublicData.Jupiter, StringComparison.Ordinal))
             {
@@ -439,6 +448,8 @@ public partial class Terminal
             app.PoolInput.Text = "1";
             app.PoolList.SelectedIndex=1;
             Check(!app.PoolWatch.IsEnabled && app.TapeHint.Visibility==System.Windows.Visibility.Visible && app.PoolTrades.Text=="No trades loaded." && app.TapeAge.Text=="" && app.PoolMeasure.Count==0,"clear stale trades");
+            Page(7);
+            await app.TestCurves(replay, Check);
             Page(6);
             Check(app.PoolSwap.Visibility == System.Windows.Visibility.Collapsed && app.PoolInput.Text == "", "clear previous quote");
             int beforeBook = replay.Seen.Count;

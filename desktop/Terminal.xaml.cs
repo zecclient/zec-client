@@ -58,6 +58,7 @@ public partial class Terminal : UserControl
 
     internal void LeaveTool()
     {
+        curves?.Clear();
         StopWatching();
         pending?.Cancel();
         ResetPoolQuote();
@@ -77,8 +78,10 @@ public partial class Terminal : UserControl
         var selected = int.Parse((string)((RadioButton)sender).Tag, Inv);
         ToolTitle.Text = selected switch {
             0 => "Zcash network", 1 => "ZEC / USD", 2 => "Swap & bridge", 3 => "Address privacy",
-            4 => "Payment request", 5 => "ZEC markets", _ => "NFT market"
+            4 => "Payment request", 5 => "ZEC markets", 7 => "ZEC curves", _ => "NFT market"
         };
+        if (selected == 7 && curves == null) CurveSlot.Content = curves = new CurvePane(this);
+        if (selected != 7) curves?.Clear();
         (Window.GetWindow(this) as Suite)?.ToolChanged(selected);
         if (selected != 5 && PoolInput != null) ResetPoolQuote();
         if (selected != 6 && Checkout != null) { StopGallery(); ClearCheckout(); }
@@ -378,6 +381,7 @@ public partial class Terminal : UserControl
 
     internal void ClearWalletData()
     {
+        curves?.Clear();
         StopWatching();
         pending?.Cancel();
         ResetPoolQuote();

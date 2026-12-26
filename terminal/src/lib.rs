@@ -5,6 +5,7 @@ use zcash_address::ZcashAddress;
 use zcash_keys::address::Address;
 use zcash_protocol::consensus::NetworkType;
 
+mod pump;
 pub mod quote;
 
 pub fn handle(buf: &[u8]) -> Option<Value> {
@@ -13,6 +14,7 @@ pub fn handle(buf: &[u8]) -> Option<Value> {
     }
     let request: Value = serde_json::from_slice(buf).ok()?;
     match request.get("op")?.as_str()? {
+        "pump" => pump::lookup(&request),
         "purchase" => {
             let original = request.get("address")?.as_str()?;
             let dest = purchase_receiver(original)?;

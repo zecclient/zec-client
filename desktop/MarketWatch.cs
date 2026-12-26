@@ -31,6 +31,12 @@ public partial class Terminal
             PriceWatch.Content = "Stop updates";
             Status.Text = "Checking Coinbase every minute while Markets is open.";
         }
+        else if (target == "curves" && curves?.Watch.IsEnabled == true && curves.Book != null)
+        {
+            curves.Watch.Content = "Stop updates";
+            Status.Text = curves.Book.Page == 0 ? "Refreshing this mint on Solana every minute." :
+                "Refreshing this page with GeckoTerminal and Solana every minute.";
+        }
         else if (target == "pool" && PoolWatch.IsEnabled && PoolChart.Visibility == Visibility.Visible &&
             PoolList.SelectedItem is Pool p && PoolLine.Points?.Count > 1)
         {
@@ -58,6 +64,7 @@ public partial class Terminal
         watching = "";
         NodeWatch.Content = PriceWatch.Content = "Update every minute";
         PoolWatch.Content = "Update every minute";
+        if (curves != null) curves.Watch.Content = "Update every minute";
         Status.Text = "Automatic updates stopped.";
     }
 
@@ -74,12 +81,15 @@ public partial class Terminal
         var previousTip = tip;
         var previousMarket = market;
         var previousPool = PoolLine.Points;
+        var previousBook = curves?.Book;
         if (watching == "node") await ReadNode(publicSource);
         else if (watching == "pool") await RefreshTape();
-        else await ReadMarket(dailyChart);
+        else if (watching == "curves" && previousBook != null) await RefreshCurves(previousBook.Page, true);
+        else if (watching == "market") await ReadMarket(dailyChart);
+        else { StopWatching(); return; }
         if (version != watchVersion) return;
         if (ReferenceEquals(previousTip,tip) && ReferenceEquals(previousMarket,market) &&
-            ReferenceEquals(previousPool,PoolLine.Points))
+            ReferenceEquals(previousBook,curves?.Book) && ReferenceEquals(previousPool,PoolLine.Points))
         {
             string error = Status.Text;
             StopWatching();

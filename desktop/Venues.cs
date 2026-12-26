@@ -9,8 +9,10 @@ using System.Threading.Tasks;
 
 namespace ZecClient;
 
-sealed record Pool(string Address,string Base,string Quote,string Label,decimal Volume,decimal Liquidity,Asset? Paired)
+sealed record Pool(string Address,string Base,string Quote,string Label,decimal Volume,decimal Liquidity,Asset? Paired,string Venue = "")
 {
+    internal bool SupportsCurve => Quote == PublicData.SolZec &&
+        (Venue is "pump-fun" or "pumpswap") && Paired?.Decimals == 6;
     public string VolumeUsd => FormattableString.Invariant($"${Volume:N0}");
     public string LiquidityUsd => FormattableString.Invariant($"${Liquidity:N0}");
     public override string ToString() => FormattableString.Invariant(
@@ -103,7 +105,7 @@ sealed partial class PublicData
                     paired=new Asset(Label(other),Label(other),other,digits,"");
                 var venue=dex.Length>11?dex[..10]+"…":dex;
                 result.Add(new Pool(address,a,b,$"{Label(a)}/{Label(b)}  {venue}",
-                    Metric(attrs.GetProperty("volume_usd").GetProperty("h24")),Metric(attrs.GetProperty("reserve_in_usd")),paired));
+                    Metric(attrs.GetProperty("volume_usd").GetProperty("h24")),Metric(attrs.GetProperty("reserve_in_usd")),paired,dex));
             }
             catch(Exception ex) when(ex is KeyNotFoundException or InvalidOperationException or InvalidDataException
                 or ArgumentNullException) { continue; }

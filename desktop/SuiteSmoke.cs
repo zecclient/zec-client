@@ -149,6 +149,11 @@ public partial class Suite
                 Check(s.terminal!.ToolTitle.Text == headings[tab], "terminal heading");
                 Wallet.Capture(s, "suite-tool-" + tab, 1236, 812);
             }
+            s.Go("Terminal", 7);
+            CheckToolLayout();
+            Check(s.terminal!.CurveSlot.Content is CurvePane && s.terminal.ToolTitle.Text == "ZEC curves", "curve view");
+            Wallet.Capture(s, "suite-curves", 1236, 812);
+            s.Go("Terminal", 5);
             var pools = s.terminal!.PoolList;
             var rows = new Pool[20];
             for (int i = 0; i < rows.Length; i++)
@@ -179,6 +184,8 @@ public partial class Suite
             s.Height = 635;
             CheckToolLayout();
             Wallet.Capture(s, "suite-nfts-compact", 920, 635);
+            s.Go("Terminal", 7);
+            CheckToolLayout();
             for (int tab = 0; tab < headings.Length; tab++)
             {
                 s.Go("Terminal", tab);

@@ -287,6 +287,16 @@ public sealed class Sculpture : FrameworkElement
             case "Coin":
                 Coin(128,98,-15,1.34,false);
                 break;
+            case "Curve":
+                for (int i=0; i<14; i++)
+                {
+                    double h=20+139*Math.Pow(i/13.0,2.55);
+                    double x=28+18*i;
+                    d.DrawRoundedRectangle(dark,hair,new Rect(x+4,179-h,13,h),6,6);
+                    d.DrawRoundedRectangle(i<9?silver:gold,rim,new Rect(x,177-h,13,h),6,6);
+                }
+                Coin(107,71,-19,.87,false);
+                break;
             case "Trade":
                 Coin(189,85,15,1,true);
                 Coin(105,117,-16,1,false);
