@@ -23,11 +23,21 @@ public partial class ChainWallet
     internal void PrepareCheckout(InvoiceTerms terms)
     {
         if (!CanTakeInvoice || !terms.Fresh(DateTimeOffset.UtcNow)) throw new InvalidDataException();
+        intent = "";
         invoice = terms;
         if (opened) { FillOrder(); Buttons(); }
-        else ChooseMode("Open");
+        else Navigate("Open");
         CancelInvoice.Visibility = Visibility.Visible;
         Notice.Text = $"zkSNARK #{terms.Item}   /   {terms.Coins} ZEC. Check the order in Checkout before paying.";
+    }
+
+    internal void WithdrawInvoice(CheckoutPane origin)
+    {
+        if (invoice == null || !origin.Matches(invoice) || pendingId != null ||
+            consent?.Task.IsCompletedSuccessfully == true) return;
+        consent?.TrySetCanceled();
+        ForgetOrder();
+        Notice.Text = "Invoice cleared. Check your Zilk Road account before starting another payment.";
     }
 
     void ForgetOrder()

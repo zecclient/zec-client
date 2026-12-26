@@ -213,6 +213,7 @@ public partial class CheckoutWindow : UserControl
         {
             timer.Stop();
             HidePayment();
+            Console.WriteLine("inactive");
             Status.Text = "Payment window closed or too little time left. Check order status before doing anything else.";
         }
     }
@@ -227,6 +228,7 @@ public partial class CheckoutWindow : UserControl
         if (account.Owns || state != "awaiting_deposit" || Listing.DepositStarted(result))
         {
             issued = true;
+            Console.WriteLine("inactive");
             timer.Stop();
             HidePayment();
             bool paid = state is "paid" or "completed";
@@ -277,14 +279,20 @@ public partial class CheckoutWindow : UserControl
     }
 
     TaskCompletionSource<bool>? pending;
-    internal void Reply(bool accepted) => pending?.TrySetResult(accepted);
+    internal void Reply(bool accepted)
+    {
+        // Only an explicit reply releases the request. A timeout is ambiguous.
+        var request = pending;
+        pending = null;
+        request?.TrySetResult(accepted);
+    }
 
     async Task<bool> OpenWallet(InvoiceTerms invoice)
     {
         if (pending != null) throw new InvalidOperationException();
-        pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var request = pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Console.WriteLine("review " + JsonSerializer.Serialize(invoice));
-        return await pending.Task.WaitAsync(TimeSpan.FromSeconds(12));
+        return await request.Task.WaitAsync(TimeSpan.FromSeconds(12));
     }
 
     const string Unavailable = "Could not verify the order or shielded receiver. Check status. Do not send again.";

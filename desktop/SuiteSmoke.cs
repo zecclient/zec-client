@@ -201,8 +201,8 @@ public partial class Suite
             s.WalletAction("Activity");
             Check(s.current == wallet && s.checkout == order, "return to receiving wallet");
             s.Go("Checkout");
-            if (Environment.GetEnvironmentVariable("ZEC_TEST_RECEIVER") is string address)
             {
+                var address = Asset.Native.Example;
                 var invoice = new InvoiceTerms(42,17,2000000,address,DateTimeOffset.UtcNow.AddMinutes(20));
                 async Task<bool> Offer(InvoiceTerms terms)
                 {
@@ -214,11 +214,25 @@ public partial class Suite
                 Check(!await Offer(invoice with { Address = address + "x" }), "invalid receiver");
                 Check(await Offer(invoice) && s.current == wallet, "invoice review");
                 Check(!await Offer(invoice), "duplicate");
+                s.Go("Checkout");
+                Check(!await Offer(invoice) && !wallet.CanTakeInvoice, "keep original invoice on return");
+                wallet.WithdrawInvoice(order);
+                Check(wallet.CanTakeInvoice && wallet.CancelInvoice.Visibility == Visibility.Collapsed,
+                    "withdraw inactive order");
+                Check(await Offer(invoice), "accept a fresh handoff after refusal");
+                s.Go("Checkout");
+                s.EndCheckout();
+                Check(s.current == tools && s.checkout == null && wallet.CanTakeInvoice &&
+                    wallet.CancelInvoice.Visibility == Visibility.Collapsed && !await Offer(invoice),
+                    "closing checkout removes unsigned invoice and rejects late replies");
+                // Keep a waiting checkout for the session lock test without launching a second process.
+                s.checkout = new CheckoutPane(s, new Collectible(42,null,"","",17,2000000,null,null,false,false));
+                s.BackToOrder.Visibility = Visibility.Visible;
             }
             Check(Application.Current.Windows.Count == 1, "one window");
             s.OnSessionSwitch(s, new SessionSwitchEventArgs(SessionSwitchReason.SessionLock));
             await Dispatcher.Yield(DispatcherPriority.Loaded);
-            Check(s.current == s.overview && s.checkout == null && !wallet.Unlocked, "lock all");
+            Check(s.current == s.overview && s.checkout == null && s.BackToOrder.Visibility == Visibility.Collapsed && !wallet.Unlocked, "lock all");
             Check(tools.InvoiceTo.Text == "" && tools.Due.Text == "" && tools.Holding.Text == "" &&
                 !tools.InvoiceTo.CanUndo && !tools.Holding.CanUndo, "clear terminal on lock");
             File.WriteAllText("desktop-pass.txt","verified");

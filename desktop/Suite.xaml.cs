@@ -189,6 +189,7 @@ public partial class Suite : Window
         if (checkout == null) return;
         if (current == checkout) Go("NFTs");
         var old = checkout;
+        main?.WithdrawInvoice(old);
         checkout = null;
         Views.Children.Remove(old);
         old.Dispose();

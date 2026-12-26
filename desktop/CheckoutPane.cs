@@ -61,6 +61,7 @@ internal sealed class CheckoutPane : Grid, IDisposable
 
     void Failed()
     {
+        suite.main?.WithdrawInvoice(this);
         Ready.TrySetResult(false);
         state.Text = "Checkout closed. Check existing orders before trying again.";
     }
@@ -87,6 +88,7 @@ internal sealed class CheckoutPane : Grid, IDisposable
                 }
                 else if (message == "receive" && suite.LocationName == "Checkout")
                     suite.WalletAction("Activity");
+                else if (message == "inactive") suite.main?.WithdrawInvoice(this);
                 else if (message == "lock") suite.LockAll(this, new RoutedEventArgs());
                 else if (message.StartsWith("review ", StringComparison.Ordinal) && message.Length <= 2055)
                 {

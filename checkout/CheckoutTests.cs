@@ -69,6 +69,15 @@ public partial class CheckoutWindow
         var window = new CheckoutWindow(listing) { buyer = buyer };
         try
         {
+            var refused = window.pending = new();
+            window.Reply(false);
+            if (window.pending != null || !refused.Task.IsCompletedSuccessfully || refused.Task.Result)
+                throw new InvalidOperationException();
+            var accepted = window.pending = new();
+            window.Reply(true);
+            window.Reply(false);
+            if (window.pending != null || !accepted.Task.IsCompletedSuccessfully || !accepted.Task.Result)
+                throw new InvalidOperationException();
             var click = new RoutedEventArgs();
             window.SignIn.Visibility = Visibility.Collapsed;
             window.Delivery.Text = buyer.Address;
