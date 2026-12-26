@@ -33,7 +33,6 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         SourceArt.Model = main ? "Cards" : "Test";
         Badge.Text = main ? "Real ZEC" : "Test coins";
         MinedLabel.Text = main ? "Balance · ZEC" : "MINED   /   TEST COINS";
-        ReceiverTitle.Text = "Receive " + Unit;
         ReceiverHint.Text = "Your shielded " + Network + " address.";
         DestinationLabel.Text = "ORCHARD-ONLY ADDRESS   /   " + Network.ToUpperInvariant();
         AmountLabel.Text = "AMOUNT   /   " + Unit;
@@ -43,6 +42,35 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         WatchSession();
         Profile.TextChanged += (_, _) => { FieldError.Visibility = Visibility.Collapsed; Reset(); Prompt(); };
         ChooseMode(Wallets(main).Length == 0 ? "Create" : "Open");
+    }
+
+    bool? compact;
+    protected override Size MeasureOverride(Size size)
+    {
+        bool small = size.Width < 940 || size.Height < 700;
+        if (compact != small)
+        {
+            compact = small;
+            WalletHeader.Height = new GridLength(small ? 54 : 78);
+            WalletTitle.FontSize = small ? 28 : 36;
+            NoticeBox.Margin = new Thickness(0, small ? 3 : 9, 0, small ? 3 : 9);
+            ReceiverTitle.Text = (small ? "Receive shielded " : "Receive ") + Unit;
+            ReceiverTitle.Margin = new Thickness(0, 0, 0, small ? 9 : 0);
+            ReceiverHint.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
+            WalletCard.Height = small ? 116 : 170;
+            BalanceFigure.Height = small ? 36 : 48;
+            BalanceFigure.Margin = small ? new Thickness(0, 3, 0, 2) : new Thickness(0, 16, 0, 9);
+            Checkpoint.Padding = small ? new Thickness(18, 10, 14, 10) : new Thickness(24, 20, 24, 20);
+            Meter.Width = small ? 82 : 120;
+            ScanFigure.Margin = small ? new Thickness(0, 4, 0, 4) : new Thickness(0, 11, 0, 7);
+            Origin.Margin = small ? new Thickness(0, 5, 0, 0) : new Thickness(0, 15, 0, 4);
+            Account.Padding = small ? new Thickness(18, 16, 18, 12) : new Thickness(28, 24, 28, 24);
+            Sources.Padding = small ? new Thickness(18, 14, 18, 14) : new Thickness(24, 20, 24, 20);
+            SyncArt.Height = small ? 46 : 110;
+            SourceTitle.FontSize = small ? 19 : 23;
+            Nav.Margin = new Thickness(0, 0, 0, small ? 12 : 20);
+        }
+        return base.MeasureOverride(size);
     }
 
     void Reset()
@@ -88,7 +116,7 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
         SyncArt.Visibility = Show(opened && pendingId == null);
         SourceDetail.Visibility = Show(opened || useNode);
         SourceDetail.Text = useNode ? "Connect to the Zcash server running on this computer." :
-            opened ? "Check for new transactions and update your balance." : "Set up the wallet with one connection. Your keys stay on this device.";
+            opened ? "Update your balance and recent payments." : "Set up the wallet with one connection. Your keys stay on this device.";
         SwitchSource.Content = useNode ? "Use public server" : "Use my node";
         PublicConnection.Visibility = Show(!useNode);
         LocalConnection.Visibility = Show(useNode);
@@ -313,6 +341,14 @@ public partial class ChainWallet : System.Windows.Controls.UserControl
             };
         }
         catch (Exception) when (generation != lockGeneration) { return null; }
+        catch (OperationCanceledException) when (op == "review" && consent?.Task.IsCanceled == true && !timer.IsCancellationRequested)
+        {
+            Notice.Text = "Review cancelled. Nothing was signed.";
+        }
+        catch (TimeoutException) when (op == "review" && consent?.Task.IsCompleted == false)
+        {
+            Notice.Text = "Review expired. Review the payment again to sign.";
+        }
         catch (OperationCanceledException) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Stopped. Unlock the wallet again to check the last saved state."; }
         catch (Exception) { refresh = true; Status.Text = "OFFLINE"; Notice.Text = "Wallet worker stopped. Reopen the wallet to check saved state."; }
         finally

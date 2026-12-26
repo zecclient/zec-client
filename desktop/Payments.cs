@@ -150,11 +150,24 @@ public partial class ChainWallet
         await Send("review", amount: zats);
     }
 
+    void CancelReview(object sender, RoutedEventArgs args)
+    {
+        if (consent?.TrySetCanceled() != true) return;
+        Sign.IsEnabled = DiscardReview.IsEnabled = false;
+        Unlock.Clear();
+    }
+
     void SignPayment(object sender, RoutedEventArgs args)
     {
-        if (Unlock.SecurePassword.Length == 0) { Unlock.Focus(); return; }
-        Sign.IsEnabled = false;
-        consent?.TrySetResult(true);
+        if (consent == null || consent.Task.IsCompleted) return;
+        if (Unlock.SecurePassword.Length == 0)
+        {
+            Notice.Text = "Enter your backup passphrase to sign this payment.";
+            Unlock.Focus();
+            return;
+        }
+        Sign.IsEnabled = DiscardReview.IsEnabled = false;
+        consent.TrySetResult(true);
     }
 
     async Task<byte[]> Approve(JsonElement review, CancellationToken token)
@@ -171,12 +184,17 @@ public partial class ChainWallet
         PaymentId.Text = review.GetProperty("txid").GetString();
         Validity.Text = $"Target block {review.GetProperty("target")}    /    Expiry {review.GetProperty("expiry")}";
         if (invoice != null) Validity.Text += $"   /   Pay by {invoice.Expires.UtcDateTime:HH:mm:ss} UTC";
-        Breakdown.Text = $"Payment   {Coins(amount)}\nFee       {Coins(fee)}\nTotal     {Coins(amount + fee)}\nChange    {Amount(review.GetProperty("change"))}";
-        Notice.Text = "Offline review. Cancel to discard. This approval expires in five minutes.";
+        ReviewAmount.Text = Coins(amount);
+        ReviewFee.Text = Coins(fee);
+        ReviewTotal.Text = Coins(amount + fee);
+        ReviewChange.Text = Amount(review.GetProperty("change"));
+        Notice.Text = "Check the recipient and total. This offline review expires in five minutes.";
         consent = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Account.Visibility = Sources.Visibility = Visibility.Collapsed;
+        Account.Visibility = Sources.Visibility = Stop.Visibility = Visibility.Collapsed;
+        WalletCard.Visibility = Checkpoint.Visibility = Visibility.Collapsed;
         Approval.Visibility = Visibility.Visible;
-        Sign.IsEnabled = true;
+        WalletScroll.ScrollToTop();
+        Sign.IsEnabled = DiscardReview.IsEnabled = true;
         Unlock.Focus();
         await consent.Task.WaitAsync(TimeSpan.FromMinutes(5), token);
         token.ThrowIfCancellationRequested();
@@ -195,8 +213,9 @@ public partial class ChainWallet
         PayTo.Clear();
         PaymentId.Clear();
         Validity.Text = "";
-        Breakdown.Text = "";
+        ReviewTitle.Text = ReviewAmount.Text = ReviewFee.Text = ReviewTotal.Text = ReviewChange.Text = "";
         Approval.Visibility = Visibility.Collapsed;
+        WalletCard.Visibility = Checkpoint.Visibility = opened ? Visibility.Visible : Visibility.Collapsed;
         Account.Visibility = Sources.Visibility = Visibility.Visible;
     }
 

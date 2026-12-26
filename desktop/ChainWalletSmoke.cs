@@ -50,6 +50,13 @@ public partial class ChainWallet
             Check(address.StartsWith(mainnet ? "u1" : "utest1", StringComparison.Ordinal), "network");
             Wallet.Capture(view, view.Network + "-ready");
             if (mainnet) Suite.TestHomeAmounts(view);
+            Wallet.Capture(view, view.Network + "-receive-compact", 765, 565);
+            Check(view.Total.TranslatePoint(new System.Windows.Point(view.Total.ActualWidth, 0), view.WalletCoin).X <= 1,
+                "coin overlaps balance");
+            Check(view.WalletScroll.ScrollableHeight <= 1, "receive requires scrolling");
+            CheckBounds(view.CopyButton);
+            CheckBounds(view.MakeRequest);
+            CheckBounds(view.BackupButton);
             foreach (var bad in new[] { "0", "-1", "1e-2", ".1", "1.", " 1", "1,2", "0.000000001", "21000001" })
                 Check(!ParseAmount(bad, out _), "invalid decimal");
             Check(ParseAmount("0.00000001", out var one) && one == 1, "one zatoshi");
@@ -60,20 +67,38 @@ public partial class ChainWallet
             await view.Send("review", amount: 2000000);
             Check(view.Notice.Text.Contains("different account") && view.consent == null, "self-send");
             Wallet.Capture(view, view.Network + "-compose");
+            var savedBalance = view.Confirmed.Text;
+            view.Confirmed.Text = view.Coins(3000000) + " available";
             var sample = JsonSerializer.SerializeToElement(new {
                 network = view.Chain, amount = 2000000, fee = 2000, change = 998000, txid = new string('a',64),
                 recipient = address, target = 4100000, expiry = 4100120
             });
-            using var stop = new CancellationTokenSource();
-            var approval = view.Approve(sample, stop.Token);
-            Check(view.PayTo.Text == address && view.Breakdown.Text.Contains("0.02002000 " + view.Unit), "review totals");
+            var approval = view.Approve(sample, CancellationToken.None);
+            Check(view.PayTo.Text == address && view.ReviewTotal.Text == "0.02002000 " + view.Unit &&
+                view.ReviewAmount.Text == "0.02000000 " + view.Unit && view.ReviewFee.Text == "0.00002000 " + view.Unit &&
+                view.ReviewChange.Text == "0.00998000 " + view.Unit, "review totals");
             Wallet.Capture(view, view.Network + "-review");
             CheckBounds(view.Sign);
-            stop.Cancel();
+            Wallet.Capture(view, view.Network + "-review-compact", 765, 565);
+            CheckBounds(view.Sign);
+            CheckBounds(view.DiscardReview);
+            Check(view.WalletScroll.ScrollableHeight <= 1, "review requires scrolling");
+            view.SignPayment(view.Sign, new System.Windows.RoutedEventArgs());
+            Check(!approval.IsCompleted && view.Notice.Text.Contains("passphrase"), "empty signing passphrase");
+            view.Unlock.Password = pass;
+            view.DiscardReview.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            view.SignPayment(view.Sign, new System.Windows.RoutedEventArgs());
+            Check(view.Unlock.Password.Length == 0 && !view.Sign.IsEnabled, "cancel clears review input");
             try { await approval; throw new InvalidDataException("approved after cancel"); }
             catch (OperationCanceledException) { }
             view.HideReview();
             Check(view.Unlock.Password.Length == 0 && view.consent == null, "cancelled");
+            using var stop = new CancellationTokenSource();
+            var timed = view.Approve(sample, stop.Token);
+            stop.Cancel();
+            try { await timed; throw new InvalidDataException("approved after timeout"); }
+            catch (OperationCanceledException) { }
+            view.HideReview();
             var approve = view.Approve(sample, CancellationToken.None);
             view.Unlock.Password = pass;
             view.SignPayment(view.Sign, new System.Windows.RoutedEventArgs());
@@ -85,6 +110,7 @@ public partial class ChainWallet
                     response.GetProperty("op").GetString() == "approve", "approval changed");
             }
             finally { CryptographicOperations.ZeroMemory(data); view.HideReview(); }
+            view.Confirmed.Text = savedBalance;
             view.LoadPayment(JsonSerializer.SerializeToElement(new {
                 payment = new { state = "uncertain", review = sample }, history = Array.Empty<int>()
             }));
@@ -189,13 +215,22 @@ public partial class ChainWallet
                 view.ValueInput.Text = "0.02";
             }
             var interruptedApproval = view.Approve(sample, CancellationToken.None);
+            if (mainnet)
+            {
+                Wallet.Capture(view, "mainnet-order-compact", 765, 565);
+                CheckBounds(view.DiscardReview);
+                CheckBounds(view.Sign);
+                Check(view.ReviewTitle.Text.Contains("#42") && view.Validity.Text.Contains("Pay by") &&
+                    view.WalletScroll.ScrollableHeight <= 1, "order review layout");
+            }
             view.Unlock.Password = pass;
             view.LockView();
             try { await interruptedApproval; throw new InvalidDataException("approved after lock"); }
             catch (OperationCanceledException) { }
             Check(view.invoice == null && !view.Destination.IsReadOnly && !view.ValueInput.IsReadOnly, "clear checkout");
             Check(view.consent == null && view.Unlock.Password.Length == 0 && view.PayTo.Text == "" &&
-                view.Breakdown.Text == "" && view.PaymentId.Text == "" && view.Validity.Text == "" &&
+                view.ReviewAmount.Text == "" && view.ReviewFee.Text == "" && view.ReviewTotal.Text == "" &&
+                view.ReviewChange.Text == "" && view.ReviewTitle.Text == "" && view.PaymentId.Text == "" && view.Validity.Text == "" &&
                 view.Destination.Text == "" && view.ValueInput.Text == "" && !view.Destination.CanUndo, "review lock");
             File.WriteAllText("desktop-pass.txt", $"verified {stall}");
         }
