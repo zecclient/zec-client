@@ -86,9 +86,11 @@
       <Border Height="1" Background="#35373A" Margin="0,10,0,22"/>
       <TextBlock x:Name="Step" FontWeight="SemiBold" FontSize="18"/>
       <TextBlock x:Name="Guide"/>
+      <Button x:Name="Wallet" Click="OpenReceivingWallet" Content="Open receiving wallet" Background="#E8E6DC"/>
       <Button x:Name="Action" IsEnabled="False" Click="Next" Content="Check signed-in account"/>
       <Button x:Name="External" Click="Scan" Content="Use a shielded wallet QR" Visibility="Collapsed" Background="#E8E6DC"/>
       <Button x:Name="Refresh" Click="CheckStatus" Content="Check order status" Visibility="Collapsed" Background="#E8E6DC"/>
+      <Button x:Name="Account" Click="ToggleAccount" Visibility="Collapsed" Content="View Zilk Road account" Background="#E8E6DC"/>
       <TextBlock Text="Never enter a wallet passphrase or seed in the Zilk Road panel. Signing happens in your wallet." Style="{StaticResource Key}" Margin="0,14,0,0"/>
      </StackPanel>
     </ScrollViewer>

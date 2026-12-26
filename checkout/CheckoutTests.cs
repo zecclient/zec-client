@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Windows;
 
 namespace ZecClient;
 
@@ -36,6 +37,9 @@ internal static class CheckoutTests
             buyerAddress = buyer.Address, expiresAt = now.AddMinutes(20).UtcDateTime };
         Order Read(object x, Order? prev = null) =>
             listing.Payable(JsonSerializer.SerializeToElement(x), buyer, prev, now);
+        Require(!Listing.DepositStarted(JsonSerializer.SerializeToElement(new { depositedZec = "0.00000000" })));
+        Require(Listing.DepositStarted(JsonSerializer.SerializeToElement(new { depositedZec = "0.00000001" })));
+        Require(Listing.DepositStarted(JsonSerializer.SerializeToElement(new { depositedZec = "unknown" })));
         var order = Read(raw);
         Require(Read(raw, order) == order);
         foreach (var change in new object[] {
@@ -60,6 +64,39 @@ internal static class CheckoutTests
             Require(!CheckoutWindow.OpenWallet(invoice with { Address = address + "x" }).GetAwaiter().GetResult());
             Require(!CheckoutWindow.OpenWallet(invoice with { Expires = now }).GetAwaiter().GetResult());
         }
+        CheckoutWindow.TestNavigation(listing, buyer, order);
         return 0;
+    }
+}
+
+public partial class CheckoutWindow
+{
+    internal static void TestNavigation(Listing listing, Buyer buyer, Order order)
+    {
+        // Never show the window. The hosted session starts on Loaded.
+        var window = new CheckoutWindow(listing) { buyer = buyer };
+        try
+        {
+            var click = new RoutedEventArgs();
+            window.SignIn.Visibility = Visibility.Collapsed;
+            window.Delivery.Text = buyer.Address;
+            window.ToggleAccount(window.Account, click);
+            if (window.buyer != null || window.Delivery.Text.Length != 0 ||
+                window.SignIn.Visibility != Visibility.Visible || !window.Action.IsEnabled)
+                throw new InvalidOperationException();
+
+            window.SignIn.Visibility = Visibility.Collapsed;
+            window.attempted = true;
+            window.buyer = buyer;
+            window.order = order;
+            window.Qr.Visibility = Visibility.Visible;
+            window.ToggleAccount(window.Account, click);
+            window.ToggleAccount(window.Account, click);
+            if (window.session != null || window.order != order || window.buyer != buyer ||
+                window.Action.Visibility != Visibility.Collapsed || window.Qr.Visibility != Visibility.Collapsed ||
+                window.Refresh.Visibility != Visibility.Visible || window.SignIn.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException();
+        }
+        finally { window.Close(); }
     }
 }

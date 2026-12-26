@@ -68,9 +68,19 @@ internal sealed record Listing(int Item, long Id, long Amount)
         return value.GetProperty("status").GetString() ?? throw new InvalidDataException();
     }
 
+    // A delayed balance update must not turn a deposit into a second invoice.
+    internal static bool DepositStarted(JsonElement value)
+    {
+        if (!value.TryGetProperty("depositedZec", out var deposit)) return false;
+        var text = deposit.ValueKind == JsonValueKind.String ? deposit.GetString() : deposit.GetRawText();
+        return text is not { Length: > 0 and <= 17 } ||
+            !decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ||
+            amount != 0;
+    }
+
     internal Order Payable(JsonElement value, Buyer buyer, Order? prior, DateTimeOffset now)
     {
-        if (buyer.Owns || State(value, buyer, prior) != "awaiting_deposit" ||
+        if (buyer.Owns || DepositStarted(value) || State(value, buyer, prior) != "awaiting_deposit" ||
             AmountOf(value, "remainingZec") != Amount ||
             value.TryGetProperty("requiresMemo", out var required) && required.ValueKind != JsonValueKind.False)
             throw new InvalidDataException();

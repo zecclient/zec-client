@@ -50,7 +50,7 @@ public partial class CheckoutWindow : Window
     {
         if (busy || ended) return;
         busy = true;
-        Action.IsEnabled = External.IsEnabled = Refresh.IsEnabled = false;
+        Account.IsEnabled = Action.IsEnabled = External.IsEnabled = Refresh.IsEnabled = false;
         try { await operation(); }
         catch (Exception)
         {
@@ -64,8 +64,57 @@ public partial class CheckoutWindow : Window
         finally
         {
             busy = false;
-            Refresh.IsEnabled = true;
+            Account.IsEnabled = Refresh.IsEnabled = true;
         }
+    }
+
+    void OpenReceivingWallet(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var wallet = Process.Start(new ProcessStartInfo(
+                Path.Combine(AppContext.BaseDirectory, "ZecClient.exe"), "--mainnet")
+            {
+                UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory
+            }) ?? throw new IOException();
+            Status.Text = "Sync the receiving wallet. Open Activity and read the incoming memo there.";
+        }
+        catch (Exception) { Status.Text = "Could not start the receiving wallet. Check the installed package."; }
+    }
+
+    void ToggleAccount(object sender, RoutedEventArgs e)
+    {
+        if (busy || ended) return;
+        if (SignIn.Visibility != Visibility.Visible)
+        {
+            HidePayment();
+            Summary.Visibility = Refresh.Visibility = Visibility.Collapsed;
+            SignIn.Visibility = Wallet.Visibility = Visibility.Visible;
+            if (!attempted)
+            {
+                // Recheck both the delivery account and the ask after returning.
+                buyer = null;
+                Delivery.Clear();
+                Account.Visibility = Visibility.Collapsed;
+                Action.Content = "Check signed-in account";
+                Action.Visibility = Visibility.Visible;
+                Action.IsEnabled = true;
+            }
+            else if (order == null) Account.Visibility = Visibility.Collapsed;
+            else Account.Content = "Return to order";
+            Step.Text = "Zilk Road account";
+            Guide.Text = "Check the account that receives the item. If your session expired, sign in again with the same account.";
+            Status.Text = attempted ? "Check your activity before taking any further action." : "No order opened.";
+            return;
+        }
+
+        if (order == null) return;
+        SignIn.Visibility = Wallet.Visibility = Visibility.Collapsed;
+        Account.Content = "View Zilk Road account";
+        Summary.Visibility = Refresh.Visibility = Visibility.Visible;
+        Step.Text = "03   Order status";
+        Guide.Text = "Check the order again with the original account. Never pay twice.";
+        Status.Text = "Return to the wallet for transaction confirmation.";
     }
 
     async Task<Buyer> ReadBuyer()
@@ -90,8 +139,8 @@ public partial class CheckoutWindow : Window
         listing.Check(await session!.Item(listing));
         buyer = account;
         Delivery.Text = account.Address;
-        SignIn.Visibility = Visibility.Collapsed;
-        Summary.Visibility = Visibility.Visible;
+        SignIn.Visibility = Wallet.Visibility = Visibility.Collapsed;
+        Summary.Visibility = Account.Visibility = Visibility.Visible;
         Step.Text = "02   Review order";
         Guide.Text = "Check the delivery address against your Zilk Road account. Opening this order reserves no funds and does not guarantee delivery.";
         Status.Text = "Confirm the account, item and price. No payment will be sent.";
@@ -176,7 +225,7 @@ public partial class CheckoutWindow : Window
         if (account.Id != buyer!.Id || account.Address != buyer.Address) throw new InvalidDataException();
         var result = (await session!.Read(order!)).GetProperty("order");
         var state = listing.State(result, account, order);
-        if (account.Owns || state != "awaiting_deposit")
+        if (account.Owns || state != "awaiting_deposit" || Listing.DepositStarted(result))
         {
             issued = true;
             timer.Stop();
@@ -184,7 +233,7 @@ public partial class CheckoutWindow : Window
             bool paid = state is "paid" or "completed";
             Status.Text = paid && account.Owns ? "Zilk Road reports payment and lists this item in your account."
                 : paid ? "Zilk Road reports payment. Delivery has not been verified yet."
-                : "Order no longer payable. Check your Zilk Road account. Do not pay again.";
+                : "Payment unavailable. View your account here and check activity. Do not pay again.";
             return false;
         }
         listing.Payable(result, account, order, DateTimeOffset.UtcNow);
