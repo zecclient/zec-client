@@ -10,7 +10,6 @@ namespace ZecClient;
 
 public partial class App : Application
 {
-    readonly Task<BitmapFrame> ghost = Task.Run(() => Image("Ghost"));
     readonly Task<BitmapFrame>? skyline = Environment.GetCommandLineArgs() is [_, "--terminal" or "--terminal-test"]
         ? null : Task.Run(() => Image("Skyline"));
 
@@ -44,7 +43,8 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        Resources.Add("GhostImage", await ghost);
+        // WPF reads the icon's decoder on the UI thread even for a frozen frame.
+        Resources.Add("GhostImage", Image("Ghost"));
         if (skyline != null) Resources.Add("SkylineImage", await skyline);
         if (e.Args.Length == 0 || e.Args is ["--mainnet"] or ["--testnet"])
         {
