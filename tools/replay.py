@@ -87,6 +87,8 @@ def serve(mainnet=False, *, source=None):
             "GetTreeState": grpc.unary_unary_rpc_method_handler(source.tree),
             "GetBlockRange": grpc.unary_stream_rpc_method_handler(source.blocks_in_order)
         }
+        if hasattr(source, "transaction"):
+            methods["GetTransaction"] = grpc.unary_unary_rpc_method_handler(source.transaction)
         if hasattr(source, "submit"):
             methods["SendTransaction"] = grpc.unary_unary_rpc_method_handler(source.submit)
         handler = grpc.method_handlers_generic_handler("cash.z.wallet.sdk.rpc.CompactTxStreamer", methods)

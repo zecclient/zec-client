@@ -25,6 +25,7 @@ struct Request {
     password: Option<String>,
     backup: Option<String>,
     recipient: Option<String>,
+    purchase: Option<crate::payment::Purchase>,
     amount: Option<u64>,
     txid: Option<String>,
 }
@@ -101,6 +102,7 @@ pub async fn execute_on(
             | "status"
             | "open"
             | "export"
+            | "memo"
             | "create"
             | "restore"
             | "review"
@@ -108,10 +110,14 @@ pub async fn execute_on(
             | "retry"
     ) || (!new && op != "open" && request.password.is_some())
         || (op != "restore" && request.backup.is_some())
-        || (!matches!(op, "create" | "sync" | "repair" | "broadcast" | "retry") && allow.is_some())
+        || (!matches!(
+            op,
+            "create" | "sync" | "repair" | "broadcast" | "retry" | "memo"
+        ) && allow.is_some())
         || (op == "review") != request.amount.is_some()
         || (op == "review") != request.recipient.is_some()
-        || send != request.txid.is_some()
+        || (op != "review" && request.purchase.is_some())
+        || (send || op == "memo") != request.txid.is_some()
     {
         return Err("invalid operation");
     }
@@ -175,6 +181,11 @@ pub async fn execute_on(
             let (seed, _) = recovery::open(&read_backup(&dir)?, pass, network)?;
             ledger.verify_seed(&seed)?;
         }
+        if op == "memo" {
+            let id = request.txid.as_deref().ok_or("payment ID required")?;
+            result["memos"] = json!(ledger.read_memo(&dir, id, port, allow).await?);
+            return Ok(result);
+        }
         let initial = ledger.snapshot()?;
         let mut outbox = Outbox::open(root, network, &initial.address)?;
         if op == "sync" || op == "repair" || send {
@@ -199,10 +210,12 @@ pub async fn execute_on(
             result["source"] = source.name.into();
         } else if op == "review" {
             outbox.available(&ledger)?;
-            let plan = ledger.plan(
+            crate::payment::check_deadline(network, request.purchase)?;
+            let mut plan = ledger.plan(
                 request.recipient.as_deref().ok_or("address required")?,
                 request.amount.ok_or("amount required")?,
             )?;
+            plan.purchase = request.purchase;
             let review = plan.review()?;
             let Some(confirm) = approval else {
                 return Ok(json!({"ok":true,"review":review}));
