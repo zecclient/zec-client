@@ -1,6 +1,6 @@
 # Verify a build
 
-The desktop preview runs independently of these development checks. Build once with `python tools/build.py` to populate the two Cargo caches. Run the following commands from the repository root.
+The desktop preview runs independently of these development checks. Build once with `python tools/build.py` to populate Cargo and restore the locked WebView2 package to the NuGet cache. Run the following commands from the repository root.
 
 ## Run the Rust tests
 
@@ -38,7 +38,7 @@ The Windows tests use temporary profiles, a loopback replay server and hidden ap
 
 The gate places reports and benchmark executables under `.git/zec-gate`. Keep them local. Changes are compared with both the original workload and the previous accepted revision. Desktop comparisons require a passing reference package on the same machine.
 
-The historical desktop baseline pins a different SDK and runtime. Keep the required .NET 9 toolchain isolated for that comparison. The current desktop and playground use .NET 10. A development comparison is not a clean release qualification.
+The historical desktop baseline pins a different SDK and runtime. Keep the required .NET 9 toolchain isolated for that comparison. The current desktop, checkout and playground use .NET 10. A development comparison is not a clean release qualification.
 
 For a fresh benchmark checkout, start at the first complete desktop build. Run these commands from an empty directory after installing the development dependencies. This separate checkout keeps benchmark caches independent of your working branch.
 

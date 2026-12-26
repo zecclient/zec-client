@@ -1,6 +1,6 @@
 # Terminal contracts
 
-The shielded wallet, offline lab and read-only terminal run in separate Windows processes. They share UI resources. Only the lab starts `zec-lab.exe`. The terminal starts `zec-inspect.exe` with an empty environment except SystemRoot and a single JSON request on stdin. The helper has no storage, wallet, signing or network calls. Process separation prevents accidental sharing through app state. Other software running as this Windows user may still access wallet files.
+The shielded wallet, offline lab, terminal and checkout run in separate Windows processes. They share UI resources. Only the lab starts `zec-lab.exe`. The terminal starts `zec-inspect.exe` with an empty environment except SystemRoot and a single JSON request on stdin. The helper has no storage, wallet, signing or network calls. Process separation prevents accidental sharing through app state. Other software running as this Windows user may still access wallet files.
 
 ## Data sources
 
@@ -15,9 +15,29 @@ The shielded wallet, offline lab and read-only terminal run in separate Windows 
 | Pool detail | GeckoTerminal | Selected pool address for hourly candles and trades |
 | Signed estimate | [NEAR 1Click](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) | Pair, amount, illustrative addresses, deadline, tolerance, optional partner JWT |
 | Existing route status | [NEAR 1Click](https://docs.near-intents.org/integration/distribution-channels/1click-api/about-1click-api) | Deposit address and optional deposit memo in the HTTPS request URL, after one-time consent |
+| Load zkSNARKs | [Zilk Road](https://zilkroad.com/market) | Collection request and, by default, the item numbers of visible images |
+| Review in ZEC Client | [Zilk Road account](https://zilkroad.com/account) and hosted verification services | IP, browser session, account address and selected item |
+| Open unpaid order | Zilk Road | Signed-in account, listing ID and delivery address |
+| Check order status | Zilk Road | Private order code and account session |
+| Read an incoming memo | Selected lightwalletd server | One transaction ID and the connection IP |
 | Address or invoice | Local process only | No remote data |
 
-There is no feed or retry worker. Requests are bounded and cancellable. The client bypasses proxies and follows no redirects. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
+There is no feed or retry worker. Requests are bounded and cancellable. The terminal's HTTP data client bypasses proxies and follows no redirects. Embedded sign-in uses WebView2 networking and the merchant's own page resources. Successful snapshots stay in the process until refreshed or closed. Snapshots are not consensus verification or wallet synchronization. A server can report inaccurate data. Loopback authentication is for a trusted local service only. Never expose that RPC port publicly.
+
+## Collectibles
+
+**NFTs** reads the [zkSNARKs](https://zksnarks.net/) collection on demand. Search, filter and saved items stay in memory. The gallery requests up to six visible PNGs with two concurrent reads and a cache of 18 thumbnails. Selecting **Text only** stops pending image loads and clears the cache. It cannot undo prior network requests.
+
+**Check listing** fetches a new snapshot and compares the item, listing ID and integer amount. Within 30 seconds, **Review in ZEC Client** starts `ZecCheckout.exe` with those three public values. This is an experimental integration with Zilk Road's web application. Its endpoints and response fields can change. Only fixed asks are supported. The client has no bids, auction settlement or resale workflow.
+
+1. Sign in using Zilk Road's embedded account page. Never enter wallet secrets there. Use **Activity** in a synced wallet to read an incoming text memo. Each lookup requests one recent incoming transaction and checks its ID and height against the local scan. A public request requires separate permission.
+2. Confirm the account address that will receive the item. **Open unpaid order** rechecks the account and ask, then requests one order. Save the private order code. A timeout can leave an order open. Check the merchant account before trying again.
+3. The client requires an unpaid, unexpired order for the exact amount, with no required payment memo. It accepts a mainnet unified deposit address with an Orchard receiver. The wallet pays only that receiver. If its encoding differs, compare both addresses in checkout. Unsupported receivers and partial deposits stop the flow.
+4. Select **Review in ZEC Client wallet** or use a compatible wallet to scan the [ZIP 321](https://zips.z.cash/zip-0321) QR. Use one method only. The checkout session and order code never go to the signing worker. The signed payment record includes the item, listing and deadline on disk. Neither the transaction nor its memo includes those fields.
+5. Check amount, destination, network fee and deadline in the wallet. Verify the order is still payable before broadcast. ZEC Client refuses signing and submission with 90 seconds or less remaining. A QR cannot enforce this. A transaction already broadcast can confirm later. A local reservation remains until the wallet sees confirmation or chain expiry.
+6. Check the wallet for confirmation and **Check order status** for Zilk Road’s payment and account reports. They are separate checks. The first confirmed payment may win a contested listing. Never resend to resolve delayed status. Consult the merchant about disputes, delivery and refunds.
+
+Checkout uses a fresh InPrivate profile. Close checkout to end the session. Normal shutdown attempts to remove the temporary profile. A crash or locked files can leave temporary data. Opening the gallery does not start WebView2. The native wallet independently validates the invoice and requires its own signing and broadcast actions. The wallet cannot authenticate the merchant from an address alone.
 
 ## Payment requests
 

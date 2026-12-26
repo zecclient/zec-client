@@ -2,6 +2,10 @@
 
 ## 0.1.0-beta.9 (candidate)
 
+- Browse zkSNARKs with on-demand thumbnails, local search and a text-only option.
+- Add experimental Zilk Road sign-in, native fixed-price order review and a shielded payment handoff.
+- Read incoming text memos on request. Require separate permission to disclose a transaction ID to a public server.
+- Bind checkout details to local payment approval and check the merchant deadline again before submission.
 - Require the backup passphrase to open the desktop wallet. Clear the view on manual lock, idle timeout, Windows session lock and suspend.
 - Keep submission confirmation in the wallet window so locking clears the pending confirmation.
 

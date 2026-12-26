@@ -4,14 +4,14 @@
 
 **The default window uses Zcash mainnet.** This unsigned build is experimental and unaudited. Mainnet transactions move real ZEC and can be irreversible. Use the offline lab or testnet for evaluation. Never use a production wallet or send funds to a sample address.
 
-Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the Windows x64 .NET 10 Desktop Runtime.
+Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the Windows x64 .NET 10 Desktop Runtime. Checkout also uses the Microsoft Edge WebView2 Runtime.
 
 | Start | Environment |
 | --- | --- |
 | `ZecClient.exe` or `ZecClient.exe --mainnet` | Mainnet, real ZEC |
 | `ZecClient.exe --testnet` | Testnet, test coins (TAZ) |
 | `ZecClient.exe --lab` | Offline synthetic accounts |
-| `ZecClient.exe --terminal` | Separate read-only tools |
+| `ZecClient.exe --terminal` | Terminal and marketplace |
 
 ## Create a wallet and verify recovery
 
@@ -41,6 +41,7 @@ Choose **Terminal**, or launch `ZecClient.exe --terminal` directly. The terminal
 - **Venues** shows the ZEC perpetual on Hyperliquid and bridged ZEC pools on GeckoTerminal. Choose a pool, check its mint addresses, then load hourly prices and recent trades. Each lookup is optional.
 - **Swap / Bridge** requests a signed price estimate from NEAR 1Click. Reverse the pair to change direction. The preview uses public test addresses and sends the pair and amount, never your payment address. There is no deposit, signing or execution. Never pay an example address. A quoted payout does not guarantee shielded settlement.
 - **Track an existing 1Click deposit** is inside Swap / Bridge. A lookup sends the deposit address and optional memo to the provider after a separate confirmation. Verify any reported settlement in the destination wallet.
+- **NFTs** loads the zkSNARKs collection on demand. Zilk Road sees your IP and visible image IDs. Choose **Text only** first to skip images. Search by number or trait, select a fixed ask and choose **Check listing**, then **Review in ZEC Client**.
 - **Privacy** checks an address locally. A unified address may contain public and shielded receivers.
 - **Payments** creates a ZIP 321 link and QR code locally. Use a fresh unified receiving address you control with an Orchard receiver and no public or unknown receivers. Verify ownership, network and amount independently. Anyone with the link can read those details. Clipboard history may retain them. This tool does not monitor or collect payments.
 
@@ -69,3 +70,12 @@ An interrupted operation may leave an input reserved. The lab refuses to reuse i
 ## Command line
 
 Close the desktop app first. Start `zec-lab.exe` and enter `help` for available commands. Each command arrives on standard input. The CLI emits a JSON object per line. It reports a nonzero exit code if any command was rejected. The CLI and desktop use the same local sessions.
+
+## Zilk Road checkout
+
+Experimental. The signed-in order and delivery flow still needs live verification. A real order can involve a deadline, a competing payment and refund risk.
+
+1. Sign in inside checkout. Never enter a wallet password or seed into the embedded page. To retrieve a verification memo, sync the receiving wallet and open **Activity**. Select the receipt and use **Read locally** or approve **Public server once**. A lookup reveals the transaction ID to that server. Enter the code only in the verification page.
+2. Check the delivery address and item. **Open unpaid order** creates an order with Zilk Road. Save the order code privately. If creation times out, check your account before trying again.
+3. Review the exact amount and deposit. Choose one payment method. In the ZEC Client wallet, open your mainnet profile, sync, review the Orchard receiver and fee, and sign locally. Check the order again before approving broadcast. The wallet refuses late submissions. An external wallet using the QR cannot enforce the order deadline.
+4. Check **Activity** for the transaction and **Check order status** for payment and ownership reported by Zilk Road. A delayed status is never a reason to pay twice. Keep checkout open until you have recorded the result. Closing ends the session.
