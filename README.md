@@ -43,7 +43,7 @@ The build fetches both locked Rust dependency sets and assembles the desktop, ch
 
 | Start from the build directory | What opens | Network activity |
 | --- | --- | --- |
-| `ZecClient.exe` | Home with local wallets, activity and shortcuts | Starts offline |
+| `ZecClient.exe` | Home with local wallets, [activity](FIRST-RUN.md#find-a-payment) and shortcuts | Starts offline |
 | `ZecClient.exe --mainnet` | [Shielded wallet](PAYMENTS.md) on Zcash mainnet | Local or single-use public sync and broadcast |
 | `ZecClient.exe --lab` | [Payment lab](FIRST-RUN.md) with two synthetic accounts | Offline |
 | `ZecClient.exe --testnet` | [Testnet wallet](PAYMENTS.md) with separate accounts and test coins | Local or single-use public sync and broadcast |

@@ -16,7 +16,7 @@ Extract the complete folder. Keep all files beside `ZecClient.exe`. Install the 
 
 Use the left sidebar to switch views in one window. **Ctrl+1** through **Ctrl+6** open Home, Wallet, Terminal, NFTs, Lab and Testnet. **Ctrl+L** locks both wallets, clears private terminal fields and closes checkout.
 
-Home masks names and amounts. Select a card to unlock that wallet. **Show balance** displays the total and available ZEC from the last scan. A saved reading can be outdated. Sync before spending.
+Home masks names and amounts. Select a card to unlock that wallet. Use the arrows to browse multiple wallets. **Show names** reveals wallet names and keeps balances hidden. **Show balance** displays the total and available ZEC from the last scan. A saved reading can be outdated. Sync before spending.
 
 ## Create a wallet and verify recovery
 
@@ -26,6 +26,12 @@ Home masks names and amounts. Select a card to unlock that wallet. **Show balanc
 4. On **Receive**, choose **Save backup** and keep the passphrase separately. Lock the wallet. Choose **Restore**, enter a different name and the original passphrase, then select your encrypted .age file. Verify that the restored address matches. Sync to rebuild balances.
 5. Select **Open**, choose **Show saved wallets**, select a name and enter its passphrase. **Unlock wallet** works offline. The view locks after five minutes of wallet inactivity and on Windows session lock. Signing requires separate approval.
 6. Each sync scans up to 256 blocks. Repeat until caught up. The checkpoint reflects the most recent completed scan. A chain mismatch stops sync. Investigate the source before using **Repair** to rescan from a recent common checkpoint. Deep forks may require fresh recovery.
+
+## Find a payment
+
+Choose **Activity** in an unlocked wallet. The list shows up to 25 recent mined transactions, newest blocks first. **Received** adds to the balance and **Spent** includes the fee. Select a row for its confirmation count and full transaction ID. **All payments** returns to the list.
+
+For a receipt, choose **Read locally** to request its memo from your node or **Public server once** to review a single public request. The selected server sees the transaction ID. The wallet decrypts the memo on this device. **Hide memo** clears it. A new scan also clears the text.
 
 ## Review and send test coins
 
@@ -96,4 +102,4 @@ Experimental. The signed-in order and delivery flow still needs live verificatio
 1. Sign in inside checkout. Never enter a wallet password or seed into the embedded page. Choose **Open receiving wallet** to switch to the wallet. Select **Checkout** in the title bar to return. To retrieve a verification memo, sync that wallet and open **Activity**. Select the receipt and use **Read locally** or approve **Public server once**. A lookup reveals the transaction ID to that server. Enter the code only in the verification page.
 2. Check the delivery address and item. **Open unpaid order** creates an order with Zilk Road. Save the order code privately. If creation times out, check your account before trying again.
 3. Review the exact amount and deposit. Choose one payment method. In the ZEC Client wallet, open your mainnet wallet, sync, review the Orchard receiver and fee, and sign locally. Check the order again before approving broadcast. The wallet refuses late submissions. An external wallet using the QR cannot enforce the order deadline.
-4. Check **Activity** for the transaction and **Check order status** for payment and ownership reported by Zilk Road. A delayed status is never a reason to pay twice. Keep checkout open until you have recorded the result. If sign-in expires, choose **View Zilk Road account**, sign in again and choose **Return to order**. Recheck the order before paying. Closing checkout ends the session.
+4. Check **Activity** for the transaction and **Check order status** for payment and ownership reported by Zilk Road. A delayed status is never a reason to pay twice. Keep checkout open until you have recorded the result. If sign-in expires, choose **View Zilk Road account**, sign in again and choose **Return to order**. Recheck the order before paying. Closing checkout ends the session and clears its unsigned invoice. Signed transactions stay in the wallet. Closing the window does not cancel a merchant order.

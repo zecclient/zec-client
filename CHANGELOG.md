@@ -11,6 +11,8 @@
 - Review signed 1Click deposit instructions for SOL, USDC and bridged ZEC on Solana against native ZEC. Require a transparent Zcash wallet and a separate external transfer.
 - Browse zkSNARKs with on-demand thumbnails, local search and a text-only option.
 - Add experimental Zilk Road sign-in, native fixed-price order review and a shielded payment handoff.
+- Separate saved wallet names from balance visibility on Home. Show mined payments as selectable rows with confirmation counts and transaction IDs.
+- Clear a matching unsigned invoice when checkout closes or the order becomes unavailable. Allow another review after an explicit refusal and a fresh order check.
 - Read incoming text memos on request. Require separate permission to disclose a transaction ID to a public server.
 - Bind checkout details to local payment approval and check the merchant deadline again before submission.
 - Require the backup passphrase to open the desktop wallet. Clear the view on manual lock, idle timeout, Windows session lock and suspend.
