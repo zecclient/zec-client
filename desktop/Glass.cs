@@ -20,7 +20,7 @@ static class Finish
     {
         var b = new LinearGradientBrush { StartPoint = new Point(.18,0), EndPoint = new Point(.82,1) };
         for (int i=0; i<colors.Length; i++)
-            b.GradientStops.Add(new GradientStop(ColorOf(colors[i]).Color, (double)i/(colors.Length-1)));
+            b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(colors[i]), (double)i/(colors.Length-1)));
         b.Freeze();
         return b;
     }
@@ -56,6 +56,7 @@ public sealed class Plate : Border
     public string Tone { get; set; } = "Glass";
     public string Stamp { get; set; } = "";
     public bool Lines { get; set; }
+    static readonly Dictionary<string, Geometry> icons = new();
     public Plate()
     {
         CornerRadius = new CornerRadius(30);
@@ -100,14 +101,14 @@ public sealed class Plate : Border
         }
         else shape = new RectangleGeometry(new Rect(1,1,w-1,h-1),r,r);
         dc.DrawGeometry(fill, new Pen(Finish.Rim,1.1),shape);
-        dc.PushClip(shape);
         if (Lines)
         {
+            dc.PushClip(shape);
             var pen = new Pen(bright ? Finish.Etch : Finish.Line,.85);
             for(int i=0; i<21; i++)
                 dc.DrawEllipse(null,pen,new Point(w*.86,h*1.82),w*.47+i*6,h*1.15+i*4);
+            dc.Pop();
         }
-        dc.Pop();
         if (!stamp) return;
         dc.DrawEllipse(bright ? Finish.Carbon : Finish.Gold,new Pen(Finish.Rim,1),new Point(w-29,29),27,27);
         dc.PushTransform(new TranslateTransform(w-41,17));
@@ -124,7 +125,13 @@ public sealed class Plate : Border
             "cube" => "M12 1 L22 7 V17 L12 23 L2 17 V7 Z M2 7 L12 13 L22 7 M12 13 V23",
             _ => "M12 1 L21 5 V12 Q21 19 12 23 Q3 19 3 12 V5 Z M8 12 L11 15 16 9"
         };
-        dc.DrawGeometry(null,new Pen(bright ? Brushes.White : Finish.Ink,1.7) { LineJoin=PenLineJoin.Round },Geometry.Parse(icon));
+        if (!icons.TryGetValue(icon, out var symbol))
+        {
+            symbol = Geometry.Parse(icon);
+            symbol.Freeze();
+            icons.Add(icon, symbol);
+        }
+        dc.DrawGeometry(null,new Pen(bright ? Brushes.White : Finish.Ink,1.7) { LineJoin=PenLineJoin.Round },symbol);
         dc.Pop();
     }
 }

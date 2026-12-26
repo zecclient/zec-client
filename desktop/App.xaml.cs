@@ -10,7 +10,7 @@ namespace ZecClient;
 
 public partial class App : Application
 {
-    static BitmapFrame Image(string name)
+    internal static BitmapFrame Image(string name)
     {
         using var stream = typeof(App).Assembly.GetManifestResourceStream(name + ".png")
             ?? throw new InvalidDataException(name);
@@ -47,8 +47,6 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // WPF reads the icon's decoder on the UI thread even for a frozen frame.
-        Resources.Add("GhostImage", Image("Ghost"));
         if (e.Args.Length == 0 || e.Args is ["--mainnet" or "--testnet" or "--lab" or "--terminal"])
         {
             string page = e.Args.Length == 0 ? "Home" : e.Args[0] switch

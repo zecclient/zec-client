@@ -26,7 +26,7 @@ public partial class Wallet : UserControl
     public Wallet()
     {
         // Let the offline worker restore its session while WPF builds the lab.
-        initial = OpenLab();
+        initial = Task.Run(OpenLab);
         try
         {
             InitializeComponent();
@@ -34,16 +34,19 @@ public partial class Wallet : UserControl
         }
         catch
         {
-            engine.Dispose();
+            Close();
             throw;
         }
     }
 
-    async Task<JsonElement> OpenLab()
+    Task<JsonElement> OpenLab()
     {
-        engine.Open();
-        return await Task.Run(() => engine.Run("status", _ => throw new InvalidDataException()))
-            .ConfigureAwait(false);
+        lock (engine)
+        {
+            if (closed) throw new OperationCanceledException();
+            engine.Open();
+            return engine.Run("status", _ => throw new InvalidDataException());
+        }
     }
 
     internal Task Connect() => Send("status", initial);
@@ -51,8 +54,11 @@ public partial class Wallet : UserControl
     internal bool Signing => signing;
     internal void Close()
     {
-        closed = true;
-        engine.Dispose();
+        lock (engine)
+        {
+            closed = true;
+            engine.Dispose();
+        }
     }
 
     static Visibility ShowIf(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
@@ -69,7 +75,7 @@ public partial class Wallet : UserControl
         Reserved.Text = "Lab engine offline";
         SourceName.Text = "Disconnected";
         SourceInfo.Text = "Close any other lab window and reopen this app.";
-        Message.Text = "Cannot open the local lab. Check that zec-lab.exe is beside this app.";
+        Message.Text = "The lab could not start. Open ZEC Client from its complete installation folder.";
         Surface.IsEnabled = false;
         engine.Dispose();
     }
@@ -184,7 +190,7 @@ public partial class Wallet : UserControl
         Reserved.Text = Number(obj, "reserved") > 0 ? Format(obj, "reserved") + " reserved" : "Shielded test balance";
         SourceName.Text = source switch { "Light" => "lab-light", "Waiting" => "Local node offline", _ => "Local node" };
         SourceInfo.Text = waiting ? "Paused. Wait here or approve the simulator." :
-            $"Block {Number(obj, "height"):N0}    /    " + (source == "Light" ? "One outage only" : "Local fixture");
+            $"Block {Number(obj, "height"):N0}    /    " + (source == "Light" ? "One outage only" : "Practice network");
         Indicator.Fill = waiting ? Brushes.Salmon : source == "Light" ? Brushes.Gold : Brushes.LightGreen;
         SourceButton.Content = waiting ? "Allow lab-light" : source == "Light" ? "Return to local" : "Simulate an outage";
         Reconnect.Visibility = ShowIf(waiting);
