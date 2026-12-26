@@ -9,7 +9,7 @@ namespace ZecClient;
 // A one-time, external-wallet route. The shielded wallet never signs this deposit.
 sealed record ExternalSwap(Route Route, string Refund, string Recipient)
 {
-    const string BridgedMint = "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS";
+    const string BridgedMint = PublicData.SolZec;
     const string UsdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
     internal static bool Supported(Asset asset) => (asset.Id, asset.Symbol, asset.Decimals) is
@@ -75,6 +75,15 @@ sealed record DepositTerms(ExternalSwap Swap, Estimate Estimate, string Deposit,
     // Stop showing payment instructions early to allow time for confirmation.
     internal DateTimeOffset SendBy => Swap.Route.Deadline.AddMinutes(-5);
     internal bool Active(DateTimeOffset now) => now >= Estimate.Time.AddSeconds(-30) && now < SendBy;
+
+    internal async Task CheckReceipt(JsonElement response, CancellationToken token)
+    {
+        // A past deposit can still be tracked. Check its original terms at issuance,
+        // without reopening the payment window.
+        var signed = await Inspector.Ask(new { op = "order", response }, token);
+        var original = await Swap.ReadSignedFields(signed, Estimate.Time, token);
+        if (original != this) throw new InvalidDataException();
+    }
 }
 
 sealed partial class PublicData

@@ -39,6 +39,7 @@ public partial class Terminal : UserControl
     {
         closed = true;
         ClearOrder();
+        ClearTracking(this, new RoutedEventArgs());
         StopWatching();
         StopGallery();
         pending?.Cancel();

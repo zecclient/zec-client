@@ -100,6 +100,13 @@ public partial class Terminal
                     quoteResponse=new{quote=new{depositAddress=DepositId,depositMemo=Memo},
                     quoteRequest=new{dry=false,originAsset=Asset.Native.Id,destinationAsset=Asset.Others[0].Id}}};
             }
+            else if (u.AbsoluteUri == PublicData.StatusUrl + new string('1', 31) + "3")
+            {
+                if (request.Method != HttpMethod.Get || request.Headers.Contains("X-API-Key")) Bad = true;
+                obj = new { status = "SUCCESS", updatedAt = DateTimeOffset.UtcNow,
+                    quoteResponse = new { quote = new { depositAddress = new string('1', 31) + "3" },
+                    quoteRequest = new { dry = false, originAsset = Asset.Others[0].Id, destinationAsset = Asset.Native.Id } } };
+            }
             else if(u.AbsoluteUri==PublicData.Perps)
             {
                 if(request.Method!=HttpMethod.Post || body!="{\"type\":\"metaAndAssetCtxs\"}") Bad=true;

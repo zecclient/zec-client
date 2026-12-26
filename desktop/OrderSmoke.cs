@@ -127,6 +127,12 @@ public partial class Terminal
         Require(Tracking.IsExpanded && Deposit.Text == accepted.Deposit && AllowStatus.IsChecked == false &&
             OrderSlot.Content == null && pane.DepositAddress.Text == "" && pane.Refund.Text == "" &&
             !pane.Refund.CanUndo && replay.Seen.Count == prior + 1, "track without sending");
+        AllowStatus.IsChecked = true;
+        await ReadStatus();
+        Require(TrackState.Text == "NO LOOKUP" && tracked == accepted && replay.Seen.Count == prior + 2 &&
+            AllowStatus.IsChecked == false, "reject success without original signed terms");
+        Deposit.Clear();
+        Require(tracked == null, "forget receipt on address edit");
         ToggleOrder(this, args);
         pane = OrderSlot.Content as SwapPane ?? throw new InvalidOperationException("missing order pane");
         pane.Present(accepted with { Swap = swap with { Route = swap.Route with { Deadline = DateTimeOffset.UtcNow } } });

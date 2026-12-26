@@ -87,7 +87,7 @@ public partial class SwapPane : UserControl
         Receipt.Visibility = Visibility.Visible;
         Expected.Text = result.Estimate.Output + " on " + ExternalSwap.Chain(route.To);
         Least.Text = "Minimum " + result.Estimate.Minimum + " at 1% slippage";
-        Costs.Text = "Withdrawal fee included    " + result.WithdrawalFee +
+        Costs.Text = (result.WithdrawalFee == "Not quoted" ? "Withdrawal fee    " : "Withdrawal fee included    ") + result.WithdrawalFee +
             "\nFee if refunded    " + result.RefundFee;
         SendAmount.Text = "Send exactly " + route.From.Display(route.Amount) + " on " + ExternalSwap.Chain(route.From);
         cutoff = Environment.TickCount64 + (long)(result.SendBy - DateTimeOffset.UtcNow).TotalMilliseconds;
@@ -135,7 +135,7 @@ public partial class SwapPane : UserControl
 
     internal void TrackClick(object sender, RoutedEventArgs e)
     {
-        if (!closed && terms != null) terminal.ShowTracking(terms.Deposit);
+        if (!closed && terms != null) terminal.ShowTracking(terms);
     }
 }
 
@@ -182,12 +182,13 @@ public partial class Terminal
         SwapHeading.Text = "Swap & bridge";
     }
 
-    internal void ShowTracking(string deposit)
+    internal void ShowTracking(DepositTerms receipt)
     {
         ClearOrder();
         ClearTracking(this, new RoutedEventArgs());
         Tracking.IsExpanded = true;
-        Deposit.Text = deposit;
+        Deposit.Text = receipt.Deposit;
+        tracked = receipt;
         Status.Text = "Ready to track. Confirm before checking with 1Click.";
         Scroll.UpdateLayout();
         Scroll.ScrollToEnd();

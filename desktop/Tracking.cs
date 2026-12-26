@@ -49,7 +49,7 @@ sealed record RouteStatus(string State,string Description,string Pair,DateTimeOf
 sealed partial class PublicData
 {
     internal const string StatusUrl="https://1click.chaindefuser.com/v0/status?depositAddress=";
-    internal async Task<RouteStatus> Track(string address,string memo,CancellationToken token)
+    internal async Task<RouteStatus> Track(string address,string memo,DepositTerms? receipt,CancellationToken token)
     {
         static bool Allowed(char c)=>char.IsAsciiLetterOrDigit(c)||c is ':' or '.' or '-' or '_';
         if(address.Length is <20 or >256 || !address.All(Allowed) || memo.Length>64 || !memo.All(Allowed))
@@ -57,13 +57,28 @@ sealed partial class PublicData
         var url=StatusUrl+Uri.EscapeDataString(address);
         if(memo.Length>0) url+="&depositMemo="+Uri.EscapeDataString(memo);
         var result=await Fetch(url,null,token).ConfigureAwait(false);
-        return RouteStatus.Read(result,address,memo,DateTimeOffset.UtcNow);
+        var status = RouteStatus.Read(result, address, memo, DateTimeOffset.UtcNow);
+        if (receipt != null)
+        {
+            if (receipt.Deposit != address || memo != "" || status.Updated < receipt.Estimate.Time.AddSeconds(-30))
+                throw new InvalidDataException();
+            await receipt.CheckReceipt(result.GetProperty("quoteResponse"), token).ConfigureAwait(false);
+        }
+        return status;
     }
 }
 
 public partial class Terminal
 {
+    DepositTerms? tracked;
+
     void TrackEdited(object sender,RoutedEventArgs e)
+    {
+        tracked = null;
+        ResetReport();
+    }
+
+    void ResetReport()
     {
         if(TrackState==null) return;
         TrackState.Text="NO LOOKUP";
@@ -87,14 +102,16 @@ public partial class Terminal
         if(AllowStatus.IsChecked!=true) return "Confirm the one-time disclosure before lookup.";
         var address=Deposit.Text;
         var memo=DepositMemo.Text;
-        TrackEdited(this,new RoutedEventArgs());
-        var status=await data.Track(address,memo,token);
+        var receipt = tracked;
+        ResetReport();
+        var status=await data.Track(address,memo,receipt,token);
         token.ThrowIfCancellationRequested();
-        if(Deposit.Text!=address || DepositMemo.Text!=memo) return "Input changed. Status discarded.";
+        if(Deposit.Text!=address || DepositMemo.Text!=memo || receipt!=tracked) return "Input changed. Status discarded.";
         TrackState.Text=status.State.Replace('_',' ');
         TrackDescription.Text=status.Description;
         TrackPair.Text=status.Pair;
         TrackTime.Text=$"Provider update   /   {status.Updated.UtcDateTime:yyyy-MM-dd HH:mm:ss} UTC";
-        return "1Click report only. Verify funds in the receiving wallet.";
+        return receipt == null ? "1Click report only. Verify funds in the receiving wallet." :
+            "Signed deposit terms matched. Verify settlement in your receiving wallet.";
     });
 }
